@@ -168,6 +168,7 @@ async function totalesFrescos() {   // antes de guardar totales: leer los de la 
 async function aplicarApoyosRapido(con, amb = 'prom') {
   const P_ = amb === 'prom', O_ = amb === 'oper', que = O_ ? 'de operativos' : 'de tienda';
   await totalesFrescos();
+  if (semCerrada()) throw new Error(`${SEM.semana} está en estado ${SEM.estado}: regrésala a previo para mover apoyos.`);
   const t0 = Date.now(), esq = (SEM.totales || {}).esquema;
   if (!esq) throw new Error('Esta semana no tiene el esquema de comisiones publicado; hay que republicarla una vez desde el PC.');
   if (!confirm(con ? `¿Aplicar al pago de ${SEM.semana} los apoyos ${que} aprobados?` : `¿Quitar del pago de ${SEM.semana} los apoyos ${que}? Las aprobaciones se quedan para volver a aplicarlas.`)) return;
@@ -311,7 +312,8 @@ function alcProyectado(idpdv, base) {
 
 /* ---- botones de apoyos (Resumen de promotores y de operativos): la semana se republica en el PC con el trabajador ---- */
 function barraApoyos(cont, amb) {
-  if (!es('admin') || SEM.estado === 'pagada') return;
+  if (!es('admin')) return;
+  if (semCerrada()) { const n = document.createElement('p'); n.className = 'note'; n.innerHTML = `<b>Semana en estado ${esc(SEM.estado)}:</b> los apoyos y la cuota de pago ya no se mueven. Para cambiarlos, regrésala a previo.`; cont.appendChild(n); return; }
   const bar = document.createElement('div'); bar.className = 'toolbar';
   const que = amb === 'oper' ? 'de operativos' : 'de tienda (promotores)';
   bar.innerHTML = `<button class="pri" data-ap="1">Aplicar apoyos ${que}</button><button data-ap="0">Quitar apoyos ${que}</button>
@@ -322,7 +324,7 @@ function barraApoyos(cont, amb) {
 }
 
 async function pResumen() {
-  const t = SEM.totales || {}, cs = t.cuotas || {}, admin = es('admin') && SEM.estado !== 'pagada';
+  const t = SEM.totales || {}, cs = t.cuotas || {}, admin = es('admin') && !semCerrada();
   const aj = await cargarApoyosTienda();
   const monto = m => (cs[m] || {}).comision_promotores || 0, mp = pagaCon('prom');
   const nApl = aj.filter(a => aplicadoEnPago(a)).length, nPorAplicar = aj.filter(a => a.aprobado && !aplicadoEnPago(a)).length, nPend = aj.filter(a => !a.aprobado).length;
@@ -376,7 +378,7 @@ const COLS_ALC = [['', 'Semana'], ['idpdv', 'IDPDV'], ['tienda', 'Nombre PDV'], 
 async function pAlcances() {
   await cargarApoyosTienda();
   FILAS_ALC = (await cargar('tiendas')).map(calcAlc);
-  const admin = es('admin') && SEM.estado !== 'pagada', POR_PAG = 100;
+  const admin = es('admin') && !semCerrada(), POR_PAG = 100;
   const d = document.createElement('div');
   const opciones = k => [...new Set(FILAS_ALC.map(x => x[k]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'es'));
   const sel = (k, t) => `<select data-f="${k}"><option value="">${t}: todos</option>${opciones(k).map(v => `<option${FILTRO_ALC[k] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
@@ -788,7 +790,7 @@ function ordenarOper(lista) {
 
 async function pOperativos() {
   FILAS_OPER = await cargarOper();
-  const admin = es('admin') && SEM.estado !== 'pagada';
+  const admin = es('admin') && !semCerrada();
   const d = document.createElement('div');
   const gerentes = [...new Set(FILAS_OPER.filter(x => x.nivel === 'gerente').map(x => x.nombre))].sort((a, b) => a.localeCompare(b, 'es'));
   const opts = (lista, sel) => lista.map(v => `<option${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
@@ -906,7 +908,7 @@ async function descargarOperCompleto() {
 }
 async function pResumenOper() {
   FILAS_OPER = await cargarOper();
-  const t = SEM.totales || {}, cs = t.cuotas || {}, admin = es('admin') && SEM.estado !== 'pagada';
+  const t = SEM.totales || {}, cs = t.cuotas || {}, admin = es('admin') && !semCerrada();
   const op = m => (cs[m] || {}).operativos || {};
   const suma = o => ['supervisor', 'gerente', 'subdirector'].reduce((a, k) => a + (Number(o[k]) || 0), 0);
   const marca = m => (pagaCon('oper') === m ? ' ← paga' : '');
@@ -1287,7 +1289,7 @@ async function seccion(s) {
 }
 
 /* ---------- arranque ---------- */
-function botonPagar() { $('#pagarCon').classList.toggle('oculto', !es('admin') || !SEM || SEC === 'pos' || VISTA === pagaCon() || SEM.estado === 'pagada'); $('#pagarCon').textContent = `Pagar ${SEC === 'oper' ? 'operativos' : 'promotores'} con esta cuota`; }
+function botonPagar() { $('#pagarCon').classList.toggle('oculto', !es('admin') || !SEM || SEC === 'pos' || VISTA === pagaCon() || semCerrada()); $('#pagarCon').textContent = `Pagar ${SEC === 'oper' ? 'operativos' : 'promotores'} con esta cuota`; }
 function pintarCuotaVer() {
   $('#cuotaVer').innerHTML = cuotasSem().map(m => `<option value="${m}">${esc(CUOTAS[m] || m)}${m === pagaCon() ? ' (paga)' : ''}</option>`).join('');
   $('#cuotaVer').value = VISTA; botonPagar();
@@ -1373,8 +1375,11 @@ async function entrar() {
 }
 
 /* ---------- pedidos de cálculo al trabajador (cola com_trabajos; corre en el PC) ---------- */
+const semCerrada = (s = SEM) => ['final', 'pagada'].includes((s || {}).estado);   // final o pagada: no se recalcula ni se mueven apoyos
 async function pedirTrabajo(tipo, semana, mensaje) {
   const s = semana || ($('#semNueva').value.trim().toUpperCase()) || (SEM && SEM.semana);
+  const ya = SEMANAS.find(x => x.semana === s);
+  if (ya && semCerrada(ya)) return setEstado(`${s} está en estado ${ya.estado}: no se recalcula. Regrésala a previo si de verdad hay que cambiarla.`, true);
   if (!/^26-S\d{2}$/.test(s || '')) return setEstado('Semana inválida: usa el formato 26-S46', true);
   if (tipo === 'publicar' && mensaje !== 'sin_apoyos' && !confirm(`¿Calcular ${s} y dejarla en el portal? Calcula con las dos cuotas y aplica los apoyos aprobados (unos minutos). Si ya estaba, la reemplaza; conserva cuotas de pago y estado.`)) return;
   if (mensaje === 'sin_apoyos' && !confirm(`¿Quitar TODOS los apoyos del pago de ${s}? Se republica sin apoyos de tienda ni de operativos; las aprobaciones se quedan y puedes volver a aplicarlas.`)) return;
