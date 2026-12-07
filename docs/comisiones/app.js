@@ -28,16 +28,25 @@ const es = (...r) => YO && r.includes(YO.rol);
 const POR_ID = new Set(['com_lineas', 'com_promotores', 'com_tiendas', 'com_operativos']);   // índice (semana, cuota, id), supabase_com_v13.sql
 async function todo(tabla, select, filtros = {}) {
   const out = [];
-  if (POR_ID.has(tabla) && select === '*' && 'cuota' in filtros) {   // páginas por id: cada una lee solo sus 1000 filas (con OFFSET se releía todo lo anterior)
-    for (let ult = 0; ;) {
-      let q = sb.from(tabla).select(select).order('id').gt('id', ult).limit(1000);
-      for (const [k, v] of Object.entries(filtros)) q = q.eq(k, v);
-      const { data, error } = await q;
-      if (error) throw new Error(error.message);
-      out.push(...data);
-      if (data.length < 1000) return out;
-      ult = data[data.length - 1].id;
-    }
+  if (POR_ID.has(tabla) && 'cuota' in filtros) {   // cuenta y baja las páginas en paralelo (6 a la vez), ordenadas por id
+    const base = (sel, opt) => { let q = sb.from(tabla).select(sel, opt); for (const [k, v] of Object.entries(filtros)) q = q.eq(k, v); return q; };
+    const { count, error: e0 } = await base('id', { count: 'exact', head: true });
+    if (e0) throw new Error(e0.message);
+    const paginas = Math.ceil((count || 0) / 1000), res = new Array(paginas);
+    let sig = 0;
+    const trabajador = async () => {
+      while (sig < paginas) {
+        const n = sig++;
+        for (let intento = 0; ; intento++) {
+          const { data, error } = await base(select).order('id').range(n * 1000, n * 1000 + 999);
+          if (!error) { res[n] = data; break; }
+          if (intento >= 2) throw new Error(error.message);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(6, paginas) }, trabajador));
+    for (const d of res) out.push(...d);
+    return out;
   }
   for (let i = 0; ; i += 1000) {
     let q = sb.from(tabla).select(select).range(i, i + 999);
@@ -318,7 +327,7 @@ async function aplicarApoyosRapido(con, amb = 'prom') {
 function precargarCuotas() {
   if (!SEM || !SEM.totales || !SEM.totales.cuotas) return;
   const otra = cuotasSem().filter(m => m !== VISTA);
-  (async () => { try { for (const m of [VISTA, ...otra]) for (const k of ['promotores', 'tiendas', 'operativos', 'lineas']) await cargar(k, m, true); } catch (e) { } })();
+  (async () => { try { for (const m of [VISTA, ...otra]) for (const k of ['promotores', 'tiendas', 'operativos']) await cargar(k, m, true); } catch (e) { } })();   // las ventas (20 MB por cuota) se bajan solo al abrir Desglose DN o Alcance tiendas
 }
 
 /* ---------- promotores: resumen, alcance tiendas, desglose DN, resumen promotor ---------- */

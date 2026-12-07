@@ -93,15 +93,15 @@ table.desg th.fija{z-index:4}
 table.desg td.fija{position:sticky;z-index:1;background:var(--card)}
 table.desg th.fija{position:sticky}
 table.desg .fija-ult{box-shadow:inset -2px 0 0 #c9c3bd}
-table.desg td.g-tot{background:#EEF4FB}
-table.desg td.g-temm{background:#F4EEF9}
+table.desg td.g-tot{background:#F4EEF9}
+table.desg td.g-temm{background:#EEF4FB}
 table.desg td.g-porta{background:#EEF7EE}
-table.desg td.g-pos{background:#FDF5E4}
+table.desg td.g-pos{background:#F1F1F2}
 table.desg td.g-com{background:#FFF3EA}
-table.desg thead th.g-tot{background:#1F4D7A}
-table.desg thead th.g-temm{background:#5C2483}
+table.desg thead th.g-tot{background:#5C2483}
+table.desg thead th.g-temm{background:#1F4D7A}
 table.desg thead th.g-porta{background:#256B2E}
-table.desg thead th.g-pos{background:#8A5A10}
+table.desg thead th.g-pos{background:#5F6168}
 table.desg thead th.g-com{background:#9A4300}
 table.desg .g-ini{border-left:2px solid #8f8a85}
 table.desg thead th.g-ini{border-left:2px solid #fff}
