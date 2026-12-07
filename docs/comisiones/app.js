@@ -296,14 +296,14 @@ async function aplicarApoyosRapido(con, amb = 'prom') {
       const d = o.datos || {}, a = apO.get(o.nivel + '|' + o.nombre);
       const base = { nivel: o.nivel, nat_tot: numA(d['Altas Totales Naturales']), nat_temm: numA(d['Temm Natural']), nat_porta: numA(d['Porta Natural']), alt_pos: numA(d['Altas Pospago']) };
       const cm = cuotasOper(o, m, prodM, IDXM), real = cm.sinAp;   // cuota sin apoyo según la cuota de pago por producto
-      opSin[o.nivel] += recalcOper(Object.assign({}, base, real)).final;
+      opSin[o.nivel] += recalcOper(Object.assign({}, base, real, { c_porta_pago: real.c_porta })).final;
       const campo = { c_tot: 'cuota_total', c_temm: 'cuota_temm', c_porta: 'cuota_porta', c_pos: 'cuota_pospago' };
       const cu = Object.fromEntries(Object.keys(COLS_CU).map(k => [k, a && a[campo[k]] != null ? Number(a[campo[k]]) : real[k]]));
-      const x = recalcOper(Object.assign({}, base, cu));
+      const x = recalcOper(Object.assign({}, base, cu, { c_porta_pago: real.c_porta }));
       opTot[o.nivel] += x.final;
-      if (Object.entries(COLS_CU).every(([k, col]) => cu[k] === numA(d[col])) && x.final === numA(o.comision)) continue;
+      if (Object.entries(COLS_CU).every(([k, col]) => cu[k] === numA(d[col])) && numA(d['Cuota Porta Sin Apoyo']) === real.c_porta && x.final === numA(o.comision)) continue;
       const reales = Object.fromEntries(Object.entries(COLS_CU).filter(([, col]) => d[col + ' Real'] == null).map(([k, col]) => [col + ' Real', real[k]]));   // guarda la cuota sin apoyo la primera vez
-      o.datos = Object.assign({}, d, reales, Object.fromEntries(Object.entries(PROD_OPER).map(([p, col]) => [col.replace(' Sem', ' Fuente'), cm.fuente[p]])), { 'Cuota Total Sem': x.c_tot, 'Cuota Temm Sem': x.c_temm, 'Cuota Porta Sem': x.c_porta, 'Cuota Pospago Sem': x.c_pos,
+      o.datos = Object.assign({}, d, reales, Object.fromEntries(Object.entries(PROD_OPER).map(([p, col]) => [col.replace(' Sem', ' Fuente'), cm.fuente[p]])), { 'Cuota Porta Sin Apoyo': real.c_porta, '% Alcance Porta Pago': x.a_porta_pago, 'Cuota Total Sem': x.c_tot, 'Cuota Temm Sem': x.c_temm, 'Cuota Porta Sem': x.c_porta, 'Cuota Pospago Sem': x.c_pos,
         '% Alcance Total': x.a_tot, '% Alcance Temm': x.a_temm, '% Alcance Porta': x.a_porta, '% Alcance Pospago': x.a_pos,
         'Gap Total': x.gap_tot, 'Gap Temm': x.gap_temm, 'Gap Porta': x.gap_porta, 'Gap Pospago': x.gap_pos,
         'Candado Comision': x.candado, 'Comision General': x.gen, 'Comision Temm': x.tem, 'Comision Porta': x.por, 'Comision Final': x.final });
@@ -830,8 +830,8 @@ function mezclaOper() {
   return Object.fromEntries(Object.keys(PROD_OPER).map(k => [k, p[k] || b]));
 }
 function txtCuotaOper(prod = mezclaOper()) {
-  const v = Object.values(prod);
-  return v.every(x => x === v[0]) ? CUOTAS[v[0]] : Object.entries(prod).map(([k, m]) => `${PROD_TXT[k]} ${CORTO_CU[m]}`).join(' · ');
+  const otros = Object.keys(prod).filter(k => prod[k] !== prod.tot);
+  return CUOTAS[prod.tot] + otros.map(k => ` + ${PROD_TXT[k]} ${CORTO_CU[prod[k]]}`).join('');
 }
 const idxOper = rows => new Map(rows.filter(r => r.nivel !== 'piso').map(r => [r.nivel + '|' + r.nombre, r]));
 const realOper = (r, col) => { const d = (r && r.datos) || {}; return Number(d[col + ' Real'] ?? d[col] ?? 0); };
@@ -852,7 +852,7 @@ const baseOper = o => { const d = o.datos || {}, n = k => Number(d[k] || 0);
 async function previaMezcla(prod) {
   const IDX = { original: idxOper(await cargar('operativos', 'original', true)), benber: idxOper(await cargar('operativos', 'benber', true)) };
   const tot = { supervisor: 0, gerente: 0, subdirector: 0 };
-  for (const o of IDX[prod.tot].values()) tot[o.nivel] += recalcOper(Object.assign(baseOper(o), cuotasOper(o, prod.tot, prod, IDX).con)).final;
+  for (const o of IDX[prod.tot].values()) { const c = cuotasOper(o, prod.tot, prod, IDX); tot[o.nivel] += recalcOper(Object.assign(baseOper(o), c.con, { c_porta_pago: c.sinAp.c_porta })).final; }
   return tot;
 }
 /* guarda la combinación y reescribe los dos sets de operativos (el de pago con la mezcla, el otro puro) */
@@ -870,11 +870,12 @@ async function aplicarMezclaOper(prod) {
     for (const o of ROWS[m]) {
       if (o.nivel === 'piso') continue;
       const c = cuotasOper(o, m, m === pago ? prod : null, IDX), b = baseOper(o);
-      sin[o.nivel] += recalcOper(Object.assign({}, b, c.sinAp)).final;
-      const x = recalcOper(Object.assign({}, b, c.con)); con[o.nivel] += x.final;
+      sin[o.nivel] += recalcOper(Object.assign({}, b, c.sinAp, { c_porta_pago: c.sinAp.c_porta })).final;
+      const x = recalcOper(Object.assign({}, b, c.con, { c_porta_pago: c.sinAp.c_porta })); con[o.nivel] += x.final;
       const d = o.datos || {}, fu = Object.fromEntries(Object.entries(PROD_OPER).map(([p, col]) => [col.replace(' Sem', ' Fuente'), c.fuente[p]]));
-      if (Object.entries(PROD_OPER).every(([p, col]) => Number(d[col] ?? 0) === c.con[CU_PROD[p]] && (d[col.replace(' Sem', ' Fuente')] || m) === c.fuente[p]) && x.final === Number(o.comision || 0)) continue;
-      o.datos = Object.assign({}, d, fu, { 'Cuota Total Sem': x.c_tot, 'Cuota Temm Sem': x.c_temm, 'Cuota Porta Sem': x.c_porta, 'Cuota Pospago Sem': x.c_pos,
+      if (Object.entries(PROD_OPER).every(([p, col]) => Number(d[col] ?? 0) === c.con[CU_PROD[p]] && (d[col.replace(' Sem', ' Fuente')] || m) === c.fuente[p])
+        && Number(d['Cuota Porta Sin Apoyo']) === c.sinAp.c_porta && x.final === Number(o.comision || 0)) continue;
+      o.datos = Object.assign({}, d, fu, { 'Cuota Porta Sin Apoyo': c.sinAp.c_porta, '% Alcance Porta Pago': x.a_porta_pago, 'Cuota Total Sem': x.c_tot, 'Cuota Temm Sem': x.c_temm, 'Cuota Porta Sem': x.c_porta, 'Cuota Pospago Sem': x.c_pos,
         '% Alcance Total': x.a_tot, '% Alcance Temm': x.a_temm, '% Alcance Porta': x.a_porta, '% Alcance Pospago': x.a_pos,
         'Gap Total': x.gap_tot, 'Gap Temm': x.gap_temm, 'Gap Porta': x.gap_porta, 'Gap Pospago': x.gap_pos,
         'Candado Comision': x.candado, 'Comision General': x.gen, 'Comision Temm': x.tem, 'Comision Porta': x.por, 'Comision Final': x.final });
@@ -907,7 +908,8 @@ function calcOper(r) {
     alt_tot: num('Altas Totales'), no_tot: num('No Natural Total'), nat_tot: num('Altas Totales Naturales'), c_tot: cu('cuota_total', 'Cuota Total Sem'),
     alt_temm: num('Altas Temm'), no_temm: num('Temm No Natural'), nat_temm: num('Temm Natural'), c_temm: cu('cuota_temm', 'Cuota Temm Sem'),
     alt_porta: num('Altas Porta'), no_porta: num('Porta No Natural'), nat_porta: num('Porta Natural'), c_porta: cu('cuota_porta', 'Cuota Porta Sem'),
-    alt_pos: num('Altas Pospago'), c_pos: cu('cuota_pospago', 'Cuota Pospago Sem') };
+    alt_pos: num('Altas Pospago'), c_pos: cu('cuota_pospago', 'Cuota Pospago Sem'),
+    c_porta_pago: Number(d['Cuota Porta Sin Apoyo'] ?? d['Cuota Porta Sem Real'] ?? d['Cuota Porta Sem'] ?? 0) };
   return recalcOper(x);
 }
 function recalcOper(x) {
@@ -915,7 +917,9 @@ function recalcOper(x) {
   x.gap_tot = x.nat_tot - x.c_tot; x.gap_temm = x.nat_temm - x.c_temm; x.gap_porta = x.nat_porta - x.c_porta; x.gap_pos = x.alt_pos - x.c_pos;
   x.candado = x.a_porta >= 0.8 && x.a_pos >= 0.8 ? 'Cumple Ambos' : x.a_porta >= 0.8 ? 'Cumple Porta' : x.a_pos >= 0.8 ? 'Cumple Pospago' : 'No Cumple';
   const e = ESC_OPER[x.nivel] || ESC_OPER.gerente;
-  x.gen = pagoEsc(x.a_tot, e.general); x.tem = pagoEsc(x.a_temm, e.temm); x.por = pagoEsc(x.a_porta, e.porta);
+  // gerente y subdirector (Elías 2026-12-07): un apoyo de cuota Porta solo libera el candado; la comisión Porta va sobre la cuota SIN apoyo
+  x.a_porta_pago = x.nivel !== 'supervisor' && x.c_porta_pago != null ? alcOp(x.nat_porta, x.c_porta_pago) : x.a_porta;
+  x.gen = pagoEsc(x.a_tot, e.general); x.tem = pagoEsc(x.a_temm, e.temm); x.por = pagoEsc(x.a_porta_pago, e.porta);
   x.final = x.candado === 'No Cumple' ? 0 : x.gen + x.tem + x.por;
   return x;
 }
@@ -1508,7 +1512,7 @@ async function seccion(s) {
 /* ---------- arranque ---------- */
 function botonPagar() { $('#pagarCon').classList.toggle('oculto', !es('admin') || !SEM || SEC === 'pos' || VISTA === pagaCon() || semCerrada()); $('#pagarCon').textContent = `Pagar ${SEC === 'oper' ? 'operativos' : 'promotores'} con esta cuota`; }
 function pintarCuotaVer() {
-  $('#cuotaVer').innerHTML = cuotasSem().map(m => `<option value="${m}">${esc(CUOTAS[m] || m)}${m === pagaCon() ? ' (paga)' : ''}</option>`).join('');
+  $('#cuotaVer').innerHTML = cuotasSem().map(m => `<option value="${m}">${esc(SEC === 'oper' && m === pagaCon('oper') ? txtCuotaOper() : (CUOTAS[m] || m))}${m === pagaCon() ? ' (paga)' : ''}</option>`).join('');
   $('#cuotaVer').value = VISTA; botonPagar();
 }
 async function elegirSemana(s) {
