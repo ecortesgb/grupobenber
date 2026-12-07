@@ -296,14 +296,16 @@ async function aplicarApoyosRapido(con, amb = 'prom') {
       const d = o.datos || {}, a = apO.get(o.nivel + '|' + o.nombre);
       const base = { nivel: o.nivel, nat_tot: numA(d['Altas Totales Naturales']), nat_temm: numA(d['Temm Natural']), nat_porta: numA(d['Porta Natural']), alt_pos: numA(d['Altas Pospago']) };
       const cm = cuotasOper(o, m, prodM, IDXM), real = cm.sinAp;   // cuota sin apoyo según la cuota de pago por producto
-      opSin[o.nivel] += recalcOper(Object.assign({}, base, real, { c_porta_pago: real.c_porta })).final;
+      opSin[o.nivel] += recalcOper(Object.assign({}, base, real)).final;
       const campo = { c_tot: 'cuota_total', c_temm: 'cuota_temm', c_porta: 'cuota_porta', c_pos: 'cuota_pospago' };
       const cu = Object.fromEntries(Object.keys(COLS_CU).map(k => [k, a && a[campo[k]] != null ? Number(a[campo[k]]) : real[k]]));
-      const pp = portaPaga(a), x = recalcOper(Object.assign({}, base, cu, { c_porta_pago: real.c_porta, porta_paga: pp }));
+      const pg = a ? (a.paga ?? null) : null, x = recalcOper(Object.assign({}, base, cu, { c_tot_pago: real.c_tot, c_temm_pago: real.c_temm, c_porta_pago: real.c_porta, paga: pg }));
       opTot[o.nivel] += x.final;
-      if (Object.entries(COLS_CU).every(([k, col]) => cu[k] === numA(d[col])) && numA(d['Cuota Porta Sin Apoyo']) === real.c_porta && !!d['Porta Apoyo Paga'] === pp && x.final === numA(o.comision)) continue;
+      if (Object.entries(COLS_CU).every(([k, col]) => cu[k] === numA(d[col])) && ['Total', 'Temm', 'Porta'].every(p => d[`Cuota ${p} Sin Apoyo`] != null && numA(d[`Cuota ${p} Sin Apoyo`]) === real[CU_PROD[{ Total: 'tot', Temm: 'temm', Porta: 'porta' }[p]]])
+        && (d['Apoyo Paga'] ?? null) === pg && x.final === numA(o.comision)) continue;
       const reales = Object.fromEntries(Object.entries(COLS_CU).filter(([, col]) => d[col + ' Real'] == null).map(([k, col]) => [col + ' Real', real[k]]));   // guarda la cuota sin apoyo la primera vez
-      o.datos = Object.assign({}, d, reales, Object.fromEntries(Object.entries(PROD_OPER).map(([p, col]) => [col.replace(' Sem', ' Fuente'), cm.fuente[p]])), { 'Cuota Porta Sin Apoyo': real.c_porta, 'Porta Apoyo Paga': pp, '% Alcance Porta Pago': x.a_porta_pago, 'Cuota Total Sem': x.c_tot, 'Cuota Temm Sem': x.c_temm, 'Cuota Porta Sem': x.c_porta, 'Cuota Pospago Sem': x.c_pos,
+      o.datos = Object.assign({}, d, reales, Object.fromEntries(Object.entries(PROD_OPER).map(([p, col]) => [col.replace(' Sem', ' Fuente'), cm.fuente[p]])), { 'Cuota Total Sin Apoyo': real.c_tot, 'Cuota Temm Sin Apoyo': real.c_temm, 'Cuota Porta Sin Apoyo': real.c_porta, 'Apoyo Paga': pg,
+        '% Alcance Total Pago': x.a_tot_pago, '% Alcance Temm Pago': x.a_temm_pago, '% Alcance Porta Pago': x.a_porta_pago, 'Cuota Total Sem': x.c_tot, 'Cuota Temm Sem': x.c_temm, 'Cuota Porta Sem': x.c_porta, 'Cuota Pospago Sem': x.c_pos,
         '% Alcance Total': x.a_tot, '% Alcance Temm': x.a_temm, '% Alcance Porta': x.a_porta, '% Alcance Pospago': x.a_pos,
         'Gap Total': x.gap_tot, 'Gap Temm': x.gap_temm, 'Gap Porta': x.gap_porta, 'Gap Pospago': x.gap_pos,
         'Candado Comision': x.candado, 'Comision General': x.gen, 'Comision Temm': x.tem, 'Comision Porta': x.por, 'Comision Final': x.final });
@@ -852,7 +854,7 @@ const baseOper = o => { const d = o.datos || {}, n = k => Number(d[k] || 0);
 async function previaMezcla(prod) {
   const IDX = { original: idxOper(await cargar('operativos', 'original', true)), benber: idxOper(await cargar('operativos', 'benber', true)) };
   const tot = { supervisor: 0, gerente: 0, subdirector: 0 };
-  for (const o of IDX[prod.tot].values()) { const c = cuotasOper(o, prod.tot, prod, IDX); tot[o.nivel] += recalcOper(Object.assign(baseOper(o), c.con, { c_porta_pago: c.sinAp.c_porta, porta_paga: !!(o.datos || {})['Porta Apoyo Paga'] })).final; }
+  for (const o of IDX[prod.tot].values()) { const c = cuotasOper(o, prod.tot, prod, IDX); tot[o.nivel] += recalcOper(Object.assign(baseOper(o), c.con, { c_tot_pago: c.sinAp.c_tot, c_temm_pago: c.sinAp.c_temm, c_porta_pago: c.sinAp.c_porta, paga: (o.datos || {})['Apoyo Paga'] ?? null })).final; }
   return tot;
 }
 /* guarda la combinación y reescribe los dos sets de operativos (el de pago con la mezcla, el otro puro) */
@@ -870,12 +872,13 @@ async function aplicarMezclaOper(prod) {
     for (const o of ROWS[m]) {
       if (o.nivel === 'piso') continue;
       const c = cuotasOper(o, m, m === pago ? prod : null, IDX), b = baseOper(o);
-      sin[o.nivel] += recalcOper(Object.assign({}, b, c.sinAp, { c_porta_pago: c.sinAp.c_porta })).final;
-      const x = recalcOper(Object.assign({}, b, c.con, { c_porta_pago: c.sinAp.c_porta, porta_paga: !!(o.datos || {})['Porta Apoyo Paga'] })); con[o.nivel] += x.final;
+      sin[o.nivel] += recalcOper(Object.assign({}, b, c.sinAp)).final;
+      const x = recalcOper(Object.assign({}, b, c.con, { c_tot_pago: c.sinAp.c_tot, c_temm_pago: c.sinAp.c_temm, c_porta_pago: c.sinAp.c_porta, paga: (o.datos || {})['Apoyo Paga'] ?? null })); con[o.nivel] += x.final;
       const d = o.datos || {}, fu = Object.fromEntries(Object.entries(PROD_OPER).map(([p, col]) => [col.replace(' Sem', ' Fuente'), c.fuente[p]]));
       if (Object.entries(PROD_OPER).every(([p, col]) => Number(d[col] ?? 0) === c.con[CU_PROD[p]] && (d[col.replace(' Sem', ' Fuente')] || m) === c.fuente[p])
-        && Number(d['Cuota Porta Sin Apoyo']) === c.sinAp.c_porta && x.final === Number(o.comision || 0)) continue;
-      o.datos = Object.assign({}, d, fu, { 'Cuota Porta Sin Apoyo': c.sinAp.c_porta, '% Alcance Porta Pago': x.a_porta_pago, 'Cuota Total Sem': x.c_tot, 'Cuota Temm Sem': x.c_temm, 'Cuota Porta Sem': x.c_porta, 'Cuota Pospago Sem': x.c_pos,
+        && ['tot', 'temm', 'porta'].every(p => d[PROD_OPER[p].replace(' Sem', ' Sin Apoyo')] != null && Number(d[PROD_OPER[p].replace(' Sem', ' Sin Apoyo')]) === c.sinAp[CU_PROD[p]]) && x.final === Number(o.comision || 0)) continue;
+      o.datos = Object.assign({}, d, fu, { 'Cuota Total Sin Apoyo': c.sinAp.c_tot, 'Cuota Temm Sin Apoyo': c.sinAp.c_temm, 'Cuota Porta Sin Apoyo': c.sinAp.c_porta,
+        '% Alcance Total Pago': x.a_tot_pago, '% Alcance Temm Pago': x.a_temm_pago, '% Alcance Porta Pago': x.a_porta_pago, 'Cuota Total Sem': x.c_tot, 'Cuota Temm Sem': x.c_temm, 'Cuota Porta Sem': x.c_porta, 'Cuota Pospago Sem': x.c_pos,
         '% Alcance Total': x.a_tot, '% Alcance Temm': x.a_temm, '% Alcance Porta': x.a_porta, '% Alcance Pospago': x.a_pos,
         'Gap Total': x.gap_tot, 'Gap Temm': x.gap_temm, 'Gap Porta': x.gap_porta, 'Gap Pospago': x.gap_pos,
         'Candado Comision': x.candado, 'Comision General': x.gen, 'Comision Temm': x.tem, 'Comision Porta': x.por, 'Comision Final': x.final });
@@ -899,7 +902,8 @@ let AJ_OPER = {}, FILAS_OPER = [], FILTRO_OPER = { p: '', g: '', n: '' };
 const pagoEsc = (a, esc) => { for (const [m, v] of esc) if (a >= m) return v; return 0; };
 const alcOp = (n, c) => (c ? n / c : 0);
 const ajOper = r => AJ_OPER[r.nivel + '|' + r.nombre] || null;
-const portaPaga = a => !!(a && a.cuota_porta != null && a.porta_paga);   // apoyo Porta de gerente/subdirector que también paga
+const sinApoyo = (d, p) => Number(d[`Cuota ${p} Sin Apoyo`] ?? d[`Cuota ${p} Sem Real`] ?? d[`Cuota ${p} Sem`] ?? 0);
+const pagaTxt = (paga, nivel) => (paga === true ? 'Pagar' : paga === false ? 'Solo apoyo' : nivel === 'supervisor' ? 'Pagar' : 'Pagar (Porta solo apoyo)');
 
 function calcOper(r) {
   const d = r.datos || {}, ap = ajOper(r) || {};
@@ -910,8 +914,8 @@ function calcOper(r) {
     alt_temm: num('Altas Temm'), no_temm: num('Temm No Natural'), nat_temm: num('Temm Natural'), c_temm: cu('cuota_temm', 'Cuota Temm Sem'),
     alt_porta: num('Altas Porta'), no_porta: num('Porta No Natural'), nat_porta: num('Porta Natural'), c_porta: cu('cuota_porta', 'Cuota Porta Sem'),
     alt_pos: num('Altas Pospago'), c_pos: cu('cuota_pospago', 'Cuota Pospago Sem'),
-    c_porta_pago: Number(d['Cuota Porta Sin Apoyo'] ?? d['Cuota Porta Sem Real'] ?? d['Cuota Porta Sem'] ?? 0),
-    porta_paga: ajOper(r) ? portaPaga(ajOper(r)) : !!d['Porta Apoyo Paga'] };
+    c_tot_pago: sinApoyo(d, 'Total'), c_temm_pago: sinApoyo(d, 'Temm'), c_porta_pago: sinApoyo(d, 'Porta'),
+    paga: ajOper(r) ? (ajOper(r).paga ?? null) : (d['Apoyo Paga'] ?? null) };
   return recalcOper(x);
 }
 function recalcOper(x) {
@@ -919,10 +923,13 @@ function recalcOper(x) {
   x.gap_tot = x.nat_tot - x.c_tot; x.gap_temm = x.nat_temm - x.c_temm; x.gap_porta = x.nat_porta - x.c_porta; x.gap_pos = x.alt_pos - x.c_pos;
   x.candado = x.a_porta >= 0.8 && x.a_pos >= 0.8 ? 'Cumple Ambos' : x.a_porta >= 0.8 ? 'Cumple Porta' : x.a_pos >= 0.8 ? 'Cumple Pospago' : 'No Cumple';
   const e = ESC_OPER[x.nivel] || ESC_OPER.gerente;
-  // gerente y subdirector (Elías 2026-12-07): un apoyo de cuota Porta solo libera el candado; la comisión Porta va sobre la cuota SIN apoyo
-  // salvo que el apoyo esté marcado "Porta: paga" (x.porta_paga): entonces cobra Porta con la cuota del apoyo
-  x.a_porta_pago = x.nivel !== 'supervisor' && !x.porta_paga && x.c_porta_pago != null ? alcOp(x.nat_porta, x.c_porta_pago) : x.a_porta;
-  x.gen = pagoEsc(x.a_tot, e.general); x.tem = pagoEsc(x.a_temm, e.temm); x.por = pagoEsc(x.a_porta_pago, e.porta);
+  // apoyo "Pagar" (x.paga true): sus cuotas cuentan también para la comisión. "Solo apoyo" (false): solo liberan el candado y
+  // Total, Temm y Porta se pagan con la cuota sin apoyo. Sin elegir (null): paga, salvo Porta en gerente/subdirector (Elías 2026-12-07)
+  for (const p of ['tot', 'temm', 'porta']) {
+    const paga = x.paga != null ? x.paga : !(x.nivel !== 'supervisor' && p === 'porta'), cs = x[`c_${p}_pago`];
+    x[`a_${p}_pago`] = paga || cs == null ? x[`a_${p}`] : alcOp(x[`nat_${p}`], cs);
+  }
+  x.gen = pagoEsc(x.a_tot_pago, e.general); x.tem = pagoEsc(x.a_temm_pago, e.temm); x.por = pagoEsc(x.a_porta_pago, e.porta);
   x.final = x.candado === 'No Cumple' ? 0 : x.gen + x.tem + x.por;
   return x;
 }
@@ -970,11 +977,11 @@ function celdaOp(x, k, tipo, editable) {
   if (editable) return `<td class="num"><input type="number" min="0" step="1" data-c="${k}" value="${x[k]}" style="width:64px"${ajOper(x.r) && ajOper(x.r)[CAMPO_CUOTA[k]] != null ? ' class="manual" title="Cuota capturada a mano"' : ''}></td>`;
   return `<td class="${tipo === 't' ? '' : 'num'}" data-o="${k}">${fmtOp[tipo](x[k])}</td>`;
 }
-/* gerente/subdirector con apoyo de cuota Porta: por omisión solo libera el candado; con "paga" también cobra Porta con esa cuota */
-function botonPorta(x, a, i, admin) {
-  if (x.nivel === 'supervisor' || !a || a.cuota_porta == null) return '';
-  const txt = portaPaga(a) ? 'Porta: libera y paga' : 'Porta: solo libera';
-  return admin ? `<div style="margin-top:3px"><button class="mini${portaPaga(a) ? ' pri' : ''}" data-pp="${i}" title="Clic para cambiar">${txt}</button></div>` : `<div class="note" style="margin:2px 0 0">${txt}</div>`;
+/* apoyo de operativo: "Pagar" (cuenta para candado y comisión) o "Solo apoyo" (solo libera el candado) */
+function botonPaga(x, a, i, admin) {
+  if (!a) return '';
+  const txt = pagaTxt(a.paga ?? null, x.nivel);
+  return admin ? `<div style="margin-top:3px"><button class="mini${a.paga === false ? '' : ' pri'}" data-pg="${i}" title="Clic para cambiar entre Pagar y Solo apoyo">${txt}</button></div>` : `<div class="note" style="margin:2px 0 0">${txt}</div>`;
 }
 function filaOperHTML(x, i, admin) {
   const est = estadoApoyoOper(x), a = ajOper(x.r);
@@ -986,7 +993,7 @@ function filaOperHTML(x, i, admin) {
     ${celdaOp(x, 'alt_pos', 'n')}${celdaOp(x, 'c_pos', 'n', admin)}${celdaOp(x, 'a_pos', 'pct')}${celdaOp(x, 'gap_pos', 'n')}
     <td data-o="candado"><span class="badge ${x.candado === 'No Cumple' ? 'b-no' : 'b-ok'}">${esc(x.candado)}</span></td>
     ${celdaOp(x, 'gen', '$')}${celdaOp(x, 'tem', '$')}${celdaOp(x, 'por', '$')}<td class="num" data-o="final"><b>${dinero(x.final)}</b></td>
-    <td>${est ? `<span class="badge ${CLASE_APOYO_OPER[est]}">${est}</span><div class="note" style="margin:2px 0 0">${esc((a && a.nota) || '')}</div>` : ''}${botonPorta(x, a, i, admin)}</td><td style="white-space:nowrap">${acc}</td></tr>`;
+    <td>${est ? `<span class="badge ${CLASE_APOYO_OPER[est]}">${est}</span><div class="note" style="margin:2px 0 0">${esc((a && a.nota) || '')}</div>` : ''}${botonPaga(x, a, i, admin)}</td><td style="white-space:nowrap">${acc}</td></tr>`;
 }
 let ORDEN_OP = { k: null, dir: 1 };
 const GRUPOS_OPER = [...Array(3).fill(''), ...Array(6).fill('tot'), ...Array(6).fill('temm'), ...Array(6).fill('porta'), ...Array(4).fill('pos'), '', ...Array(4).fill('com'), '', ''];
@@ -1060,24 +1067,26 @@ async function pOperativos() {
     const fila = { semana: SEM.semana, nivel: x.nivel, nombre: x.nombre, cuota_total: prev.cuota_total ?? null, cuota_temm: prev.cuota_temm ?? null,
       cuota_porta: prev.cuota_porta ?? null, cuota_pospago: prev.cuota_pospago ?? null, nota, usuario: YO.nombre || '',
       aprobado: false, aprobado_por: null, aprobado_en: null, actualizado_en: new Date().toISOString() };
-    if (prev.porta_paga != null) fila.porta_paga = prev.porta_paga;
+    fila.paga = prev.paga != null ? prev.paga : confirm(`Apoyo de ${x.nombre}: ¿también PAGA comisión con esta cuota?\n\nAceptar = Pagar\nCancelar = Solo apoyo (solo libera el candado)`);
     fila[campo] = inp.value === '' ? null : Number(inp.value);
-    const { error } = await sb.from('com_ajustes_oper').upsert(fila, { onConflict: 'semana,nivel,nombre' });
+    let { error } = await sb.from('com_ajustes_oper').upsert(fila, { onConflict: 'semana,nivel,nombre' });
+    if (error && /paga/.test(error.message)) { delete fila.paga; ({ error } = await sb.from('com_ajustes_oper').upsert(fila, { onConflict: 'semana,nivel,nombre' }));
+      if (!error) setEstado('Apoyo guardado sin Pagar/Solo apoyo: falta la columna paga en Supabase (supabase_com_v15.sql).', true); }
     if (error) return setEstado(error.message, true);
     AJ_OPER[x.nivel + '|' + x.nombre] = fila;
     FILAS_OPER[+inp.closest('tr').dataset.i] = calcOper(x.r); pintar();
     setEstado(`Apoyo de ${x.nombre} guardado: falta aprobarlo.`);
   });
   tb.addEventListener('click', async e => {
-    const b = e.target.closest('button[data-ap],button[data-q],button[data-pp]'); if (!b) return;
-    const x = FILAS_OPER[+(b.dataset.ap ?? b.dataset.q ?? b.dataset.pp)], q = sb.from('com_ajustes_oper');
-    if (b.dataset.pp != null) {
+    const b = e.target.closest('button[data-ap],button[data-q],button[data-pg]'); if (!b) return;
+    const x = FILAS_OPER[+(b.dataset.ap ?? b.dataset.q ?? b.dataset.pg)], q = sb.from('com_ajustes_oper');
+    if (b.dataset.pg != null) {
       const a = AJ_OPER[x.nivel + '|' + x.nombre], ahora = new Date().toISOString();
-      const cambio = Object.assign({ porta_paga: !portaPaga(a), actualizado_en: ahora }, a.aprobado ? { aprobado_en: ahora } : {});   // aprobado: queda por aplicar otra vez
+      const cambio = Object.assign({ paga: a.paga === false, actualizado_en: ahora }, a.aprobado ? { aprobado_en: ahora } : {});   // aprobado: queda por aplicar otra vez
       const { error } = await q.update(cambio).eq('semana', SEM.semana).eq('nivel', x.nivel).eq('nombre', x.nombre);
-      if (error) return setEstado(/porta_paga/.test(error.message) ? 'Falta la columna porta_paga en Supabase (supabase_com_v15.sql).' : error.message, true);
+      if (error) return setEstado(/paga/.test(error.message) ? 'Falta la columna paga en Supabase (supabase_com_v15.sql).' : error.message, true);
       Object.assign(a, cambio);
-      setEstado(`${x.nombre}: el apoyo de Porta ${cambio.porta_paga ? 'libera y también paga Porta' : 'solo libera el candado'}.${a.aprobado ? ' Se refleja al aplicar los aprobados.' : ''}`);
+      setEstado(`Apoyo de ${x.nombre}: ${pagaTxt(cambio.paga, x.nivel)}.${a.aprobado ? ' Se refleja al aplicar los aprobados.' : ''}`);
     } else if (b.dataset.ap != null) {
       const cambio = { aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: new Date().toISOString() };
       const { error } = await q.update(cambio).eq('semana', SEM.semana).eq('nivel', x.nivel).eq('nombre', x.nombre);
