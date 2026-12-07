@@ -83,3 +83,29 @@ nav.secciones button.active{background:#17191D;border-color:#17191D;color:#fff}
 
 /* celda de cuota capturada a mano (apoyo de operativo) */
 input.manual { background: #fff1e4; border: 1px solid #ee6602; }
+
+/* Tablas de desglose: columnas fijas, encabezado fijo, color por producto, valores centrados */
+.tablewrap.alta{max-height:74vh}
+table.desg td.num,table.desg thead th{text-align:center}
+table.desg td.num input{text-align:center}
+table.desg thead th{z-index:2;border-right:1px solid rgba(255,255,255,.08)}
+table.desg th.fija{z-index:4}
+table.desg td.fija{position:sticky;z-index:1;background:var(--card)}
+table.desg th.fija{position:sticky}
+table.desg .fija-ult{box-shadow:inset -2px 0 0 #c9c3bd}
+table.desg td.g-tot{background:#EEF4FB}
+table.desg td.g-temm{background:#F4EEF9}
+table.desg td.g-porta{background:#EEF7EE}
+table.desg td.g-pos{background:#FDF5E4}
+table.desg td.g-com{background:#FFF3EA}
+table.desg thead th.g-tot{background:#1F4D7A}
+table.desg thead th.g-temm{background:#5C2483}
+table.desg thead th.g-porta{background:#256B2E}
+table.desg thead th.g-pos{background:#8A5A10}
+table.desg thead th.g-com{background:#9A4300}
+table.desg .g-ini{border-left:2px solid #8f8a85}
+table.desg thead th.g-ini{border-left:2px solid #fff}
+table.desg tbody tr:hover td{background:var(--orange-soft)}
+input.simulado{background:#FFF7D6;border:1px solid #D97706}
+label.sim{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+[hidden]{display:none!important}

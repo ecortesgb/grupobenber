@@ -49,7 +49,7 @@ const pagaCon = (sec = SEC) => sec === 'oper' ? (SEM.cuota_oper || SEM.cuota) : 
 const avisoVista = () => VISTA !== pagaCon() ? ` <b class="ambar">Estás viendo la cuota ${esc(CUOTAS[VISTA])}; ${SEC === 'oper' ? 'operativos se pagan' : 'promotores se pagan'} con ${esc(CUOTAS[pagaCon()])}.</b>` : '';
 
 /* ---------- tabla genérica: búsqueda, filtros, orden, páginas, Excel ---------- */
-function tabla({ cols, filas, filtros = [], nota = '', exportar = null, extra = '', alPintar = null }) {
+function tabla({ cols, filas, filtros = [], nota = '', exportar = null, extra = '', alPintar = null, estilo = null }) {
   const st = { page: 0, col: null, dir: 1, q: '', f: {} };
   const p = document.createElement('div');
   const opts = k => [...new Set(filas.map(f => f[k]).filter(v => v != null && v !== ''))].sort((a, b) => String(a).localeCompare(String(b), 'es'));
@@ -85,6 +85,7 @@ function tabla({ cols, filas, filtros = [], nota = '', exportar = null, extra = 
     p.querySelector('.prev').disabled = st.page <= 0; p.querySelector('.next').disabled = st.page >= np - 1;
     p.querySelectorAll('th span').forEach((s, i) => s.textContent = st.col === i ? (st.dir === 1 ? ' ▲' : ' ▼') : '');
     if (alPintar) alPintar(tb, r.slice(st.page * 50, st.page * 50 + 50));
+    if (estilo) estilarTabla(p.querySelector('table'), { fijas: estilo.fijas || 0, grupos: cols.map(c => (estilo.grupoDe ? estilo.grupoDe(c.k) : '') || '') });
   }
   p.querySelector('input[type=search]').oninput = e => { st.q = e.target.value.toLowerCase(); st.page = 0; draw(); };
   p.querySelectorAll('select[data-f]').forEach(s => s.onchange = () => { st.f[s.dataset.f] = s.value; st.page = 0; draw(); });
@@ -94,6 +95,43 @@ function tabla({ cols, filas, filtros = [], nota = '', exportar = null, extra = 
   if (exportar) p.querySelector('.xls').onclick = () => excel(exportar, cols.filter(c => !c.soloPantalla), lista());
   p.filtradas = lista; p.redibujar = draw;
   draw(); return p;
+}
+/* Tablas de desglose: columnas fijas a la izquierda (hasta el nombre), encabezado fijo y color por producto.
+   grupos[i] = 'tot' | 'temm' | 'porta' | 'pos' | 'com' | '' para cada columna del cuerpo. */
+function estilarTabla(table, { fijas = 0, grupos = [] } = {}) {
+  if (!table) return;
+  table.classList.add('desg');
+  const G = ['g-tot', 'g-temm', 'g-porta', 'g-pos', 'g-com', 'g-ini', 'fija', 'fija-ult'];
+  const marcar = (cel, i) => {
+    cel.classList.remove(...G);
+    const g = grupos[i] || '', prev = i > 0 ? (grupos[i - 1] || '') : '';
+    if (g) cel.classList.add('g-' + g);
+    if (i > 0 && g !== prev) cel.classList.add('g-ini');
+  };
+  const filasH = [...table.tHead.rows], ocup = [];
+  filasH.forEach((tr, r) => {
+    let c = 0;
+    [...tr.cells].forEach(th => {
+      while (ocup[r] && ocup[r][c]) c++;
+      for (let dr = 0; dr < th.rowSpan; dr++) for (let dc = 0; dc < th.colSpan; dc++) (ocup[r + dr] = ocup[r + dr] || [])[c + dc] = true;
+      th._col = c; th._ult = c + th.colSpan - 1; c += th.colSpan;
+      marcar(th, th._col);
+    });
+  });
+  const cuerpo = [...table.tBodies[0].rows];
+  cuerpo.forEach(tr => [...tr.cells].forEach((td, i) => marcar(td, i)));
+  let intentos = 0;
+  const fijar = () => {
+    if (!table.isConnected || !table.offsetWidth) { if (intentos++ < 60) requestAnimationFrame(fijar); return; }
+    if (filasH.length > 1) { const h = filasH[0].offsetHeight; filasH.slice(1).forEach(tr => [...tr.cells].forEach(th => { th.style.top = h + 'px'; })); }
+    const ref = cuerpo[0];
+    if (!fijas || !ref) return;
+    const base = ref.cells[0].offsetLeft, izq = [...ref.cells].slice(0, fijas).map(c => c.offsetLeft - base);
+    const poner = (cel, i) => { cel.classList.add('fija'); if (i === fijas - 1) cel.classList.add('fija-ult'); cel.style.left = izq[i] + 'px'; };
+    filasH.forEach(tr => [...tr.cells].forEach(th => { if (th._ult < fijas) poner(th, th._ult); }));
+    cuerpo.forEach(tr => [...tr.cells].slice(0, fijas).forEach((td, i) => poner(td, i)));
+  };
+  requestAnimationFrame(fijar);
 }
 function excel(nombre, cols, filas) {
   const ws = XLSX.utils.aoa_to_sheet([cols.map(c => c.t), ...filas.map(f => cols.map(c => { const v = f[c.k]; return c.tipo === 'f' ? fecha(v) : (v ?? ''); }))]);
@@ -374,19 +412,34 @@ function recalcAlc(x) {
 const COLS_ALC = [['', 'Semana'], ['idpdv', 'IDPDV'], ['tienda', 'Nombre PDV'], ['cadena', 'Cadena'], ['region', 'Región'], ['supervisor', 'Supervisor'], ['gerente', 'Gerente'],
   ['alt', 'Altas Totales'], ['noNat', 'No Naturales'], ['nat', 'Naturales'], ['cuota', 'Cuota Total'], ['aTot', '% Alcance Total'], ['gap', 'Gap Total'],
   ['altTemm', 'Altas Temm'], ['noNatTemm', 'No Naturales Temm'], ['natTemm', 'Naturales Temm'], ['cuotaTemm', 'Cuota Temm'], ['aTemm', '% Alcance Temm'], ['gapTemm', 'Gap Temm'],
-  ['cobro', 'Estatus'], ['apoyo', 'Apoyo'], ['', '']];
+  ['cobro', 'Estatus'], ['comPub', 'Comisión publicada'], ['comSim', 'Comisión simulada'], ['apoyo', 'Apoyo'], ['', '']];
+const GRUPOS_ALC = COLS_ALC.map(([k], i) => (i >= 7 && i <= 12 ? 'tot' : i >= 13 && i <= 18 ? 'temm' : k === 'comPub' || k === 'comSim' ? 'com' : ''));
+let SIM_ALC = false;
 async function pAlcances() {
   await cargarApoyosTienda();
-  FILAS_ALC = (await cargar('tiendas')).map(calcAlc);
-  const admin = es('admin') && !semCerrada(), POR_PAG = 100;
+  const tiendas = await cargar('tiendas'), esq = (SEM.totales || {}).esquema;
+  const LIN = new Map();
+  if (esq) for (const l of await cargar('lineas')) { if (!l.idpdv) continue; const k = String(l.idpdv); if (!LIN.has(k)) LIN.set(k, []); LIN.get(k).push(l); }
+  const sim = x => {
+    const ls = LIN.get(String(x.idpdv)) || [];
+    x.comPub = ls.reduce((a, l) => a + (Number(l.comision) || 0), 0);
+    x.comSim = esq ? ls.reduce((a, l) => a + comisionDN(l, x, esq).total, 0) : x.comPub;
+    return x;
+  };
+  const calc = f => sim(calcAlc(f));
+  FILAS_ALC = tiendas.map(calc);
+  const admin = es('admin') && !semCerrada(), POR_PAG = 100, puedeSim = !es('nomina') && !!esq;
+  if (!puedeSim) SIM_ALC = false;
   const d = document.createElement('div');
   const opciones = k => [...new Set(FILAS_ALC.map(x => x[k]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'es'));
   const sel = (k, t) => `<select data-f="${k}"><option value="">${t}: todos</option>${opciones(k).map(v => `<option${FILTRO_ALC[k] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
   d.innerHTML = `<div class="toolbar"><input type="search" placeholder="Buscar tienda o IDPDV...">${sel('gerente', 'Gerente')}${sel('supervisor', 'Supervisor')}${sel('cadena', 'Cadena')}${sel('cobro', 'Estatus')}${sel('apoyo', 'Apoyo')}
+      ${puedeSim ? `<label class="sim"><input type="checkbox" id="alcSim"${SIM_ALC ? ' checked' : ''}> Solo simular</label><button id="alcSimReset"${SIM_ALC ? '' : ' hidden'}>Quitar simulación</button>` : ''}
       <button id="alcXls">Descargar Alcances PDV</button><span class="info"></span></div>
+    <p class="note" id="alcSimNota"${SIM_ALC ? '' : ' hidden'}><b class="ambar">Modo simulación:</b> cambia naturales o cuota y la comisión simulada de la tienda se recalcula al momento. No se guarda nada ni cambia el pago; al apagarlo se regresa a lo real.</p>
     <p class="note">${admin ? 'Cambia naturales o cuota en la celda: el alcance y el estatus se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y queda Pendiente de aprobar; apruébalo al final de la fila. Al aprobarlo, el Desglose DN ya muestra la comisión que tendría cada venta; entra al pago con "Aplicar apoyos aprobados al pago" en Resumen.' : 'Alcance de cada tienda con la cuota elegida.'}
       Total cobra desde 85% y Temm desde 90%. Cuota ${esc(CUOTAS[VISTA])}${avisoVista()}.</p>
-    <div class="tablewrap" style="max-height:none"><table><thead></thead><tbody></tbody></table></div>
+    <div class="tablewrap alta"><table><thead></thead><tbody></tbody></table></div>
     <div class="pager"><button class="prev">&larr;</button><span class="pg"></span><button class="next">&rarr;</button></div>`;
   const tb = d.querySelector('tbody'), th = d.querySelector('thead');
   let q = '';
@@ -396,21 +449,24 @@ async function pAlcances() {
     if (ORDEN_ALC.k) { const { k, dir } = ORDEN_ALC; r = r.slice().sort((a, b) => (typeof a[k] === 'number' && typeof b[k] === 'number' ? a[k] - b[k] : String(a[k] ?? '').localeCompare(String(b[k] ?? ''), 'es')) * dir); }
     return r;
   };
-  const ed = (x, k) => admin ? `<td><input type="number" min="0" step="1" data-c="${k}" value="${x[k]}" style="width:60px"${AJ_TIENDA.get(String(x.idpdv)) && AJ_TIENDA.get(String(x.idpdv))[CAMPO_AJ[k]] != null ? ' class="manual"' : ''}></td>` : `<td class="num">${entero(x[k])}</td>`;
+  const ed = (x, k) => (admin || SIM_ALC) ? `<td class="num"><input type="number" min="0" step="1" data-c="${k}" value="${x[k]}" style="width:60px"${SIM_ALC && x[k] !== calcAlc(x.f)[k] ? ' class="simulado"' : AJ_TIENDA.get(String(x.idpdv)) && AJ_TIENDA.get(String(x.idpdv))[CAMPO_AJ[k]] != null ? ' class="manual"' : ''}></td>` : `<td class="num">${entero(x[k])}</td>`;
+  const celSim = x => `<td class="num" data-o="comSim">${Math.abs(x.comSim - x.comPub) > 0.005 ? `<b class="ambar">${dinero(x.comSim)}</b>` : dinero(x.comSim)}</td>`;
   const fila = (x, i) => {
     const a = AJ_TIENDA.get(String(x.idpdv));
     const acc = admin && a ? `${!a.aprobado ? `<button class="mini pri" data-ap="${i}">Aprobar</button> ` : ''}<button class="mini" data-q="${i}">Quitar</button>` : '';
     return `<tr data-i="${i}"><td>${esc(SEM.semana)}</td><td>${esc(x.idpdv)}</td><td>${esc(x.tienda)}</td><td>${esc(x.cadena)}</td><td>${esc(x.region)}</td><td>${esc(x.supervisor)}</td><td>${esc(x.gerente)}</td>
       <td class="num">${entero(x.alt)}</td><td class="num">${entero(x.noNat)}</td>${ed(x, 'nat')}${ed(x, 'cuota')}<td class="num" data-o="aTot">${pct(x.aTot)}</td><td class="num" data-o="gap">${entero(x.gap)}</td>
       <td class="num">${entero(x.altTemm)}</td><td class="num">${entero(x.noNatTemm)}</td>${ed(x, 'natTemm')}${ed(x, 'cuotaTemm')}<td class="num" data-o="aTemm">${pct(x.aTemm)}</td><td class="num" data-o="gapTemm">${entero(x.gapTemm)}</td>
-      <td data-o="cobro"><span class="badge ${CLASE_COBRO[x.cobro]}">${x.cobro}</span></td>
+      <td data-o="cobro"><span class="badge ${CLASE_COBRO[x.cobro]}">${x.cobro}</span></td><td class="num">${dinero(x.comPub)}</td>${celSim(x)}
       <td>${x.apoyo ? `<span class="badge ${CLASE_APOYO_T[x.apoyo]}">${x.apoyo}</span><div class="note" style="margin:2px 0 0">${esc((a && a.nota) || x.ajusteManual || '')}</div>` : ''}</td><td style="white-space:nowrap">${acc}</td></tr>`;
   };
   const pintar = () => {
     const r = lista(), np = Math.max(1, Math.ceil(r.length / POR_PAG)); if (PAG_ALC >= np) PAG_ALC = np - 1;
     th.innerHTML = `<tr>${COLS_ALC.map(([k, t]) => `<th${k ? ` data-k="${k}" style="cursor:pointer"` : ''}>${t}${k && ORDEN_ALC.k === k ? (ORDEN_ALC.dir === 1 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>`;
     tb.innerHTML = r.slice(PAG_ALC * POR_PAG, PAG_ALC * POR_PAG + POR_PAG).map(x => fila(x, FILAS_ALC.indexOf(x))).join('');
-    d.querySelector('.info').textContent = `${entero(r.length)} tiendas · ${entero(r.filter(x => x.cobro !== 'No cobra').length)} cobran`;
+    const sP = r.reduce((a, x) => a + x.comPub, 0), sS = r.reduce((a, x) => a + x.comSim, 0);
+    d.querySelector('.info').textContent = `${entero(r.length)} tiendas · ${entero(r.filter(x => x.cobro !== 'No cobra').length)} cobran · publicada ${dinero(sP)}${Math.abs(sS - sP) > 0.005 ? ` · simulada ${dinero(sS)} (${sS >= sP ? '+' : ''}${dinero(sS - sP)})` : ''}`;
+    estilarTabla(d.querySelector('table'), { fijas: 3, grupos: GRUPOS_ALC });
     d.querySelector('.pg').textContent = `Página ${PAG_ALC + 1} de ${np}`;
     d.querySelector('.prev').disabled = PAG_ALC <= 0; d.querySelector('.next').disabled = PAG_ALC >= np - 1;
   };
@@ -419,27 +475,36 @@ async function pAlcances() {
   d.querySelector('.prev').onclick = () => { PAG_ALC--; pintar(); };
   d.querySelector('.next').onclick = () => { PAG_ALC++; pintar(); };
   d.querySelector('#alcXls').onclick = () => desgloseProm(['alc']).catch(x => setEstado(x.message, true));
+  const simBox = d.querySelector('#alcSim');
+  const reiniciar = () => { FILAS_ALC = tiendas.map(calc); pintar(); };
+  if (simBox) {
+    simBox.onchange = () => { SIM_ALC = simBox.checked; d.querySelector('#alcSimReset').hidden = !SIM_ALC; d.querySelector('#alcSimNota').hidden = !SIM_ALC; reiniciar();
+      setEstado(SIM_ALC ? 'Modo simulación: lo que cambies no se guarda.' : 'Simulación apagada: valores reales.'); };
+    d.querySelector('#alcSimReset').onclick = reiniciar;
+  }
   th.onclick = e => { const c = e.target.closest('th[data-k]'); if (!c) return; ORDEN_ALC = ORDEN_ALC.k === c.dataset.k ? { k: c.dataset.k, dir: -ORDEN_ALC.dir } : { k: c.dataset.k, dir: 1 }; pintar(); };
   tb.addEventListener('input', e => {
     const inp = e.target.closest('input[data-c]'); if (!inp) return;
     const tr = inp.closest('tr'), x = FILAS_ALC[+tr.dataset.i];
-    x[inp.dataset.c] = inp.value === '' ? 0 : Number(inp.value); recalcAlc(x);
+    x[inp.dataset.c] = inp.value === '' ? 0 : Number(inp.value); recalcAlc(x); sim(x);
+    tr.querySelector('[data-o="comSim"]').outerHTML = celSim(x);
     tr.querySelector('[data-o="aTot"]').textContent = pct(x.aTot); tr.querySelector('[data-o="gap"]').textContent = entero(x.gap);
     tr.querySelector('[data-o="aTemm"]').textContent = pct(x.aTemm); tr.querySelector('[data-o="gapTemm"]').textContent = entero(x.gapTemm);
     tr.querySelector('[data-o="cobro"]').innerHTML = `<span class="badge ${CLASE_COBRO[x.cobro]}">${x.cobro}</span>`;
   });
   tb.addEventListener('change', async e => {
     const inp = e.target.closest('input[data-c]'); if (!inp) return;
+    if (SIM_ALC) { inp.classList.add('simulado'); pintar(); return; }
     const i = +inp.closest('tr').dataset.i, x = FILAS_ALC[i], prev = AJ_TIENDA.get(String(x.idpdv)) || {};
     const nota = prev.nota || prompt(`Motivo del apoyo para ${x.tienda} (${x.idpdv}):`, '');
-    if (!nota) { FILAS_ALC[i] = calcAlc(x.f); pintar(); return setEstado('Apoyo no guardado: falta el motivo', true); }
+    if (!nota) { FILAS_ALC[i] = calc(x.f); pintar(); return setEstado('Apoyo no guardado: falta el motivo', true); }
     const fila_ = { semana: SEM.semana, idpdv: x.idpdv, altas_nat: prev.altas_nat ?? null, cuota_total: prev.cuota_total ?? null, temm_nat: prev.temm_nat ?? null,
       cuota_temm: prev.cuota_temm ?? null, porta_nat: prev.porta_nat ?? null, cuota_porta: prev.cuota_porta ?? null, pospago: prev.pospago ?? null, cuota_pospago: prev.cuota_pospago ?? null,
       nota, usuario: YO.nombre || '', actualizado_en: new Date().toISOString(), aprobado: false, aprobado_por: null, aprobado_en: null };
     fila_[CAMPO_AJ[inp.dataset.c]] = inp.value === '' ? null : Number(inp.value);
     const { error } = await sb.from('com_ajustes').upsert(fila_, { onConflict: 'semana,idpdv' });
     if (error) return setEstado(error.message, true);
-    AJ_TIENDA.set(String(x.idpdv), fila_); FILAS_ALC[i] = calcAlc(x.f); pintar();
+    AJ_TIENDA.set(String(x.idpdv), fila_); FILAS_ALC[i] = calc(x.f); pintar();
     setEstado(`Apoyo de ${x.tienda} guardado: falta aprobarlo.`);
   });
   tb.addEventListener('click', async e => {
@@ -457,7 +522,7 @@ async function pAlcances() {
       if (error) return setEstado(error.message, true);
       AJ_TIENDA.delete(String(x.idpdv)); setEstado(`Apoyo de ${x.tienda} quitado.`);
     }
-    FILAS_ALC[i] = calcAlc(x.f); pintar();
+    FILAS_ALC[i] = calc(x.f); pintar();
   });
   pintar();
   return d;
@@ -552,7 +617,9 @@ async function pDesgloseDN() {
   const t = tabla({ filas, filtros: ['Gerente', 'Supervisor', 'EstatusComision', 'Producto_Alta', 'Apoyo por aplicar'],
     extra: '<button class="dlDN">Descargar Desglose DN</button>',
     nota: `Detalle de cada venta en el orden del archivo, con la comisión de cada una si llegó al alcance. ${pend ? `<b class="ambar">${entero(pend)} ventas de tiendas con apoyo aprobado sin aplicar ya muestran la comisión recalculada (columna "Apoyo por aplicar"); entran al pago al aplicar los apoyos en Resumen.</b>` : ''} La descarga sale con lo publicado.${avisoVista()}`,
-    cols: [...COLS_DN, 'Apoyo por aplicar'].map(c => ({ k: c, t: c, tipo: tipoColDN(c) })) });
+    cols: [...COLS_DN, 'Apoyo por aplicar'].map(c => ({ k: c, t: c, tipo: tipoColDN(c) })),
+    estilo: { fijas: 3, grupoDe: k => (['Altas Total', 'Altas Naturales', 'Cuota Total', 'Alcance Total'].includes(k) ? 'tot'
+      : ['Temm Total', 'Temm Naturales', 'Cuota Temm', 'Alcance Temm'].includes(k) ? 'temm' : k.startsWith('Comision') ? 'com' : '') } });
   t.querySelector('.dlDN').onclick = () => desgloseProm(['dn']).catch(x => setEstado(x.message, true));
   return t;
 }
@@ -567,7 +634,8 @@ async function pResumenProm() {
   const t = tabla({ filas, filtros: ['GERENTE / LIDER', 'SUPERVISOR', 'Comisiona'],
     extra: '<button class="dlRes">Descargar Resumen promotor</button><button class="pdfTodos">Imprimir estados de cuenta (filtrados)</button>',
     nota: `Una fila por promotor y tienda: lo que vendió, el alcance de la tienda y lo que comisiona.${avisoVista()}`,
-    cols, alPintar: tb => tb.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => imprimir([b.dataset.u], puedeDetalle)) });
+    cols, alPintar: tb => tb.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => imprimir([b.dataset.u], puedeDetalle)),
+    estilo: { fijas: 2, grupoDe: k => (k.startsWith('Comision') ? 'com' : /Temm/.test(k) ? 'temm' : /^Altas|Cuota Total|Alcance Total/.test(k) ? 'tot' : '') } });
   t.querySelector('.dlRes').onclick = () => desgloseProm(['res']).catch(x => setEstado(x.message, true));
   t.querySelector('.pdfTodos').onclick = () => {
     const us = [...new Set(t.filtradas().map(f => f._usuario).filter(u => u && u !== 'NO REGISTRO'))];
@@ -756,7 +824,7 @@ function resumenOperHTML() {
 
 const fmtOp = { pct: v => pct(v), n: v => entero(v), $: v => dinero(v), t: v => esc(v) };
 function celdaOp(x, k, tipo, editable) {
-  if (editable) return `<td><input type="number" min="0" step="1" data-c="${k}" value="${x[k]}" style="width:64px"${ajOper(x.r) && ajOper(x.r)[CAMPO_CUOTA[k]] != null ? ' class="manual" title="Cuota capturada a mano"' : ''}></td>`;
+  if (editable) return `<td class="num"><input type="number" min="0" step="1" data-c="${k}" value="${x[k]}" style="width:64px"${ajOper(x.r) && ajOper(x.r)[CAMPO_CUOTA[k]] != null ? ' class="manual" title="Cuota capturada a mano"' : ''}></td>`;
   return `<td class="${tipo === 't' ? '' : 'num'}" data-o="${k}">${fmtOp[tipo](x[k])}</td>`;
 }
 function filaOperHTML(x, i, admin) {
@@ -772,6 +840,7 @@ function filaOperHTML(x, i, admin) {
     <td>${est ? `<span class="badge ${CLASE_APOYO_OPER[est]}">${est}</span><div class="note" style="margin:2px 0 0">${esc((a && a.nota) || '')}</div>` : ''}</td><td style="white-space:nowrap">${acc}</td></tr>`;
 }
 let ORDEN_OP = { k: null, dir: 1 };
+const GRUPOS_OPER = [...Array(3).fill(''), ...Array(6).fill('tot'), ...Array(6).fill('temm'), ...Array(6).fill('porta'), ...Array(4).fill('pos'), '', ...Array(4).fill('com'), '', ''];
 function encOper() {
   const th = (k, t, extra = '') => `<th${extra}${k ? ` data-k="${k}" style="cursor:pointer"` : ''}>${t}${k && ORDEN_OP.k === k ? (ORDEN_OP.dir === 1 ? ' ▲' : ' ▼') : ''}</th>`;
   const grupo = s => ['alt', 'no', 'nat', 'c', 'a', 'gap'].map((p, i) => th(`${p}_${s}`, ['Altas', 'No natural', 'Natural', 'Cuota', '% Alcance', 'Gap'][i])).join('');
@@ -802,7 +871,7 @@ async function pOperativos() {
       <select id="fNom"><option value="">Nombre: todos</option></select>
       <button id="opXls">Descargar desglose</button><span class="info" id="opInfo"></span></div>
     <p class="note">${admin ? 'Cambia la cuota en la celda y el alcance, el candado y la comisión se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y queda Pendiente de aprobar; apruébalo al final de la fila. Los aprobados entran al pago desde la pestaña Layout.' : 'Desglose de operativos con la cuota elegida.'} Un apoyo solo cambia ese puesto: no pasa a su gerente.</p>
-    <div class="tablewrap" style="max-height:none"><table id="tOper"><thead>${encOper()}</thead><tbody></tbody></table></div>`;
+    <div class="tablewrap alta"><table id="tOper"><thead>${encOper()}</thead><tbody></tbody></table></div>`;
   const tb = d.querySelector('#tOper tbody');
   const pintar = () => {
     const fn = d.querySelector('#fNom'), sel = FILTRO_OPER.n;
@@ -813,6 +882,7 @@ async function pOperativos() {
     d.querySelector('#tOper thead').innerHTML = encOper();
     tb.innerHTML = vista.map(x => filaOperHTML(x, FILAS_OPER.indexOf(x), admin)).join('');
     d.querySelector('#opInfo').textContent = `${entero(vista.length)} puestos · ${dinero(vista.reduce((a, x) => a + x.final, 0))}`;
+    estilarTabla(d.querySelector('#tOper'), { fijas: 2, grupos: GRUPOS_OPER });
   };
   d.querySelector('#fPuesto').onchange = e => { FILTRO_OPER.p = e.target.value; pintar(); };
   d.querySelector('#fGer').onchange = e => { FILTRO_OPER.g = e.target.value; pintar(); };
