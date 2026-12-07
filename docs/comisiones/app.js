@@ -25,8 +25,20 @@ const ver = id => ['login', 'sinAcceso', 'portal'].forEach(x => $('#' + x).class
 const es = (...r) => YO && r.includes(YO.rol);
 
 /* ---------- datos ---------- */
+const POR_ID = new Set(['com_lineas', 'com_promotores', 'com_tiendas', 'com_operativos']);   // índice (semana, cuota, id), supabase_com_v13.sql
 async function todo(tabla, select, filtros = {}) {
   const out = [];
+  if (POR_ID.has(tabla) && select === '*' && 'cuota' in filtros) {   // páginas por id: cada una lee solo sus 1000 filas (con OFFSET se releía todo lo anterior)
+    for (let ult = 0; ;) {
+      let q = sb.from(tabla).select(select).order('id').gt('id', ult).limit(1000);
+      for (const [k, v] of Object.entries(filtros)) q = q.eq(k, v);
+      const { data, error } = await q;
+      if (error) throw new Error(error.message);
+      out.push(...data);
+      if (data.length < 1000) return out;
+      ult = data[data.length - 1].id;
+    }
+  }
   for (let i = 0; ; i += 1000) {
     let q = sb.from(tabla).select(select).range(i, i + 999);
     for (const [k, v] of Object.entries(filtros)) q = q.eq(k, v);
