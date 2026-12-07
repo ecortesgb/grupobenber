@@ -109,3 +109,7 @@ table.desg tbody tr:hover td{background:var(--orange-soft)}
 input.simulado{background:#FFF7D6;border:1px solid #D97706}
 label.sim{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
 [hidden]{display:none!important}
+
+.toolbar .pagar{margin-left:auto;background:var(--dark2);color:#fff;padding:6px 12px;border-radius:999px;font-size:13px}
+.toolbar .pagar b{color:#FFB37A}
+.toolbar .pagar .ambar{color:#FFD27A}

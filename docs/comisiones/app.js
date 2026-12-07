@@ -49,13 +49,13 @@ const pagaCon = (sec = SEC) => sec === 'oper' ? (SEM.cuota_oper || SEM.cuota) : 
 const avisoVista = () => VISTA !== pagaCon() ? ` <b class="ambar">Estás viendo la cuota ${esc(CUOTAS[VISTA])}; ${SEC === 'oper' ? 'operativos se pagan' : 'promotores se pagan'} con ${esc(CUOTAS[pagaCon()])}.</b>` : '';
 
 /* ---------- tabla genérica: búsqueda, filtros, orden, páginas, Excel ---------- */
-function tabla({ cols, filas, filtros = [], nota = '', exportar = null, extra = '', alPintar = null, estilo = null }) {
+function tabla({ cols, filas, filtros = [], nota = '', exportar = null, extra = '', alPintar = null, estilo = null, total = null }) {
   const st = { page: 0, col: null, dir: 1, q: '', f: {} };
   const p = document.createElement('div');
   const opts = k => [...new Set(filas.map(f => f[k]).filter(v => v != null && v !== ''))].sort((a, b) => String(a).localeCompare(String(b), 'es'));
   p.innerHTML = `<div class="toolbar"><input type="search" placeholder="Buscar...">
       ${filtros.map(k => `<select data-f="${k}"><option value="">${esc(cols.find(c => c.k === k)?.t || k)}: todos</option>${opts(k).map(v => `<option>${esc(v)}</option>`).join('')}</select>`).join('')}
-      ${extra}${exportar ? '<button class="xls">Descargar Excel</button>' : ''}<span class="info"></span></div>
+      ${extra}${exportar ? '<button class="xls">Descargar Excel</button>' : ''}<span class="info"></span>${total ? '<span class="pagar"></span>' : ''}</div>
     ${nota ? `<p class="note">${nota}</p>` : ''}
     <div class="tablewrap"><table><thead><tr>${cols.map((c, i) => `<th data-i="${i}">${esc(c.t)}<span></span></th>`).join('')}</tr></thead><tbody></tbody></table></div>
     <div class="pager"><button class="prev">&larr;</button><span class="pg"></span><button class="next">&rarr;</button></div>`;
@@ -81,6 +81,11 @@ function tabla({ cols, filas, filtros = [], nota = '', exportar = null, extra = 
     const r = lista(), np = Math.max(1, Math.ceil(r.length / 50)); if (st.page >= np) st.page = np - 1;
     tb.innerHTML = r.slice(st.page * 50, st.page * 50 + 50).map(f => `<tr>${cols.map(c => `<td class="${['$', '%', 'n'].includes(c.tipo) ? 'num' : ''}" title="${c.tipo ? '' : esc(f[c.k])}">${celda(c, f)}</td>`).join('')}</tr>`).join('');
     p.querySelector('.info').textContent = entero(r.length) + ' filas';
+    if (total) {
+      const suma = k => r.reduce((a, f) => a + (Number(f[k]) || 0), 0), s1 = suma(total.k), s0 = total.pub ? suma(total.pub) : s1;
+      const filtrado = st.q || Object.values(st.f).some(Boolean);
+      p.querySelector('.pagar').innerHTML = `${filtrado ? 'Total a pagar (filtro)' : 'Total a pagar'}: <b>${dinero(s1)}</b>${Math.abs(s1 - s0) > 0.005 ? ` <span class="ambar">· publicado ${dinero(s0)} · apoyos por aplicar ${s1 >= s0 ? '+' : ''}${dinero(s1 - s0)}</span>` : ''}`;
+    }
     p.querySelector('.pg').textContent = `Página ${st.page + 1} de ${np}`;
     p.querySelector('.prev').disabled = st.page <= 0; p.querySelector('.next').disabled = st.page >= np - 1;
     p.querySelectorAll('th span').forEach((s, i) => s.textContent = st.col === i ? (st.dir === 1 ? ' ▲' : ' ▼') : '');
@@ -557,7 +562,7 @@ function filasDN(li, proyectar) {
       UsuarioRegistro: f.usuario_fw || 'NO REGISTRO', Promotor: f.promotor || 'NO REGISTRO', FechaRegistro: f.fecha_registro, FechaAlta: f.fecha_alta,
       SerieICC: icc.length >= 5 ? '***************' + icc.slice(-5) : null, SerieIMEI: imei.length >= 8 ? imei.slice(0, 4) + '*******' + imei.slice(-4) : null,
       MontoPagoAlta: f.monto, PVP: f.pvp, Producto_Alta: f.producto, EstatusComision: f.estatus, 'Comision Temm': f.comision_temm, 'Comision Prepago': f.comision_prepago, 'Comision Total': f.comision,
-      'Apoyo por aplicar': '' });
+      'Apoyo por aplicar': '', _pub: f.comision });
     if (proyectar && esq) {
       const base = alcDeLinea(d), alc = alcProyectado(f.idpdv, base);
       if (alc) {
@@ -618,6 +623,7 @@ async function pDesgloseDN() {
     extra: '<button class="dlDN">Descargar Desglose DN</button>',
     nota: `Detalle de cada venta en el orden del archivo, con la comisión de cada una si llegó al alcance. ${pend ? `<b class="ambar">${entero(pend)} ventas de tiendas con apoyo aprobado sin aplicar ya muestran la comisión recalculada (columna "Apoyo por aplicar"); entran al pago al aplicar los apoyos en Resumen.</b>` : ''} La descarga sale con lo publicado.${avisoVista()}`,
     cols: [...COLS_DN, 'Apoyo por aplicar'].map(c => ({ k: c, t: c, tipo: tipoColDN(c) })),
+    total: { k: 'Comision Total', pub: '_pub' },
     estilo: { fijas: 3, grupoDe: k => (['Altas Total', 'Altas Naturales', 'Cuota Total', 'Alcance Total'].includes(k) ? 'tot'
       : ['Temm Total', 'Temm Naturales', 'Cuota Temm', 'Alcance Temm'].includes(k) ? 'temm' : k.startsWith('Comision') ? 'com' : '') } });
   t.querySelector('.dlDN').onclick = () => desgloseProm(['dn']).catch(x => setEstado(x.message, true));
@@ -635,6 +641,7 @@ async function pResumenProm() {
     extra: '<button class="dlRes">Descargar Resumen promotor</button><button class="pdfTodos">Imprimir estados de cuenta (filtrados)</button>',
     nota: `Una fila por promotor y tienda: lo que vendió, el alcance de la tienda y lo que comisiona.${avisoVista()}`,
     cols, alPintar: tb => tb.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => imprimir([b.dataset.u], puedeDetalle)),
+    total: { k: 'Comision Total Prom' },
     estilo: { fijas: 2, grupoDe: k => (k.startsWith('Comision') ? 'com' : /Temm/.test(k) ? 'temm' : /^Altas|Cuota Total|Alcance Total/.test(k) ? 'tot' : '') } });
   t.querySelector('.dlRes').onclick = () => desgloseProm(['res']).catch(x => setEstado(x.message, true));
   t.querySelector('.pdfTodos').onclick = () => {
