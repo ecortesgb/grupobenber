@@ -105,7 +105,8 @@ function tabla({ cols, filas, filtros = [], nota = '', exportar = null, extra = 
     if (total) {
       const suma = k => r.reduce((a, f) => a + (Number(f[k]) || 0), 0), s1 = suma(total.k), s0 = total.pub ? suma(total.pub) : s1;
       const filtrado = st.q || Object.values(st.f).some(Boolean);
-      p.querySelector('.pagar').innerHTML = `${filtrado ? 'Total a pagar (filtro)' : 'Total a pagar'}: <b>${dinero(s1)}</b>${Math.abs(s1 - s0) > 0.005 ? ` <span class="ambar">· publicado ${dinero(s0)} · apoyos por aplicar ${s1 >= s0 ? '+' : ''}${dinero(s1 - s0)}</span>` : ''}`;
+      const et = total.t || 'Total a pagar';
+      p.querySelector('.pagar').innerHTML = `${et}${filtrado ? ' (filtro)' : ''}: <b>${dinero(s1)}</b>${Math.abs(s1 - s0) > 0.005 ? ` <span class="ambar">· publicado ${dinero(s0)} · ${total.dif || 'apoyos por aplicar'} ${s1 >= s0 ? '+' : ''}${dinero(s1 - s0)}</span>` : ''}`;
     }
     p.querySelector('.pg').textContent = `Página ${st.page + 1} de ${np}`;
     p.querySelector('.prev').disabled = st.page <= 0; p.querySelector('.next').disabled = st.page >= np - 1;
@@ -441,6 +442,16 @@ const COLS_ALC = [['', 'Semana'], ['idpdv', 'IDPDV'], ['tienda', 'Nombre PDV'], 
   ['cobro', 'Estatus'], ['comPub', 'Comisión publicada'], ['comSim', 'Comisión simulada'], ['apoyo', 'Apoyo'], ['', '']];
 const GRUPOS_ALC = COLS_ALC.map(([k], i) => (i >= 7 && i <= 12 ? 'tot' : i >= 13 && i <= 18 ? 'temm' : k === 'comPub' || k === 'comSim' ? 'com' : ''));
 let SIM_ALC = false;
+/* Simulación (no se guarda): tiendas cambiadas en Alcance tiendas -> {nat, cuota, natTemm, cuotaTemm}. Se ve en Desglose DN y Resumen promotor.
+   Se borra al cambiar de semana o de cuota. */
+const SIM_TIENDAS = new Map(); let SIM_CLAVE = '';
+function simActiva() {
+  const clave = (SEM && SEM.semana) + '|' + VISTA;
+  if (clave !== SIM_CLAVE) { SIM_TIENDAS.clear(); SIM_CLAVE = clave; }
+  return SIM_ALC && SIM_TIENDAS.size > 0 && !!(SEM.totales || {}).esquema;
+}
+const avisoSim = () => simActiva() ? ` <span class="avisoSim"><b>Simulación activa:</b> ${entero(SIM_TIENDAS.size)} tienda${SIM_TIENDAS.size === 1 ? '' : 's'} cambiada${SIM_TIENDAS.size === 1 ? '' : 's'} en Alcance tiendas; no se guarda ni cambia el pago. <button class="mini quitarSim">Quitar simulación</button></span>` : '';
+document.addEventListener('click', e => { if (e.target.closest('.quitarSim')) { SIM_TIENDAS.clear(); setEstado('Simulación quitada: valores reales.'); abrirTab(activa); } });
 async function pAlcances() {
   await cargarApoyosTienda();
   const tiendas = await cargar('tiendas'), esq = (SEM.totales || {}).esquema;
@@ -452,7 +463,12 @@ async function pAlcances() {
     x.comSim = esq ? ls.reduce((a, l) => a + comisionDN(l, x, esq).total, 0) : x.comPub;
     return x;
   };
-  const calc = f => sim(calcAlc(f));
+  simActiva();
+  const calc = f => {
+    const x = calcAlc(f), o = SIM_ALC && SIM_TIENDAS.get(String(f.idpdv));
+    if (o) { Object.assign(x, o); recalcAlc(x); }
+    return sim(x);
+  };
   FILAS_ALC = tiendas.map(calc);
   const admin = es('admin') && !semCerrada(), POR_PAG = 100, puedeSim = !es('nomina') && !!esq;
   if (!puedeSim) SIM_ALC = false;
@@ -462,7 +478,7 @@ async function pAlcances() {
   d.innerHTML = `<div class="toolbar"><input type="search" placeholder="Buscar tienda o IDPDV...">${sel('gerente', 'Gerente')}${sel('supervisor', 'Supervisor')}${sel('cadena', 'Cadena')}${sel('cobro', 'Estatus')}${sel('apoyo', 'Apoyo')}
       ${puedeSim ? `<label class="sim"><input type="checkbox" id="alcSim"${SIM_ALC ? ' checked' : ''}> Solo simular</label><button id="alcSimReset"${SIM_ALC ? '' : ' hidden'}>Quitar simulación</button>` : ''}
       <button id="alcXls">Descargar Alcances PDV</button><span class="info"></span></div>
-    <p class="note" id="alcSimNota"${SIM_ALC ? '' : ' hidden'}><b class="ambar">Modo simulación:</b> cambia naturales o cuota y la comisión simulada de la tienda se recalcula al momento. No se guarda nada ni cambia el pago; al apagarlo se regresa a lo real.</p>
+    <p class="note" id="alcSimNota"${SIM_ALC ? '' : ' hidden'}><b class="ambar">Modo simulación:</b> cambia naturales o cuota y la comisión simulada de la tienda se recalcula al momento. No se guarda nada ni cambia el pago; al apagarlo se regresa a lo real. Lo simulado también se ve en Desglose DN y Resumen promotor (columna "Comisión simulada").</p><p class="note" id="alcSimEstado">${avisoSim()}</p>
     <p class="note">${admin ? 'Cambia naturales o cuota en la celda: el alcance y el estatus se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y queda Pendiente de aprobar; apruébalo al final de la fila. Al aprobarlo, el Desglose DN ya muestra la comisión que tendría cada venta; entra al pago con "Aplicar apoyos aprobados al pago" en Resumen.' : 'Alcance de cada tienda con la cuota elegida.'}
       Total cobra desde 85% y Temm desde 90%. Cuota ${esc(CUOTAS[VISTA])}${avisoVista()}.</p>
     <div class="tablewrap alta"><table><thead></thead><tbody></tbody></table></div>
@@ -502,17 +518,22 @@ async function pAlcances() {
   d.querySelector('.next').onclick = () => { PAG_ALC++; pintar(); };
   d.querySelector('#alcXls').onclick = () => desgloseProm(['alc']).catch(x => setEstado(x.message, true));
   const simBox = d.querySelector('#alcSim');
-  const reiniciar = () => { FILAS_ALC = tiendas.map(calc); pintar(); };
+  const reiniciar = () => { FILAS_ALC = tiendas.map(calc); pintar(); d.querySelector('#alcSimEstado').innerHTML = avisoSim(); };
   if (simBox) {
-    simBox.onchange = () => { SIM_ALC = simBox.checked; d.querySelector('#alcSimReset').hidden = !SIM_ALC; d.querySelector('#alcSimNota').hidden = !SIM_ALC; reiniciar();
+    simBox.onchange = () => { SIM_ALC = simBox.checked; SIM_TIENDAS.clear(); d.querySelector('#alcSimReset').hidden = !SIM_ALC; d.querySelector('#alcSimNota').hidden = !SIM_ALC; reiniciar();
       setEstado(SIM_ALC ? 'Modo simulación: lo que cambies no se guarda.' : 'Simulación apagada: valores reales.'); };
-    d.querySelector('#alcSimReset').onclick = reiniciar;
+    d.querySelector('#alcSimReset').onclick = () => { SIM_TIENDAS.clear(); reiniciar(); };
   }
   th.onclick = e => { const c = e.target.closest('th[data-k]'); if (!c) return; ORDEN_ALC = ORDEN_ALC.k === c.dataset.k ? { k: c.dataset.k, dir: -ORDEN_ALC.dir } : { k: c.dataset.k, dir: 1 }; pintar(); };
   tb.addEventListener('input', e => {
     const inp = e.target.closest('input[data-c]'); if (!inp) return;
     const tr = inp.closest('tr'), x = FILAS_ALC[+tr.dataset.i];
     x[inp.dataset.c] = inp.value === '' ? 0 : Number(inp.value); recalcAlc(x); sim(x);
+    if (SIM_ALC) {
+      const r0 = calcAlc(x.f), v = { nat: x.nat, cuota: x.cuota, natTemm: x.natTemm, cuotaTemm: x.cuotaTemm };
+      if (Object.keys(v).every(k => v[k] === r0[k])) SIM_TIENDAS.delete(String(x.idpdv)); else SIM_TIENDAS.set(String(x.idpdv), v);
+      d.querySelector('#alcSimEstado').innerHTML = avisoSim();
+    }
     tr.querySelector('[data-o="comSim"]').outerHTML = celSim(x);
     tr.querySelector('[data-o="aTot"]').textContent = pct(x.aTot); tr.querySelector('[data-o="gap"]').textContent = entero(x.gap);
     tr.querySelector('[data-o="aTemm"]').textContent = pct(x.aTemm); tr.querySelector('[data-o="gapTemm"]').textContent = entero(x.gapTemm);
@@ -576,7 +597,7 @@ function filasResumenProm(pr) {
 }
 /* proyectar=true: tiendas con apoyo APROBADO sin aplicar llevan la comisión recalculada (columna "Apoyo por aplicar") */
 function filasDN(li, proyectar) {
-  const esq = (SEM.totales || {}).esquema;
+  const esq = (SEM.totales || {}).esquema, SIM_ON = proyectar && simActiva();
   return li.filter(f => f.idpdv).map(f => {
     const d = f.datos || {}, icc = String(d.ICC || ''), imei = d.IMEI ? String(Math.round(Number(d.IMEI)) || d.IMEI) : '';
     const r = Object.assign({}, d, { IDPDV: f.idpdv, NombrePDV: f.tienda, Cadena: f.cadena, Gerente: f.gerente, Supervisor: f.supervisor, DNS: dns(f.dn), DN: f.dn,
@@ -593,6 +614,7 @@ function filasDN(li, proyectar) {
           'Apoyo por aplicar': Math.abs(c.total - (f.comision || 0)) > 0.005 ? `Sí (publicado ${dinero(f.comision || 0)})` : 'Sí, sin cambio en esta venta' });
       }
     }
+    if (SIM_ON) { const o = SIM_TIENDAS.get(String(f.idpdv)); r['Comisión simulada'] = o ? comisionDN(f, o, esq).total : r['Comision Total']; }
     return r;
   });
 }
@@ -638,15 +660,15 @@ async function desgloseProm(hojas = ['res', 'dn', 'alc']) {
 const tipoColDN = c => (c.startsWith('Comision') || c === 'MontoPagoAlta' || c === 'PVP' ? '$' : c.startsWith('Alcance') ? '%' : c.startsWith('Fecha') ? 'f' : '');
 async function pDesgloseDN() {
   await cargarApoyosTienda();
-  const filas = filasDN(await cargar('lineas'), true);
+  const filas = filasDN(await cargar('lineas'), true), simOn = simActiva();
   const pend = filas.filter(r => r['Apoyo por aplicar']).length;
   const t = tabla({ filas, filtros: ['Gerente', 'Supervisor', 'EstatusComision', 'Producto_Alta', 'Apoyo por aplicar'],
     extra: '<button class="dlDN">Descargar Desglose DN</button>',
-    nota: `Detalle de cada venta en el orden del archivo, con la comisión de cada una si llegó al alcance. ${pend ? `<b class="ambar">${entero(pend)} ventas de tiendas con apoyo aprobado sin aplicar ya muestran la comisión recalculada (columna "Apoyo por aplicar"); entran al pago al aplicar los apoyos en Resumen.</b>` : ''} La descarga sale con lo publicado.${avisoVista()}`,
-    cols: [...COLS_DN, 'Apoyo por aplicar'].map(c => ({ k: c, t: c, tipo: tipoColDN(c) })),
-    total: { k: 'Comision Total', pub: '_pub' },
+    nota: `Detalle de cada venta en el orden del archivo, con la comisión de cada una si llegó al alcance. ${pend ? `<b class="ambar">${entero(pend)} ventas de tiendas con apoyo aprobado sin aplicar ya muestran la comisión recalculada (columna "Apoyo por aplicar"); entran al pago al aplicar los apoyos en Resumen.</b>` : ''} La descarga sale con lo publicado.${avisoVista()}${avisoSim()}`,
+    cols: [...COLS_DN, ...(simOn ? ['Comisión simulada'] : []), 'Apoyo por aplicar'].map(c => ({ k: c, t: c, tipo: c === 'Comisión simulada' ? '$' : tipoColDN(c) })),
+    total: simOn ? { k: 'Comisión simulada', pub: '_pub', t: 'Total simulado', dif: 'diferencia contra lo publicado' } : { k: 'Comision Total', pub: '_pub' },
     estilo: { fijas: 3, grupoDe: k => (['Altas Total', 'Altas Naturales', 'Cuota Total', 'Alcance Total'].includes(k) ? 'tot'
-      : ['Temm Total', 'Temm Naturales', 'Cuota Temm', 'Alcance Temm'].includes(k) ? 'temm' : k.startsWith('Comision') ? 'com' : '') } });
+      : ['Temm Total', 'Temm Naturales', 'Cuota Temm', 'Alcance Temm'].includes(k) ? 'temm' : /^Comisi/.test(k) ? 'com' : '') } });
   t.querySelector('.dlDN').onclick = () => desgloseProm(['dn']).catch(x => setEstado(x.message, true));
   return t;
 }
@@ -654,16 +676,26 @@ async function pDesgloseDN() {
 /* ---- Resumen promotor: lo que vendió cada promotor en cada tienda y si comisiona ---- */
 async function pResumenProm() {
   const filas = filasResumenProm(await cargar('promotores')).map(r => Object.assign(r, { Comisiona: (r['Comision Total Prom'] || 0) > 0 ? 'Sí' : 'No' }));
+  const simOn = simActiva();
+  if (simOn) {   // tiendas simuladas: comisión de cada promotor = suma de sus ventas con el alcance simulado; las demás, lo publicado
+    const esq = SEM.totales.esquema, suma = new Map();
+    for (const l of await cargar('lineas')) {
+      const o = SIM_TIENDAS.get(String(l.idpdv)); if (!o) continue;
+      const k = l.idpdv + '|' + (l.usuario_fw || 'NO REGISTRO'); suma.set(k, (suma.get(k) || 0) + comisionDN(l, o, esq).total);
+    }
+    for (const r of filas) r['Comisión simulada'] = SIM_TIENDAS.has(String(r.IDPDV)) ? (suma.get(r.IDPDV + '|' + (r._usuario || 'NO REGISTRO')) || 0) : (r['Comision Total Prom'] || 0);
+  }
   const puedeDetalle = !es('nomina');
   const cols = COLS_RES_PROM.filter(c => c !== 'Columna1').map(c => ({ k: c, t: c, tipo: c.startsWith('Comision') ? '$' : c.startsWith('%') ? '%' : '' }));
   cols.splice(6, 0, { k: 'Comisiona', t: 'Comisiona' });
+  if (simOn) cols.push({ k: 'Comisión simulada', t: 'Comisión simulada', tipo: '$', soloPantalla: true });
   cols.push({ k: '_pdf', t: '', soloPantalla: true, html: f => f._usuario && f._usuario !== 'NO REGISTRO' ? `<button class="mini" data-u="${esc(f._usuario)}">Estado de cuenta</button>` : '' });
   const t = tabla({ filas, filtros: ['GERENTE / LIDER', 'SUPERVISOR', 'Comisiona'],
     extra: '<button class="dlRes">Descargar Resumen promotor</button><button class="pdfTodos">Imprimir estados de cuenta (filtrados)</button>',
-    nota: `Una fila por promotor y tienda: lo que vendió, el alcance de la tienda y lo que comisiona.${avisoVista()}`,
+    nota: `Una fila por promotor y tienda: lo que vendió, el alcance de la tienda y lo que comisiona.${avisoVista()}${avisoSim()}`,
     cols, alPintar: tb => tb.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => imprimir([b.dataset.u], puedeDetalle)),
-    total: { k: 'Comision Total Prom' },
-    estilo: { fijas: 2, grupoDe: k => (k.startsWith('Comision') ? 'com' : /Temm/.test(k) ? 'temm' : /^Altas|Cuota Total|Alcance Total/.test(k) ? 'tot' : '') } });
+    total: simOn ? { k: 'Comisión simulada', pub: 'Comision Total Prom', t: 'Total simulado', dif: 'diferencia contra lo publicado' } : { k: 'Comision Total Prom' },
+    estilo: { fijas: 2, grupoDe: k => (/^Comisi/.test(k) ? 'com' : /Temm/.test(k) ? 'temm' : /^Altas|Cuota Total|Alcance Total/.test(k) ? 'tot' : '') } });
   t.querySelector('.dlRes').onclick = () => desgloseProm(['res']).catch(x => setEstado(x.message, true));
   t.querySelector('.pdfTodos').onclick = () => {
     const us = [...new Set(t.filtradas().map(f => f._usuario).filter(u => u && u !== 'NO REGISTRO'))];
