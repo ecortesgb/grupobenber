@@ -142,7 +142,7 @@ textarea{resize:vertical;min-height:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 <script>
 'use strict';
-const CFG={url:'https://pzbesenfqcbfvmyuerfq.supabase.co',key:'sb_publishable_TEbzoyAkjdJIRR91xjWMhA_tXBJWxKQ',dominio:'@bradescard.rhgb.app'};
+const CFG={url:'https://pzbesenfqcbfvmyuerfq.supabase.co',key:'sb_publishable_TEbzoyAkjdJIRR91xjWMhA_tXBJWxKQ',dominio:'@bradescard.rhgb.app',dominioRH:'@usuarios.rhgb.app'};
 // Modo demo: sin URL real configurada, o con ?demo=1
 const DEMO=!/^https?:\/\//.test(CFG.url)||/[?&]demo=1(&|$)/.test(location.search);
 
@@ -248,7 +248,9 @@ const Real={
   },
   async login(u,p){
     const t=u.trim().toLowerCase();const email=t.includes('@')?t:t+CFG.dominio;
-    const {data,error}=await this.sb.auth.signInWithPassword({email,password:p});
+    let {data,error}=await this.sb.auth.signInWithPassword({email,password:p});
+    // personal de RH Grupo Benber (admin): entra con su mismo usuario de RH
+    if(error&&error.status===400&&!t.includes('@'))({data,error}=await this.sb.auth.signInWithPassword({email:t+CFG.dominioRH,password:p}));
     if(error){const e=wrap(error);e.net=!error.status||error.status>=500;throw e}
     this.uid=data.user.id;return {id:this.uid};
   },
