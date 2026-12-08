@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123E7C">
+<title>Rhyno · Black Mermaid</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="rhyno.webp" type="image/webp">
+<link rel="apple-touch-icon" href="rhyno.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700;800&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B2550;--navy2:#123E7C;--azul:#3A8DEB;--verde:#22A35A;--rojo:#E0413A;--amar:#F5C518;--nar:#F39C1F;--gris:#6B7A90;--bg:#EEF3FB;--linea:#CBD6E8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font:400 16px/1.4 Roboto,system-ui,sans-serif;color:var(--navy);background:#0B2550 linear-gradient(180deg,#0B2550,#123E7C) fixed}
+h1,h2,h3,.num,.btn,.cond{font-family:'Roboto Condensed','Arial Narrow',sans-serif;font-weight:800}
+h1,h2,h3{margin:0}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative}
+#view{flex:1;display:flex;flex-direction:column}
+.pad{padding:0 16px 120px}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;color:#fff}
+.hdr img{height:30px;width:auto;display:block}
+.hdr .marca{font:800 26px 'Roboto Condensed',sans-serif;letter-spacing:.5px}
+.hdr .marca b{color:var(--azul)}
+.tit{color:#fff;font-size:30px;margin:6px 0 14px}
+.card{background:#fff;border-radius:18px;box-shadow:0 6px 18px rgba(8,25,60,.18);padding:16px;margin-bottom:14px}
+.card h2{font-size:20px;margin-bottom:8px}
+.mut{color:var(--gris);font-size:14px}
+.lbl{display:block;font-weight:500;margin:12px 0 6px}
+input,select,textarea{font:400 16px Roboto,sans-serif;color:var(--navy);width:100%;min-height:48px;border:2px solid var(--linea);border-radius:12px;padding:10px 12px;background:#fff;appearance:none;-webkit-appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%230B2550' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul)}
+textarea{resize:vertical;min-height:72px}
+.up{text-transform:uppercase}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;border:0;border-radius:14px;background:var(--azul);color:#fff;font-size:19px;letter-spacing:.3px;padding:0 18px;cursor:pointer;text-align:center}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--navy2);border:2px solid var(--azul)}
+.btn.rojo{background:var(--rojo)}
+.btn.verde{background:var(--verde)}
+.btn.gris{background:#E6EAF0;color:var(--navy)}
+.msg{border-radius:12px;padding:10px 12px;font-size:15px;margin-top:10px}
+.msg.err{background:#FBE1DF;color:#8F211C}
+.msg.info{background:#E4EFFC;color:#164A8F}
+.msg.warn{background:#FFF1CC;color:#7A5A00}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:500;white-space:nowrap}
+.pill.gris{background:#E6EAF0;color:#44546A}.pill.azul{background:#DCEBFD;color:#1B5FB8}.pill.verde{background:#D9F2E3;color:#14773F}.pill.rojo{background:#FBE1DF;color:#B52B25}
+.bar{height:12px;border-radius:99px;background:#E3EAF5;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--azul);border-radius:99px;transition:width .4s}
+.bar.ok i{background:var(--verde)}
+.row{display:flex;align-items:center;gap:10px}
+.row.sb{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{font-size:40px;line-height:1}
+.kpi{font-size:28px;line-height:1.05}
+.az{color:var(--azul)}.vd{color:var(--verde)}.rj{color:var(--rojo)}
+.sep{height:1px;background:#E3EAF5;margin:12px 0}
+/* tabs */
+#tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;display:flex;box-shadow:0 -4px 16px rgba(8,25,60,.25);padding-bottom:env(safe-area-inset-bottom);z-index:10;border-radius:18px 18px 0 0}
+#tabs button{flex:1;min-height:64px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--gris);font:500 12px Roboto,sans-serif;cursor:pointer;padding:6px 2px}
+#tabs button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabs button.on{color:var(--azul);font-weight:500}
+#tabs button.on svg{stroke-width:2.4}
+/* inicio */
+.hero{padding:0 16px;color:#fff}
+.saludo{display:flex;align-items:center;gap:12px;margin-top:4px}
+.saludo h1{font-size:30px;line-height:1.05}
+.saludo .mut{color:#B9CDEE}
+.av{width:52px;height:52px;border-radius:50%;background:#2A5FA8 center/cover no-repeat;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font:800 22px 'Roboto Condensed',sans-serif;color:#fff;flex:none;overflow:hidden}
+.av.lg{width:110px;height:110px;font-size:46px;margin:0 auto}
+.av.sm{width:46px;height:46px;font-size:20px;border-width:2px}
+.mascota{display:flex;align-items:flex-end;gap:2px;margin-top:14px}
+.bubble{position:relative;flex:1;background:#fff;color:var(--navy);border:3px solid var(--navy);border-radius:22px;padding:14px 16px;font:800 22px/1.12 'Roboto Condensed',sans-serif;margin:0 14px 52px 0;box-shadow:3px 4px 0 rgba(0,0,0,.25)}
+.bubble::after{content:'';position:absolute;right:-12px;bottom:20px;width:20px;height:20px;background:#fff;border-right:3px solid var(--navy);border-bottom:3px solid var(--navy);transform:rotate(-45deg)}
+.mascota img{width:150px;height:auto;display:block;margin-bottom:-6px;flex:none}
+.ola{display:block;width:100%;height:42px;margin-top:-1px}
+.homebody{background:var(--bg);flex:1;padding:6px 16px 120px;margin-top:-1px}
+.homebody .card{box-shadow:0 3px 12px rgba(18,62,124,.12)}
+.estado{display:flex;gap:8px;align-items:flex-start}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;margin-top:5px}
+.dot.vd{background:var(--verde)}.dot.rj{background:var(--rojo)}.dot.gr{background:#B7C2D3}
+/* check */
+.reloj{font-size:54px;line-height:1;color:var(--navy2);margin:4px 0}
+.fecha{font-weight:500;font-size:17px}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tipo{position:relative;min-height:58px;border:2px solid var(--linea);background:#fff;border-radius:14px;font:800 20px 'Roboto Condensed',sans-serif;color:var(--navy);cursor:pointer}
+.tipo.on{background:var(--navy2);border-color:var(--navy2);color:#fff}
+.tipo small{position:absolute;top:-9px;right:8px;background:var(--amar);color:var(--navy);border-radius:99px;padding:1px 8px;font:500 11px Roboto,sans-serif}
+.paso{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.paso .n{width:30px;height:30px;border-radius:50%;background:var(--azul);color:#fff;display:flex;align-items:center;justify-content:center;font:800 17px 'Roboto Condensed',sans-serif;flex:none}
+.paso .n.ok{background:var(--verde)}
+.prev{width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin:10px 0 0;display:block;background:#E3EAF5}
+.res{border-radius:18px;padding:20px 16px;text-align:center;color:#fff;margin-top:14px}
+.res.ok{background:var(--verde)}.res.no{background:var(--rojo)}.res.na{background:var(--navy2)}
+.res .g{font:800 30px/1.1 'Roboto Condensed',sans-serif}
+.res .s{margin-top:6px;opacity:.95}
+.lista .it{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #E3EAF5}
+.lista .it:last-child{border-bottom:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{min-height:48px;border:2px solid var(--linea);background:#fff;border-radius:12px;font:800 19px 'Roboto Condensed',sans-serif;color:var(--navy);cursor:pointer}
+.seg button.on{background:var(--navy2);border-color:var(--navy2);color:#fff}
+.conf{text-align:center}
+.conf img{width:150px;margin:0 auto 6px;display:block}
+/* comisiones */
+.sem h3{font-size:22px}
+.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.cifras div{background:var(--bg);border-radius:12px;padding:8px 6px;text-align:center}
+.cifras .num{font-size:22px;display:block;line-height:1.1}
+.cifras span.t{font-size:12px;color:var(--gris)}
+.dias{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dia{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--gris)}
+.dia i{width:26px;height:26px;border-radius:50%;display:block}
+.dia i.si{background:var(--verde)}.dia i.no{background:var(--rojo)}
+.esq table{width:100%;border-collapse:collapse;font-size:15px}
+.esq td{padding:6px 0;border-bottom:1px solid #E3EAF5}
+.esq td:last-child{text-align:right;font-weight:500}
+.esq ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.cargando{display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;padding:60px 0}
+.spin{width:38px;height:38px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:g 1s linear infinite}
+.spin.dk{border-color:#CBD6E8;border-top-color:var(--azul);width:26px;height:26px;border-width:3px}
+@keyframes g{to{transform:rotate(360deg)}}
+/* login */
+.login{padding:calc(40px + env(safe-area-inset-top)) 22px 30px;color:#fff;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+.login .logo{height:46px}
+.login .ry{width:190px;margin:18px 0 0}
+.login h1{font-size:44px;margin:0 0 14px}
+.login h1 b{color:var(--azul)}
+.login form{width:100%}
+.login .card{width:100%}
+.demo{margin-top:12px;font-size:13px;color:#B9CDEE;text-align:center}
+.eq .it{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E3EAF5}
+.eq .it:last-child{border-bottom:0}
+.eq .info{flex:1;min-width:0}
+.eq .info b{display:block;font-size:17px}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
+<script>
+'use strict';
+const CFG={url:'https://pzbesenfqcbfvmyuerfq.supabase.co',key:'sb_publishable_TEbzoyAkjdJIRR91xjWMhA_tXBJWxKQ',dominio:'@bradescard.rhgb.app'};
+// Modo demo: sin URL real configurada, o con ?demo=1
+const DEMO=!/^https?:\/\//.test(CFG.url)||/[?&]demo=1(&|$)/.test(location.search);
+
+/* ===================== Utilidades ===================== */
+const TZ='America/Mexico_City';
+const TIPOS_TARJETA=['C&A Bradescard','C&A Visa','C&A Trend','CrediBodega','CrediBodega Visa','Shasa Bradescard Visa','bradescard Total','Promoda','CCP Malayerba Visa','Otra'];
+const TIPOS_CHECK=[['entrada','Entrada'],['comida','Comida'],['regreso','Regreso'],['salida','Salida']];
+const DIAS_NOM=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const ESTATUS_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde',Rechazada:'rojo','No encontrada':'rojo',Duplicada:'rojo'};
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:(Math.round((n||0)*100)%100?2:0),maximumFractionDigits:2}).format(n||0);
+const fFecha=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+const fHM=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const fHMS=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const fLarga=new Intl.DateTimeFormat('es-MX',{timeZone:TZ,weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const mxDate=d=>fFecha.format(new Date(d));
+const hhmm=d=>fHM.format(new Date(d));
+const hhmmss=d=>fHMS.format(new Date(d));
+const pad=n=>String(n).padStart(2,'0');
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const isoDow=s=>{const g=new Date(s+'T12:00:00Z').getUTCDay();return g===0?7:g};
+const mondayOf=s=>addDays(s,-(isoDow(s)-1));
+const fDia=(s,o)=>new Date(s+'T12:00:00Z').toLocaleDateString('es-MX',Object.assign({timeZone:'UTC'},o||{day:'numeric',month:'short'})).replace(/\./g,'');
+const fRango=(a,b)=>{const A=new Date(a+'T12:00:00Z'),B=new Date(b+'T12:00:00Z');return A.getUTCMonth()===B.getUTCMonth()?`${A.getUTCDate()} – ${fDia(b)}`:`${fDia(a)} – ${fDia(b)}`};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const stamp=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return `${p.year}${p.month}${p.day}_${p.hour}${p.minute}${p.second}`};
+const hoyMx=()=>mxDate(Date.now());
+const metros=d=>Math.round(d);
+function haversine(lat1,lng1,lat2,lng2){const r=x=>x*Math.PI/180;return 2*6371000*Math.asin(Math.sqrt(Math.sin(r(lat2-lat1)/2)**2+Math.cos(r(lat1))*Math.cos(r(lat2))*Math.sin(r(lng2-lng1)/2)**2))}
+const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
+const primerNombre=n=>String(n||'').trim().split(/\s+/)[0]||'';
+
+/* ===================== Fotos ===================== */
+async function comprimir(file){
+  let bmp;
+  try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch(e){bmp=await new Promise((ok,ko)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>ko(new Error('No se pudo leer la foto'));i.src=u})}
+  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight,k=Math.min(1,720/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+  let q=.7,blob;
+  do{blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));q-=.1}while(blob&&blob.size>150*1024&&q>.25);
+  if(!blob)throw new Error('No se pudo comprimir la foto');
+  return blob;
+}
+function fotoPrueba(txt){
+  const c=document.createElement('canvas');c.width=960;c.height=720;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,960,720);g.addColorStop(0,'#3A8DEB');g.addColorStop(1,'#0B2550');x.fillStyle=g;x.fillRect(0,0,960,720);
+  x.fillStyle='#F5C518';x.beginPath();x.arc(480,290,150,0,7);x.fill();
+  x.fillStyle='#0B2550';x.beginPath();x.arc(425,265,18,0,7);x.arc(535,265,18,0,7);x.fill();
+  x.lineWidth=12;x.strokeStyle='#0B2550';x.beginPath();x.arc(480,320,80,.15*Math.PI,.85*Math.PI);x.stroke();
+  x.fillStyle='#fff';x.font='bold 56px sans-serif';x.textAlign='center';x.fillText(txt||'FOTO DE PRUEBA',480,570);
+  x.font='32px sans-serif';x.fillText(new Date().toLocaleString('es-MX',{timeZone:TZ}),480,630);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+}
+function avatarDemo(ini,color){const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,160,160);x.fillStyle='#fff';x.font='bold 80px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ini,80,86);return c.toDataURL('image/jpeg',.8)}
+const fotoCache=new Map();
+async function fotoUrl(path){
+  if(!path)return null;
+  const c=fotoCache.get(path);if(c&&c.exp>Date.now())return c.url;
+  const url=await API.urlFoto(path);
+  if(url)fotoCache.set(path,{url,exp:Date.now()+55*60e3});
+  return url;
+}
+function hidratarFotos(){
+  $$('[data-foto]').forEach(el=>{
+    const p=el.dataset.foto;if(!p||el.dataset.ok)return;el.dataset.ok='1';
+    fotoUrl(p).then(u=>{if(u){el.style.backgroundImage=`url("${u}")`;el.textContent=''}}).catch(()=>{});
+  });
+}
+
+/* ===================== Ubicación ===================== */
+function geo(timeout){
+  return new Promise((ok,ko)=>{
+    if(!navigator.geolocation)return ko(new Error('sin-geo'));
+    navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),ko,{enableHighAccuracy:true,timeout,maximumAge:0});
+  });
+}
+async function obtenerPos(timeout){
+  try{return await geo(DEMO?Math.min(timeout,5000):timeout)}
+  catch(e){
+    if(DEMO){ // sin permiso en demo: simula 40 m al norte de la tienda
+      const t=D.tiendas[S.numTienda]||D.tiendas['1043'];
+      return {lat:t.lat+40/111320,lng:t.lng,acc:12,sim:true};
+    }
+    throw e;
+  }
+}
+
+/* ===================== Capa API ===================== */
+const wrap=e=>Object.assign(new Error(e.message||'Error'),{code:e.code,status:e.status});
+
+/* ---- Real (Supabase) ---- */
+const Real={
+  sb:null,uid:null,
+  async init(){
+    this.sb=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    const {data}=await this.sb.auth.getSession();
+    if(data.session){this.uid=data.session.user.id;return {id:this.uid}}
+    return null;
+  },
+  async login(u,p){
+    const t=u.trim().toLowerCase();const email=t.includes('@')?t:t+CFG.dominio;
+    const {data,error}=await this.sb.auth.signInWithPassword({email,password:p});
+    if(error){const e=wrap(error);e.net=!error.status||error.status>=500;throw e}
+    this.uid=data.user.id;return {id:this.uid};
+  },
+  async logout(){try{await this.sb.auth.signOut()}catch(e){}this.uid=null},
+  async resumen(){const {data,error}=await this.sb.rpc('bc_mi_resumen');if(error)throw wrap(error);return data},
+  async checks(){
+    const {data,error}=await this.sb.from('bc_checks').select('id,tipo,fecha_hora,distancia_m,dentro_rango,num_tienda')
+      .eq('promotor_id',this.uid).gte('fecha_hora',new Date(Date.now()-36*3600e3).toISOString()).order('fecha_hora',{ascending:true});
+    if(error)throw wrap(error);return data||[];
+  },
+  async ventas(){
+    const {data,error}=await this.sb.from('bc_ventas').select('id,folio,tipo_tarjeta,primera_compra,fecha_hora,estatus,num_tienda')
+      .eq('promotor_id',this.uid).gte('fecha_hora',new Date(Date.now()-9*86400e3).toISOString()).order('fecha_hora',{ascending:false});
+    if(error)throw wrap(error);return data||[];
+  },
+  async tienda(num){
+    const {data,error}=await this.sb.from('bc_tiendas').select('num_tienda,cadena,nombre,radio_m').eq('num_tienda',num).maybeSingle();
+    if(error)throw wrap(error);return data;
+  },
+  async subirFoto(path,blob){
+    const {error}=await this.sb.storage.from('bc-fotos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+    if(error)throw wrap(error);
+  },
+  async urlFoto(path){
+    const {data,error}=await this.sb.storage.from('bc-fotos').createSignedUrl(path,3600);
+    if(error)throw wrap(error);return data.signedUrl;
+  },
+  async insertCheck(c){
+    const {data,error}=await this.sb.from('bc_checks').insert(c).select('fecha_hora,distancia_m,dentro_rango').single();
+    if(error)throw wrap(error);return data;
+  },
+  async insertVenta(v){const {error}=await this.sb.from('bc_ventas').insert(v);if(error)throw wrap(error)},
+  async setFotoPerfil(ruta){const {error}=await this.sb.rpc('bc_set_foto_perfil',{p_ruta:ruta});if(error)throw wrap(error)},
+  async equipoHoy(){const {data,error}=await this.sb.rpc('bc_equipo_hoy');if(error)throw wrap(error);return data||[]}
+};
+
+/* ---- Demo (en memoria) ---- */
+const D={tiendas:{},perfiles:{},checks:[],ventas:[],cuotas:{},fotos:{},uid:null,nextId:1,
+  cred:{demo:['demo','u-demo'],super:['super','u-super']}};
+function demoInit(){
+  const hoy=hoyMx();
+  const ts=(d,h,m)=>new Date(`${d}T${pad(h)}:${pad(m)}:00-06:00`).toISOString();
+  let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+  D.tiendas['1043']={num_tienda:'1043',cadena:'C&A',nombre:'C&A Galerías Monterrey',plaza:'Galerías Monterrey',region:'Noreste',lat:25.7262,lng:-100.3538,radio_m:150,activa:true};
+  D.tiendas['2210']={num_tienda:'2210',cadena:'Bodega Aurrerá',nombre:'Bodega Aurrerá Cumbres',plaza:'Cumbres',region:'Noreste',lat:25.7436,lng:-100.3917,radio_m:150,activa:true};
+  const P=(id,usuario,nombre,rol,tienda,sup,desc,ing)=>({id,usuario,nombre,rol,num_tienda:tienda,dia_descanso:desc,foto_perfil:null,activo:true,fecha_ingreso:ing,fecha_baja:null,supervisor_id:sup});
+  D.perfiles['u-demo']=P('u-demo','demo','Daniela Ramírez Soto','promotor','1043','u-super',7,addDays(hoy,-40));
+  D.perfiles['u-super']=P('u-super','super','Marco Treviño','supervisor','1043',null,6,addDays(hoy,-200));
+  D.perfiles['u-e1']=P('u-e1','luis','Luis Herrera','promotor','1043','u-super',2,addDays(hoy,-90));
+  D.perfiles['u-e2']=P('u-e2','ana','Ana Sofía Pérez','promotor','2210','u-super',3,addDays(hoy,-90));
+  D.perfiles['u-e3']=P('u-e3','jorge','Jorge Villarreal','promotor','2210','u-super',4,addDays(hoy,-90));
+  const lm=mondayOf(hoy);
+  for(let i=0;i<4;i++)D.cuotas[addDays(lm,-7*i)]=10;
+  // Una falta: primer día programado hacia atrás desde anteayer
+  let falta=null;for(let k=2;k<10;k++){const d=addDays(hoy,-k);if(isoDow(d)!==7){falta=d;break}}
+  const t=D.tiendas['1043'];
+  const addCheck=(pid,d,h,m,tipo,dist)=>{D.checks.push({id:D.nextId++,promotor_id:pid,num_tienda:'1043',tipo,fecha_hora:ts(d,h,m),lat:t.lat,lng:t.lng,precision_m:15,distancia_m:dist,dentro_rango:dist<=150,foto:null})};
+  for(let d=addDays(hoy,-40);d<hoy;d=addDays(d,1)){
+    if(isoDow(d)===7||d===falta)continue;
+    addCheck('u-demo',d,9,Math.floor(rnd()*20),'entrada',Math.round(10+rnd()*90));
+    addCheck('u-demo',d,14,Math.floor(rnd()*30),'comida',30);
+    addCheck('u-demo',d,15,10+Math.floor(rnd()*30),'regreso',30);
+    addCheck('u-demo',d,19,Math.floor(rnd()*30),'salida',30);
+  }
+  // Ventas de las últimas 2 semanas y la actual
+  let n=100;
+  for(let d=addDays(lm,-14);d<hoy;d=addDays(d,1)){
+    if(isoDow(d)===7||d===falta)continue;
+    const cant=1+Math.floor(rnd()*3),edad=Math.round((new Date(hoy)-new Date(d))/864e5);
+    for(let j=0;j<cant;j++){
+      const prim=rnd()<.78;let est;
+      if(edad<=2)est='Pendiente';
+      else if(edad<=6)est=prim?(rnd()<.55?'Activada':'Aprobada'):(rnd()<.5?'Aprobada':'Pendiente');
+      else est=prim?(rnd()<.85?'Activada':'Aprobada'):(rnd()<.5?'Rechazada':(rnd()<.5?'No encontrada':'Aprobada'));
+      D.ventas.push({id:D.nextId++,promotor_id:'u-demo',num_tienda:'1043',folio:'CA'+(1000000+(n++)),tipo_tarjeta:TIPOS_TARJETA[Math.floor(rnd()*4)],primera_compra:prim,
+        fecha_hora:ts(d,11+Math.floor(rnd()*8),Math.floor(rnd()*60)),lat:t.lat,lng:t.lng,notas:null,estatus:est,fecha_activacion:est==='Activada'?d:null});
+    }
+  }
+  // Equipo del supervisor (hoy)
+  const ahora=Date.now();
+  const fake=(pid,tienda,min,dist,vent)=>{
+    if(min===null)return;
+    const te=Math.min(ahora-20*60e3,new Date(ts(hoy,9,min)).getTime());
+    D.checks.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,tipo:'entrada',fecha_hora:new Date(te).toISOString(),lat:0,lng:0,precision_m:10,distancia_m:dist,dentro_rango:dist<=150,foto:'demo/'+pid});
+    for(let i=0;i<vent;i++)D.ventas.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,folio:'EQ'+pid+i,tipo_tarjeta:'Otra',primera_compra:true,fecha_hora:new Date(ahora-(i+1)*30*60e3).toISOString(),estatus:'Pendiente'});
+  };
+  fake('u-e1','1043',2,28,2);fake('u-e2','2210',40,412,0);
+  D.fotos['demo/u-e1']=avatarDemo('L','#1B5FB8');D.fotos['demo/u-e2']=avatarDemo('A','#B8501B');
+}
+function demoSemana(pid,sem){
+  const pr=D.perfiles[pid],ini=mondayOf(sem),fin=addDays(ini,6),hoy=hoyMx();
+  const vs=D.ventas.filter(v=>v.promotor_id===pid&&mxDate(v.fecha_hora)>=ini&&mxDate(v.fecha_hora)<=fin);
+  const act=vs.filter(v=>v.estatus==='Activada').length,pend=vs.filter(v=>v.estatus==='Pendiente'||v.estatus==='Aprobada').length,rech=vs.filter(v=>['Rechazada','No encontrada','Duplicada'].includes(v.estatus)).length;
+  const cuota=D.cuotas[ini]??null;let prog=0,asis=0;const dias=[];
+  for(let d=ini;d<=fin;d=addDays(d,1)){
+    if(d<=hoy&&d>=(pr.fecha_ingreso||ini)&&(!pr.fecha_baja||d<=pr.fecha_baja)&&isoDow(d)!==pr.dia_descanso){
+      prog++;const tiene=D.checks.some(c=>c.promotor_id===pid&&c.tipo==='entrada'&&c.dentro_rango&&mxDate(c.fecha_hora)===d);
+      if(tiene)asis++;dias.push({fecha:d,asistio:tiene});
+    }
+  }
+  const tar=n=>n>=8?75:n>=4?50:n>=1?20:0,pf=f=>f>=3?.35:f===2?.2:f===1?.1:0;
+  const faltas=prog-asis,bruto=act*tar(act),pen=Math.round(bruto*pf(faltas)*100)/100;
+  return {semana_ini:ini,semana_fin:fin,dia_pago:addDays(fin,15),registradas:vs.length,activadas:act,pendientes:pend,rechazadas:rech,cuota,
+    alcance:cuota>0?Math.round(act*1000/cuota)/10:null,tarifa:tar(act),siguiente_tramo:act<4?4:act<8?8:null,dias_programados:prog,asistencias:asis,faltas,
+    penalizacion_pct:Math.round(pf(faltas)*100),bruto,penalizacion:pen,comision:bruto-pen,
+    comision_si_activan_pendientes:(act+pend)*tar(act+pend)*(1-pf(faltas)),dias};
+}
+const Demo={
+  async init(){if(!D.tiendas['1043'])demoInit();return null},
+  async login(u,p){
+    const c=D.cred[u.trim().toLowerCase()];
+    if(!c||c[0]!==p){const e=new Error('Invalid login');throw e}
+    D.uid=c[1];return {id:D.uid};
+  },
+  async logout(){D.uid=null},
+  async resumen(){
+    const pr=D.perfiles[D.uid],hoy=hoyMx();
+    return {promotor:pr,tienda:D.tiendas[pr.num_tienda]||null,semanas:[0,1,2,3].map(i=>demoSemana(D.uid,addDays(hoy,-7*i)))};
+  },
+  async checks(){return D.checks.filter(c=>c.promotor_id===D.uid&&mxDate(c.fecha_hora)>=addDays(hoyMx(),-1)).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1)},
+  async ventas(){return D.ventas.filter(v=>v.promotor_id===D.uid).sort((a,b)=>a.fecha_hora<b.fecha_hora?1:-1)},
+  async tienda(num){return D.tiendas[num]||null},
+  async subirFoto(path,blob){D.fotos[path]=URL.createObjectURL(blob)},
+  async urlFoto(path){return D.fotos[path]||null},
+  async insertCheck(c){
+    const t=D.tiendas[c.num_tienda];
+    if(!t)throw new Error(`Tienda ${c.num_tienda} no existe o está inactiva`);
+    const dist=Math.round(haversine(c.lat,c.lng,t.lat,t.lng)*10)/10;
+    const row={id:D.nextId++,promotor_id:D.uid,...c,fecha_hora:new Date().toISOString(),distancia_m:dist,dentro_rango:dist<=t.radio_m};
+    D.checks.push(row);return {fecha_hora:row.fecha_hora,distancia_m:row.distancia_m,dentro_rango:row.dentro_rango};
+  },
+  async insertVenta(v){
+    const folio=v.folio.trim().toUpperCase();
+    if(D.ventas.some(x=>x.folio===folio))throw Object.assign(new Error('duplicate key value violates unique constraint "bc_ventas_folio_unico"'),{code:'23505'});
+    D.ventas.push({id:D.nextId++,promotor_id:D.uid,...v,folio,fecha_hora:new Date().toISOString(),estatus:'Pendiente',fecha_activacion:null});
+  },
+  async setFotoPerfil(ruta){D.perfiles[D.uid].foto_perfil=ruta},
+  async equipoHoy(){
+    const hoy=hoyMx();
+    return Object.values(D.perfiles).filter(p=>p.rol==='promotor'&&p.supervisor_id===D.uid).map(p=>{
+      const ch=D.checks.filter(c=>c.promotor_id===p.id&&mxDate(c.fecha_hora)===hoy);
+      const e=ch.filter(c=>c.tipo==='entrada').sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1)[0];
+      const s=ch.filter(c=>c.tipo==='salida').map(c=>c.fecha_hora).sort().pop()||null;
+      return {promotor_id:p.id,nombre:p.nombre,num_tienda:p.num_tienda,tienda:D.tiendas[p.num_tienda]?.nombre,entrada:e?.fecha_hora||null,dentro_rango:e?e.dentro_rango:null,distancia_m:e?e.distancia_m:null,salida:s,
+        ventas_hoy:D.ventas.filter(v=>v.promotor_id===p.id&&mxDate(v.fecha_hora)===hoy).length,foto:e?.foto||null};
+    }).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  }
+};
+const API=DEMO?Demo:Real;
+
+/* ===================== Estado ===================== */
+const S={user:null,res:null,checks:[],ventas:[],tab:'inicio',loading:false,err:null,numTienda:'',tiendaInfo:null,timer:null,
+  chk:{tipo:null,foto:null,pos:null,posErr:null,locating:false,busy:false,res:null,err:null,procesando:false},
+  vta:{folio:'',folio2:'',tipo:TIPOS_TARJETA[0],prim:null,notas:'',busy:false,ok:null,err:null},
+  eq:{loading:false,err:null,rows:null},perf:{busy:false,err:null}};
+const rolEs=()=>{const r=S.res?.rol||(S.res?.promotor||{}).rol;return !!r&&r!=='promotor'};
+const hoyChecks=()=>S.checks.filter(c=>mxDate(c.fecha_hora)===hoyMx());
+const semanaVentas=()=>{const ini=mondayOf(hoyMx());return S.ventas.filter(v=>{const d=mxDate(v.fecha_hora);return d>=ini&&d<=addDays(ini,6)})};
+const errTxt=e=>{
+  const m=String(e&&e.message||'');
+  if(/failed to fetch|network|load failed/i.test(m))return 'No hay conexión. Revisa tu internet e inténtalo de nuevo.';
+  return m||'Algo salió mal. Inténtalo de nuevo.';
+};
+
+/* ===================== Iconos ===================== */
+const IC={
+  inicio:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  check:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  venta:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
+  comisiones:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  perfil:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  equipo:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+};
+const TABS=()=>[['inicio','Inicio'],['check','Check'],['venta','Venta'],['comisiones','Comisiones'],['perfil','Perfil']].concat(rolEs()?[['equipo','Equipo']]:[]);
+
+/* ===================== Vistas ===================== */
+const hdr=()=>`<header class="hdr"><img src="logo_bm.webp" alt="Black Mermaid Capital"><span class="marca">Rhy<b>no</b></span></header>`;
+const spinner=t=>`<div class="cargando"><div class="spin"></div><div>${esc(t||'Cargando…')}</div></div>`;
+const errorCard=(m,act)=>`<div class="card"><h2>Ups</h2><div class="msg err">${esc(m)}</div><div style="margin-top:12px"><button class="btn" data-act="${act||'recargar'}">Reintentar</button></div></div>`;
+const avatar=(p,cls)=>`<div class="av ${cls||''}" ${p&&p.foto_perfil?`data-foto="${esc(p.foto_perfil)}"`:''}>${esc((p&&p.nombre||'?').charAt(0).toUpperCase())}</div>`;
+
+function mensajeMascota(s){
+  const entrada=hoyChecks().some(c=>c.tipo==='entrada');
+  if(!entrada)return '¡Marca tu entrada para arrancar!';
+  const a=s.alcance;
+  if(a!==null&&a>=100)return '¡Éxito! Cuota cumplida';
+  if(a!==null&&a>=50)return `¡Vas bien! Te faltan ${Math.max(0,s.cuota-s.activadas)} para tu cuota`;
+  return '¡Vamos, Rhyno! Cada abordaje cuenta';
+}
+function barraAlcance(s){
+  if(!(s.cuota>0))return '<div class="mut">Sin cuota asignada esta semana</div>';
+  const pct=Math.min(100,s.alcance||0);
+  return `<div class="bar ${s.alcance>=100?'ok':''}"><i style="width:${pct}%"></i></div><div class="mut">Alcance: <b>${s.alcance??0}%</b> de tu cuota de ${s.cuota}</div>`;
+}
+function vInicio(){
+  const p=S.res.promotor||{},s=S.res.semanas[0],t=S.res.tienda;
+  const hoy=hoyMx(),chs=hoyChecks(),ents=chs.filter(c=>c.tipo==='entrada');
+  const ent=ents.find(c=>c.dentro_rango)||ents[0];
+  const ventasHoy=S.ventas.filter(v=>mxDate(v.fecha_hora)===hoy).length;
+  let estado;
+  if(!ent)estado=`<div class="estado"><span class="dot gr"></span><div><b class="cond" style="font-size:20px">Sin entrada</b><div class="mut">Aún no marcas tu entrada</div></div></div>`;
+  else{
+    const ok=ent.dentro_rango;
+    estado=`<div class="estado"><span class="dot ${ok?'vd':ok===false?'rj':'gr'}"></span><div><b class="cond" style="font-size:20px">Entrada ${hhmm(ent.fecha_hora)}</b><div class="${ok?'vd':ok===false?'rj':'mut'}" style="font-weight:500">${ok?'En rango':ok===false?`Fuera de rango (${metros(ent.distancia_m)} m)`:'Sin verificar'}</div></div></div>`;
+  }
+  const sig=s.siguiente_tramo,falta=sig?sig-s.activadas:0;
+  const tramo=s.tarifa>0?`<b class="num" style="font-size:22px">${money(s.tarifa)}</b> por tarjeta`:'Aún sin tarifa: con 1 activada ganas $20 por tarjeta';
+  const faltaHoy=(s.dias||[]).some(d=>d.fecha===hoy&&!d.asistio);
+  return `<div class="hero">${hdr().replace('class="hdr"','class="hdr" style="padding-left:0;padding-right:0"')}
+    <div class="saludo">${avatar(p)}<div><h1>Hola, ${esc(primerNombre(p.nombre)||'Rhyno')}</h1><div class="mut">${t?esc(t.nombre)+' · tienda '+esc(t.num_tienda):'Sin tienda asignada'}</div></div></div>
+    <div class="mascota"><div class="bubble">${esc(mensajeMascota(s))}</div><img src="rhyno.webp" alt="Rhyno"></div></div>
+    <svg class="ola" viewBox="0 0 480 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C70 4 130 6 200 22s150 28 230 8c20-5 36-12 50-20V42H0z" fill="#EEF3FB"/></svg>
+    <div class="homebody">
+      <div class="card"><div class="grid2"><div><div class="mut" style="margin-bottom:6px">Estado de hoy</div>${estado}</div>
+        <div><div class="mut" style="margin-bottom:6px">Ventas hoy</div><div class="num big az">${ventasHoy}</div><div class="mut">registradas</div></div></div></div>
+      <div class="card"><div class="row sb"><h2>Semana actual</h2><span class="mut">${fRango(s.semana_ini,s.semana_fin)}</span></div>
+        <div class="row" style="align-items:baseline;gap:8px"><span class="num big az">${s.activadas}</span><span class="mut">activadas${s.cuota>0?` de ${s.cuota}`:''}</span></div>
+        ${barraAlcance(s)}<div class="sep"></div>
+        <div class="mut">Tarifa actual</div><div>${tramo}</div>
+        <div class="msg info" style="margin-top:10px">${sig?`Te faltan <b>${falta}</b> activada${falta!==1?'s':''} para ganar <b>$${sig===4?50:75}</b> por tarjeta`:'¡Ya estás en el tramo más alto: $75 por tarjeta!'}</div></div>
+      <div class="card"><h2>Comisión estimada</h2><div class="num big vd">${money(s.comision)}</div>
+        ${s.pendientes>0?`<div class="mut" style="margin-top:6px">Si se activan tus ${s.pendientes} pendientes: <b style="color:var(--navy)">${money(s.comision_si_activan_pendientes)}</b></div>`:''}
+        <div class="mut" style="margin-top:6px">Se paga el ${fDia(s.dia_pago,{weekday:'long',day:'numeric',month:'long'})}</div></div>
+      <div class="card"><h2>Faltas de la semana</h2><div class="row sb"><div><span class="num kpi ${s.faltas?'rj':'vd'}">${s.faltas}</span> <span class="mut">de ${s.dias_programados} días programados</span></div>
+        <div style="text-align:right"><div class="num" style="font-size:22px">${s.penalizacion_pct?'-'+s.penalizacion_pct+'%':'Sin penalización'}</div>${s.penalizacion>0?`<div class="mut">-${money(s.penalizacion)}</div>`:''}</div></div>
+        ${faltaHoy?'<div class="msg warn">Hoy cuenta como falta hasta que marques tu entrada dentro de rango.</div>':''}</div>
+    </div>`;
+}
+
+/* ---- Check ---- */
+function sugerido(){
+  const ch=hoyChecks();if(!ch.length)return 'entrada';
+  const u=ch[ch.length-1].tipo;return {entrada:'comida',comida:'regreso',regreso:'salida'}[u]||null;
+}
+function tiendaInfoHtml(){
+  const t=S.tiendaInfo;
+  if(!S.numTienda.trim())return '<span class="rj">Escribe el número de tienda</span>';
+  if(!t)return '<span class="mut">Buscando tienda…</span>';
+  if(t.num!==S.numTienda.trim())return '<span class="mut">Buscando tienda…</span>';
+  return t.err?`<span class="rj">${esc(t.err)}</span>`:`<span class="vd">✔ ${esc(t.nombre)}</span>`;
+}
+function vCheck(){
+  const c=S.chk;if(!c.tipo)c.tipo=sugerido()||'entrada';
+  const sug=sugerido(),ok=c.foto&&c.pos&&S.numTienda.trim()&&!c.busy;
+  const r=c.res;let res='';
+  if(r){
+    const e=S.tiendaInfo&&S.tiendaInfo.radio_m||150;
+    if(r.dentro_rango===true)res=`<div class="res ok"><div class="g">✔ En rango · ${metros(r.distancia_m)} m de la tienda</div><div class="s">${esc(r.tipoNom)} registrada a las ${hhmmss(r.fecha_hora)} (hora del servidor)</div></div>`;
+    else if(r.dentro_rango===false)res=`<div class="res no"><div class="g">Fuera de rango · ${metros(r.distancia_m)} m (máximo ${e} m)</div><div class="s">${esc(r.tipoNom)} registrada a las ${hhmmss(r.fecha_hora)} (hora del servidor)</div>${r.tipo==='entrada'?'<div class="s">Esta entrada no cuenta como asistencia. Acércate a la tienda y vuelve a marcar.</div>':''}</div>`;
+    else res=`<div class="res na"><div class="g">Registro guardado</div><div class="s">${esc(r.tipoNom)} a las ${hhmmss(r.fecha_hora)}. Esta tienda aún no tiene ubicación para validar la distancia.</div></div>`;
+  }
+  const lista=hoyChecks().map(k=>`<div class="it"><div><b>${esc(Object.fromEntries(TIPOS_CHECK)[k.tipo])}</b> <span class="mut">${hhmm(k.fecha_hora)} · tienda ${esc(k.num_tienda)}</span></div>${k.dentro_rango===true?pill(`En rango · ${metros(k.distancia_m)} m`,'verde'):k.dentro_rango===false?pill(`Fuera · ${metros(k.distancia_m)} m`,'rojo'):pill('Sin verificar','gris')}</div>`).join('');
+  return `${hdr()}<div class="pad"><h1 class="tit">Registrar check</h1>
+   <div class="card"><div class="fecha" id="fecha">${esc(cap(fLarga.format(new Date())))}</div><div class="reloj num" id="reloj">${hhmmss(Date.now())}</div><div class="mut">Hora de la Ciudad de México</div></div>
+   <div class="card"><label class="lbl" for="tienda" style="margin-top:0">Tienda</label>
+     <input id="tienda" data-bind="tienda" inputmode="numeric" autocomplete="off" value="${esc(S.numTienda)}" placeholder="Número de tienda">
+     <div id="tiendaInfo" style="margin-top:6px;font-weight:500">${tiendaInfoHtml()}</div>
+     <div class="lbl">¿Qué vas a registrar?</div>
+     <div class="tipos">${TIPOS_CHECK.map(([k,n])=>`<button class="tipo ${c.tipo===k?'on':''}" data-act="tipo" data-v="${k}">${n}${sug===k?'<small>Sugerido</small>':''}</button>`).join('')}</div></div>
+   <div class="card"><div class="paso"><span class="n ${c.foto?'ok':''}">${c.foto?'✓':'1'}</span><h2 style="margin:0">Tu selfie en tienda</h2></div>
+     <label class="btn ${c.foto?'sec':''}" ${c.procesando?'aria-disabled="true"':''}>${c.procesando?'Procesando…':c.foto?'Volver a tomar selfie':'Tomar selfie'}<input class="sr" type="file" accept="image/*" capture="user" data-file="check"></label>
+     ${DEMO?`<button class="btn gris" style="margin-top:8px" data-act="fotoPrueba">Usar foto de prueba</button>`:''}
+     ${c.foto?`<img class="prev" src="${c.foto.url}" alt="Vista previa de tu selfie"><div class="mut" style="margin-top:4px">Foto lista · ${Math.round(c.foto.blob.size/1024)} KB</div>`:''}
+     ${c.fotoErr?`<div class="msg err">${esc(c.fotoErr)}</div>`:''}</div>
+   <div class="card"><div class="paso"><span class="n ${c.pos?'ok':''}">${c.pos?'✓':'2'}</span><h2 style="margin:0">Tu ubicación</h2></div>
+     ${c.pos?`<div class="msg info" style="margin:0 0 10px">Ubicación lista · precisión ±${metros(c.pos.acc)} m${c.pos.sim?' (simulada en demo)':''}</div>`:''}
+     <button class="btn ${c.pos?'sec':''}" data-act="ubicar" ${c.locating?'disabled':''}>${c.locating?'Buscando ubicación…':c.pos?'Actualizar ubicación':'Obtener mi ubicación'}</button>
+     ${c.posErr?`<div class="msg err"><b>No pudimos obtener tu ubicación.</b><br>Activa la ubicación (GPS) de tu celular y permite el acceso a este sitio: en Ajustes del navegador, busca "Ubicación" y elige "Permitir". Luego toca el botón otra vez. Sin ubicación no puedes enviar tu check.</div>`:''}</div>
+   <button class="btn verde" data-act="enviarCheck" ${ok?'':'disabled'}>${c.busy?'Enviando…':'Enviar '+Object.fromEntries(TIPOS_CHECK)[c.tipo].toLowerCase()}</button>
+   ${c.err?`<div class="msg err">${esc(c.err)}</div>`:''}${res}
+   <div class="card" style="margin-top:16px"><h2>Checks de hoy</h2><div class="lista">${lista||'<div class="mut">Todavía no hay checks hoy.</div>'}</div></div></div>`;
+}
+
+/* ---- Venta ---- */
+function pillEstatus(e){return pill(e,ESTATUS_CLS[e]||'gris')}
+function vVenta(){
+  const v=S.vta,lista=semanaVentas();
+  let form;
+  if(v.ok){
+    form=`<div class="card conf"><img src="rhyno.webp" alt="Rhyno"><h2 class="vd" style="font-size:26px">¡Venta registrada!</h2><div class="mut" style="margin:6px 0 14px">Folio <b style="color:var(--navy)">${esc(v.ok)}</b>. Quedó como Pendiente hasta que Bradescard la confirme.</div><button class="btn" data-act="otraVenta">Registrar otra venta</button></div>`;
+  }else{
+    const difiere=v.folio2&&v.folio.trim().toUpperCase()!==v.folio2.trim().toUpperCase();
+    form=`<div class="card">
+      <label class="lbl" for="folio" style="margin-top:0">Folio</label><input id="folio" class="up" data-bind="folio" autocomplete="off" autocapitalize="characters" value="${esc(v.folio)}" placeholder="Folio de la solicitud">
+      <label class="lbl" for="folio2">Vuelve a escribir el folio</label><input id="folio2" class="up" data-bind="folio2" autocomplete="off" autocapitalize="characters" value="${esc(v.folio2)}" placeholder="Confirma el folio">
+      <div id="folioHint" class="rj" style="font-size:14px;margin-top:4px;min-height:18px">${difiere?'Los folios no coinciden':''}</div>
+      <label class="lbl" for="tipoT">Tipo de tarjeta</label><select id="tipoT" data-bind="tipoT">${TIPOS_TARJETA.map(t=>`<option ${t===v.tipo?'selected':''}>${esc(t)}</option>`).join('')}</select>
+      <div class="lbl">¿El cliente hizo su primera compra?</div>
+      <div class="seg"><button data-act="prim" data-v="1" class="${v.prim===true?'on':''}">Sí</button><button data-act="prim" data-v="0" class="${v.prim===false?'on':''}">No</button></div>
+      <div class="mut" style="margin-top:6px">Solo las tarjetas con primera compra cuentan para comisión.</div>
+      <label class="lbl" for="notas">Notas (opcional)</label><textarea id="notas" data-bind="notas" maxlength="300" placeholder="Algo que quieras recordar">${esc(v.notas)}</textarea>
+      <div style="margin-top:14px"><button class="btn verde" data-act="enviarVenta" ${v.busy?'disabled':''}>${v.busy?'Guardando…':'Registrar venta'}</button></div>
+      ${v.err?`<div class="msg err">${esc(v.err)}</div>`:''}
+      <div class="mut" style="margin-top:8px">Tienda ${esc(S.numTienda)||'—'}. Si hay ubicación disponible se guarda con la venta.</div></div>`;
+  }
+  const items=lista.map(x=>`<div class="it"><div><b>${esc(x.folio)}</b><div class="mut">${esc(x.tipo_tarjeta)} · ${fDia(mxDate(x.fecha_hora),{weekday:'short',day:'numeric'})} ${hhmm(x.fecha_hora)}${x.primera_compra?'':' · sin primera compra'}</div></div>${pillEstatus(x.estatus)}</div>`).join('');
+  return `${hdr()}<div class="pad"><h1 class="tit">Registrar venta</h1>${form}
+    <div class="card"><h2>Mis ventas de la semana</h2><div class="mut" style="margin-bottom:6px">Se confirma con el desglose de Bradescard.</div><div class="lista">${items||'<div class="mut">Aún no tienes ventas esta semana.</div>'}</div></div></div>`;
+}
+
+/* ---- Comisiones ---- */
+function vComisiones(){
+  const sem=S.res.semanas.map((s,i)=>{
+    const dias=(s.dias||[]).map(d=>`<div class="dia"><i class="${d.asistio?'si':'no'}"></i>${'LMMJVSD'[isoDow(d.fecha)-1]}${new Date(d.fecha+'T12:00:00Z').getUTCDate()}</div>`).join('');
+    return `<div class="card sem"><div class="row sb"><h3>${fRango(s.semana_ini,s.semana_fin)}</h3>${i===0?pill('Semana actual','azul'):''}</div>
+      <div class="mut">Lunes a domingo · se paga el ${fDia(s.dia_pago,{weekday:'long',day:'numeric',month:'long'})}</div>
+      <div class="row sb" style="margin-top:10px"><div><div class="mut">Comisión</div><div class="num big vd">${money(s.comision)}</div></div><div style="text-align:right"><div class="mut">Activadas</div><div class="num big az">${s.activadas}</div></div></div>
+      ${barraAlcance(s)}
+      <div class="cifras"><div><span class="num">${s.tarifa?money(s.tarifa):'—'}</span><span class="t">Tarifa</span></div><div><span class="num">${money(s.bruto)}</span><span class="t">Bruto</span></div><div><span class="num ${s.faltas?'rj':''}">${s.faltas}</span><span class="t">Faltas</span></div></div>
+      <div class="row sb" style="margin-top:10px"><span class="mut">Penalización ${s.penalizacion_pct||0}%</span><b>${s.penalizacion>0?'-'+money(s.penalizacion):'$0'}</b></div>
+      <div class="mut" style="margin-top:6px">Asistencia: ${s.asistencias} de ${s.dias_programados} días programados</div>
+      <div class="dias">${dias||'<span class="mut">Sin días programados aún</span>'}</div></div>`;
+  }).join('');
+  return `${hdr()}<div class="pad"><h1 class="tit">Mis comisiones</h1>${sem}
+    <div class="card esq"><h2>Tu esquema</h2><div class="mut" style="margin-bottom:4px"><b style="color:var(--azul)">COMISIONES</b> · tarjetas activadas, por tarjeta</div>
+      <table><tr><td>1 a 3 activadas</td><td>ganas $20</td></tr><tr><td>4 a 7 activadas</td><td>ganas $50</td></tr><tr><td>8 en adelante</td><td>ganas $75</td></tr></table>
+      <div class="mut" style="margin-top:4px">Todas tus tarjetas se pagan a la tarifa del tramo que alcances.</div>
+      <h3 style="font-size:18px;margin-top:14px">Penalizaciones</h3>
+      <table><tr><td>1 falta</td><td>-10 %</td></tr><tr><td>2 faltas</td><td>-20 %</td></tr><tr><td>3 faltas</td><td>-35 %</td></tr></table>
+      <div class="mut" style="margin-top:4px">Del total de tu comisión.</div>
+      <h3 style="font-size:18px;margin-top:14px">Nota</h3>
+      <ul><li>El cliente debe hacer una primera compra para que sea alta comisionable.</li><li>Las comisiones son semanales y se pagan el lunes 15 días después del cierre de la semana.</li><li>Para cobrar debes estar activo en la semana de pago.</li></ul>
+      <div class="mut" style="margin-top:12px;text-align:center"><i>Sujeto a cambios sin previo aviso</i></div></div></div>`;
+}
+
+/* ---- Perfil ---- */
+function vPerfil(){
+  const p=S.res.promotor||{},t=S.res.tienda,pf=S.perf;
+  return `${hdr()}<div class="pad"><h1 class="tit">Mi perfil</h1>
+   <div class="card" style="text-align:center">${avatar(p,'lg')}
+     <h2 style="margin-top:10px;font-size:26px">${esc(p.nombre||'Sin nombre')}</h2>
+     <label class="btn sec" style="margin-top:12px" ${pf.busy?'aria-disabled="true"':''}>${pf.busy?'Subiendo foto…':'Cambiar foto de perfil'}<input class="sr" type="file" accept="image/*" capture="user" data-file="perfil"></label>
+     ${DEMO?`<button class="btn gris" style="margin-top:8px" data-act="fotoPerfilPrueba" ${pf.busy?'disabled':''}>Usar foto de prueba</button>`:''}
+     ${pf.err?`<div class="msg err">${esc(pf.err)}</div>`:''}${pf.ok?`<div class="msg info">Foto actualizada</div>`:''}</div>
+   <div class="card lista">
+     <div class="it"><span class="mut">Usuario</span><b>${esc(p.usuario||'—')}</b></div>
+     <div class="it"><span class="mut">Tienda</span><b style="text-align:right">${t?esc(t.nombre)+' ('+esc(t.num_tienda)+')':'—'}</b></div>
+     <div class="it"><span class="mut">Cadena</span><b>${esc(t&&t.cadena||'—')}</b></div>
+     <div class="it"><span class="mut">Día de descanso</span><b>${esc(DIAS_NOM[p.dia_descanso]||'—')}</b></div>
+     <div class="it"><span class="mut">Rol</span><b>${esc(cap(p.rol||'promotor'))}</b></div></div>
+   <button class="btn rojo" data-act="salir">Cerrar sesión</button></div>`;
+}
+
+/* ---- Equipo ---- */
+function vEquipo(){
+  const e=S.eq;let cuerpo;
+  if(e.loading&&!e.rows)cuerpo=spinner('Cargando equipo…');
+  else if(e.err)cuerpo=errorCard(e.err,'cargarEquipo');
+  else{
+    const rows=e.rows||[],val=rows.filter(r=>r.entrada&&r.dentro_rango).length;
+    cuerpo=`<div class="card"><div class="row sb"><div><span class="num big az">${val}</span><span class="num kpi"> de ${rows.length}</span><div class="mut">con entrada válida hoy</div></div><button class="btn sec" style="width:auto" data-act="cargarEquipo" ${e.loading?'disabled':''}>${e.loading?'…':'Actualizar'}</button></div></div>
+    <div class="card eq">${rows.map(r=>{
+      const est=!r.entrada?pill('Sin entrada','gris'):r.dentro_rango?pill('En rango · '+metros(r.distancia_m)+' m','verde'):r.dentro_rango===false?pill('Fuera · '+metros(r.distancia_m)+' m','rojo'):pill('Sin verificar','gris');
+      return `<div class="it"><div class="av sm" ${r.foto?`data-foto="${esc(r.foto)}"`:''}>${esc(r.nombre.charAt(0))}</div><div class="info"><b>${esc(r.nombre)}</b><div class="mut">${esc(r.tienda||'Sin tienda')} ${r.num_tienda?'('+esc(r.num_tienda)+')':''}</div>
+        <div style="margin-top:4px">${est}</div><div class="mut" style="margin-top:4px">${r.entrada?'Entrada '+hhmm(r.entrada):'—'}${r.salida?' · Salida '+hhmm(r.salida):''} · ${r.ventas_hoy} venta${r.ventas_hoy===1?'':'s'}</div></div></div>`;}).join('')||'<div class="mut">No hay promotores en tu equipo.</div>'}</div>`;
+  }
+  return `${hdr()}<div class="pad"><h1 class="tit">Mi equipo hoy</h1>${cuerpo}</div>`;
+}
+
+const VISTAS={inicio:vInicio,check:vCheck,venta:vVenta,comisiones:vComisiones,perfil:vPerfil,equipo:vEquipo};
+
+/* ===================== Render ===================== */
+function mostrarLogin(msg){
+  $('#app').innerHTML=`<div class="login"><img class="logo" src="logo_bm.webp" alt="Black Mermaid Capital"><img class="ry" src="rhyno.webp" alt="Rhyno"><h1>Rhy<b>no</b></h1>
+   <form class="card" id="fLogin" autocomplete="on"><label class="lbl" for="u" style="margin-top:0">Usuario</label><input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Tu usuario">
+   <label class="lbl" for="p">Contraseña</label><input id="p" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+   <div id="loginErr" class="msg err" style="${msg?'':'display:none'}">${esc(msg||'')}</div>
+   <div style="margin-top:14px"><button class="btn" id="bLogin" type="submit">Entrar</button></div></form>
+   ${DEMO?'<div class="demo">Modo demo · usuario <b>demo</b> / contraseña <b>demo</b><br>Supervisor: <b>super</b> / <b>super</b></div>':''}</div>`;
+}
+function mostrarApp(){
+  $('#app').innerHTML=`<main id="view"></main><nav id="tabs" aria-label="Secciones"></nav>`;
+}
+function render(){
+  if(!$('#view'))return;
+  if(S.tab==='equipo'&&!rolEs())S.tab='inicio';
+  $('#tabs').innerHTML=TABS().map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-act="go" data-tab="${k}" aria-label="${n}"${S.tab===k?' aria-current="page"':''}><svg viewBox="0 0 24 24">${IC[k]}</svg>${n}</button>`).join('');
+  const v=$('#view');
+  if(S.loading)v.innerHTML=hdr()+spinner();
+  else if(S.err)v.innerHTML=hdr()+`<div class="pad">${errorCard(S.err)}</div>`;
+  else v.innerHTML=VISTAS[S.tab]();
+  hidratarFotos();
+  if(S.tab==='check'&&!S.loading&&!S.err)verTienda();
+}
+function go(tab){
+  clearInterval(S.timer);S.tab=tab;
+  if(tab!=='check')S.chk.res=null;
+  render();window.scrollTo(0,0);
+  if(tab==='check')S.timer=setInterval(()=>{const r=$('#reloj');if(r)r.textContent=hhmmss(Date.now());else clearInterval(S.timer)},1000);
+  if(tab==='equipo')cargarEquipo();
+}
+
+/* ===================== Datos ===================== */
+async function recargaChecks(){S.checks=(await API.checks()).filter(c=>mxDate(c.fecha_hora)>=addDays(hoyMx(),-1))}
+async function recargaVentas(){S.ventas=await API.ventas()}
+async function cargar(){
+  S.res=await API.resumen();
+  S.numTienda=S.numTienda||(S.res.promotor&&S.res.promotor.num_tienda)||'';
+  if(S.res.tienda&&S.res.tienda.num_tienda===S.numTienda)S.tiendaInfo={num:S.numTienda,nombre:S.res.tienda.nombre,radio_m:S.res.tienda.radio_m};
+  await Promise.all([recargaChecks(),recargaVentas()]);
+}
+async function iniciarSesion(u){
+  S.user=u;S.loading=true;S.err=null;mostrarApp();render();
+  try{await cargar()}
+  catch(e){
+    if(/Sin acceso a Bradescard/i.test(e.message||'')){await API.logout();S.user=null;S.loading=false;mostrarLogin('Tu usuario no tiene acceso a esta app');return}
+    S.err=errTxt(e);
+  }
+  S.loading=false;render();
+}
+async function recargar(){S.loading=true;S.err=null;render();try{await cargar()}catch(e){S.err=errTxt(e)}S.loading=false;render()}
+async function cargarEquipo(){
+  S.eq.loading=true;S.eq.err=null;if(S.tab==='equipo')render();
+  try{S.eq.rows=await API.equipoHoy()}catch(e){S.eq.err=errTxt(e)}
+  S.eq.loading=false;if(S.tab==='equipo')render();
+}
+let tiendaSeq=0;
+async function verTienda(){
+  const num=S.numTienda.trim();
+  if(!num||(S.tiendaInfo&&S.tiendaInfo.num===num))return;
+  const my=++tiendaSeq;
+  try{
+    const t=await API.tienda(num);
+    if(my!==tiendaSeq)return;
+    S.tiendaInfo=t?{num,nombre:t.nombre,radio_m:t.radio_m}:{num,err:'No encontramos esa tienda'};
+  }catch(e){if(my!==tiendaSeq)return;S.tiendaInfo={num,err:'No pudimos verificar la tienda'}}
+  const el=$('#tiendaInfo');if(el)el.innerHTML=tiendaInfoHtml();
+}
+
+/* ===================== Acciones ===================== */
+async function ponerFoto(file,destino){
+  const c=S.chk;
+  if(destino==='check'){c.procesando=true;c.fotoErr=null;render()}
+  try{
+    const blob=await comprimir(file);
+    if(destino==='check'){if(c.foto)URL.revokeObjectURL(c.foto.url);c.foto={blob,url:URL.createObjectURL(blob)};c.procesando=false;render()}
+    else await subirPerfil(blob);
+  }catch(e){
+    if(destino==='check'){c.procesando=false;c.fotoErr='No pudimos procesar la foto. Intenta de nuevo.';render()}
+    else{S.perf.busy=false;S.perf.err='No pudimos procesar la foto. Intenta de nuevo.';render()}
+  }
+}
+async function subirPerfil(blob){
+  const f=S.perf;f.busy=true;f.err=null;f.ok=false;render();
+  try{
+    const path=`${S.user.id}/perfil_${stamp()}.jpg`;
+    await API.subirFoto(path,blob);await API.setFotoPerfil(path);
+    if(S.res.promotor)S.res.promotor.foto_perfil=path;
+    f.ok=true;
+  }catch(e){f.err='No se pudo guardar tu foto. '+errTxt(e)}
+  f.busy=false;render();
+}
+async function ubicar(){
+  const c=S.chk;c.locating=true;c.posErr=null;render();
+  try{c.pos=await obtenerPos(20000)}catch(e){c.pos=null;c.posErr=true}
+  c.locating=false;render();
+}
+async function enviarCheck(){
+  const c=S.chk;if(c.busy||!c.foto||!c.pos)return;
+  const num=S.numTienda.trim();if(!num)return;
+  c.busy=true;c.err=null;c.res=null;render();
+  try{
+    const path=`${S.user.id}/check_${stamp()}.jpg`;
+    await API.subirFoto(path,c.foto.blob);
+    const r=await API.insertCheck({num_tienda:num,tipo:c.tipo,lat:c.pos.lat,lng:c.pos.lng,precision_m:c.pos.acc,foto:path,dispositivo:navigator.userAgent.slice(0,120)});
+    c.res=Object.assign({},r,{tipo:c.tipo,tipoNom:Object.fromEntries(TIPOS_CHECK)[c.tipo]});
+    URL.revokeObjectURL(c.foto.url);c.foto=null;c.pos=null;c.tipo=null;
+    try{await Promise.all([recargaChecks(),API.resumen().then(r=>{S.res=r})])}catch(e){}
+    c.tipo=sugerido()||'entrada';
+  }catch(e){
+    c.err=/Tienda .* no existe/i.test(e.message)?e.message:/row-level security|violates/i.test(e.message||'')?'Tu usuario no puede registrar en esa tienda. Revisa el número.':'No se pudo enviar tu check. '+errTxt(e);
+  }
+  c.busy=false;render();
+}
+async function enviarVenta(){
+  const v=S.vta;if(v.busy)return;
+  const folio=v.folio.trim().toUpperCase().replace(/\s+/g,''),f2=v.folio2.trim().toUpperCase().replace(/\s+/g,'');
+  if(!folio){v.err='Escribe el folio';return render()}
+  if(folio!==f2){v.err='Los dos folios deben ser iguales';return render()}
+  if(v.prim===null){v.err='Indica si el cliente hizo su primera compra';return render()}
+  if(!S.numTienda.trim()){v.err='Falta el número de tienda. Captúralo en la pestaña Check.';return render()}
+  v.busy=true;v.err=null;render();
+  let pos=null;try{pos=await obtenerPos(6000)}catch(e){}
+  try{
+    await API.insertVenta({num_tienda:S.numTienda.trim(),folio,tipo_tarjeta:v.tipo,primera_compra:v.prim,lat:pos?pos.lat:null,lng:pos?pos.lng:null,notas:v.notas.trim()||null});
+    v.ok=folio;v.folio=v.folio2=v.notas='';v.prim=null;
+    try{await Promise.all([recargaVentas(),API.resumen().then(r=>{S.res=r})])}catch(e){}
+  }catch(e){
+    v.err=e.code==='23505'?'Ese folio ya está registrado':'No se pudo registrar la venta. '+errTxt(e);
+  }
+  v.busy=false;render();
+}
+async function salir(){
+  clearInterval(S.timer);await API.logout();
+  Object.assign(S,{user:null,res:null,checks:[],ventas:[],tab:'inicio',numTienda:'',tiendaInfo:null,err:null});
+  S.chk={tipo:null,foto:null,pos:null,posErr:null,locating:false,busy:false,res:null,err:null,procesando:false};
+  S.vta={folio:'',folio2:'',tipo:TIPOS_TARJETA[0],prim:null,notas:'',busy:false,ok:null,err:null};
+  S.eq={loading:false,err:null,rows:null};S.perf={busy:false,err:null};
+  mostrarLogin();
+}
+
+/* ===================== Eventos ===================== */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act;
+  if(a==='go')go(b.dataset.tab);
+  else if(a==='recargar')recargar();
+  else if(a==='tipo'){S.chk.tipo=b.dataset.v;render()}
+  else if(a==='ubicar')ubicar();
+  else if(a==='fotoPrueba'){const bl=await comprimir(await fotoPrueba('FOTO DE PRUEBA'));if(S.chk.foto)URL.revokeObjectURL(S.chk.foto.url);S.chk.foto={blob:bl,url:URL.createObjectURL(bl)};S.chk.fotoErr=null;render()}
+  else if(a==='fotoPerfilPrueba')subirPerfil(await comprimir(await fotoPrueba('MI FOTO')));
+  else if(a==='enviarCheck')enviarCheck();
+  else if(a==='prim'){S.vta.prim=b.dataset.v==='1';render()}
+  else if(a==='enviarVenta')enviarVenta();
+  else if(a==='otraVenta'){S.vta.ok=null;S.vta.err=null;render()}
+  else if(a==='cargarEquipo')cargarEquipo();
+  else if(a==='salir')salir();
+});
+document.addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.bind;if(!k)return;
+  if(k==='tienda'){S.numTienda=e.target.value;const el=$('#tiendaInfo');if(el)el.innerHTML=tiendaInfoHtml()}
+  else if(k==='folio'||k==='folio2'){
+    S.vta[k]=e.target.value;
+    const d=S.vta.folio2&&S.vta.folio.trim().toUpperCase()!==S.vta.folio2.trim().toUpperCase();
+    const h=$('#folioHint');if(h)h.textContent=d?'Los folios no coinciden':'';
+  }
+  else if(k==='tipoT')S.vta.tipo=e.target.value;
+  else if(k==='notas')S.vta.notas=e.target.value;
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.bind==='tienda'){S.tiendaInfo=null;verTienda();return}
+  if(t.dataset&&t.dataset.file&&t.files&&t.files[0]){const f=t.files[0];t.value='';ponerFoto(f,t.dataset.file)}
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='fLogin')return;e.preventDefault();
+  const u=$('#u').value,p=$('#p').value,err=$('#loginErr'),btn=$('#bLogin');
+  const fallo=m=>{err.textContent=m;err.style.display=''};
+  if(!u.trim()||!p)return fallo('Escribe tu usuario y contraseña');
+  btn.disabled=true;btn.textContent='Entrando…';err.style.display='none';
+  try{const s=await API.login(u,p);await iniciarSesion(s)}
+  catch(x){btn.disabled=false;btn.textContent='Entrar';fallo(x.net?'No hay conexión. Revisa tu internet e inténtalo de nuevo.':'Usuario o contraseña incorrectos')}
+});
+
+/* ===================== Arranque ===================== */
+(async function(){
+  try{
+    const s=await API.init();
+    if(s)await iniciarSesion(s);else mostrarLogin();
+  }catch(e){mostrarLogin()}
+})();
+</script>
+</body>
+</html>
