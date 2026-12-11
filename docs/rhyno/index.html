@@ -148,7 +148,8 @@ const DEMO=!/^https?:\/\//.test(CFG.url)||/[?&]demo=1(&|$)/.test(location.search
 
 /* ===================== Utilidades ===================== */
 const TZ='America/Mexico_City';
-const TIPOS_TARJETA=['C&A Bradescard','C&A Visa','C&A Trend','CrediBodega','CrediBodega Visa','Shasa Bradescard Visa','bradescard Total','Promoda','CCP Malayerba Visa','Otra'];
+const PRODUCTOS=[['PLCC','Departamental (PLCC)'],['VISA','Visa (BK)'],['PP','Préstamo personal']];
+const PROD_CORTO={PLCC:'PLCC',VISA:'Visa',PP:'PP'};
 const TIPOS_CHECK=[['entrada','Entrada'],['comida','Comida'],['regreso','Regreso'],['salida','Salida']];
 const DIAS_NOM=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const ESTATUS_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde',Rechazada:'rojo','No encontrada':'rojo',Duplicada:'rojo'};
@@ -262,7 +263,7 @@ const Real={
     if(error)throw wrap(error);return data||[];
   },
   async ventas(){
-    const {data,error}=await this.sb.from('bc_ventas').select('id,folio,tipo_tarjeta,primera_compra,fecha_hora,estatus,num_tienda')
+    const {data,error}=await this.sb.from('bc_ventas').select('id,folio,tipo_tarjeta,origen,primera_compra,fecha_hora,estatus,num_tienda')
       .eq('promotor_id',this.uid).gte('fecha_hora',new Date(Date.now()-9*86400e3).toISOString()).order('fecha_hora',{ascending:false});
     if(error)throw wrap(error);return data||[];
   },
@@ -325,7 +326,7 @@ function demoInit(){
       if(edad<=2)est='Pendiente';
       else if(edad<=6)est=prim?(rnd()<.55?'Activada':'Aprobada'):(rnd()<.5?'Aprobada':'Pendiente');
       else est=prim?(rnd()<.85?'Activada':'Aprobada'):(rnd()<.5?'Rechazada':(rnd()<.5?'No encontrada':'Aprobada'));
-      D.ventas.push({id:D.nextId++,promotor_id:'u-demo',num_tienda:'1043',folio:'CA'+(1000000+(n++)),tipo_tarjeta:TIPOS_TARJETA[Math.floor(rnd()*4)],primera_compra:prim,
+      D.ventas.push({id:D.nextId++,promotor_id:'u-demo',num_tienda:'1043',folio:String(18415000+(n++)),tipo_tarjeta:PRODUCTOS[Math.floor(rnd()*3)][0],origen:rnd()<.15?'bradescard':'app',primera_compra:prim,
         fecha_hora:ts(d,11+Math.floor(rnd()*8),Math.floor(rnd()*60)),lat:t.lat,lng:t.lng,notas:null,estatus:est,fecha_activacion:est==='Activada'?d:null});
     }
   }
@@ -335,7 +336,7 @@ function demoInit(){
     if(min===null)return;
     const te=Math.min(ahora-20*60e3,new Date(ts(hoy,9,min)).getTime());
     D.checks.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,tipo:'entrada',fecha_hora:new Date(te).toISOString(),lat:0,lng:0,precision_m:10,distancia_m:dist,dentro_rango:dist<=150,foto:'demo/'+pid});
-    for(let i=0;i<vent;i++)D.ventas.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,folio:'EQ'+pid+i,tipo_tarjeta:'Otra',primera_compra:true,fecha_hora:new Date(ahora-(i+1)*30*60e3).toISOString(),estatus:'Pendiente'});
+    for(let i=0;i<vent;i++)D.ventas.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,folio:String(18500000+(pid==='u-e1'?10:20)+i),tipo_tarjeta:PRODUCTOS[i%3][0],origen:'app',primera_compra:true,fecha_hora:new Date(ahora-(i+1)*30*60e3).toISOString(),estatus:'Pendiente'});
   };
   fake('u-e1','1043',2,28,2);fake('u-e2','2210',40,412,0);
   D.fotos['demo/u-e1']=avatarDemo('L','#1B5FB8');D.fotos['demo/u-e2']=avatarDemo('A','#B8501B');
@@ -385,7 +386,7 @@ const Demo={
   async insertVenta(v){
     const folio=v.folio.trim().toUpperCase();
     if(D.ventas.some(x=>x.folio===folio))throw Object.assign(new Error('duplicate key value violates unique constraint "bc_ventas_folio_unico"'),{code:'23505'});
-    D.ventas.push({id:D.nextId++,promotor_id:D.uid,...v,folio,fecha_hora:new Date().toISOString(),estatus:'Pendiente',fecha_activacion:null});
+    D.ventas.push({id:D.nextId++,promotor_id:D.uid,...v,folio,origen:'app',fecha_hora:new Date().toISOString(),estatus:'Pendiente',fecha_activacion:null});
   },
   async setFotoPerfil(ruta){D.perfiles[D.uid].foto_perfil=ruta},
   async equipoHoy(){
@@ -404,7 +405,7 @@ const API=DEMO?Demo:Real;
 /* ===================== Estado ===================== */
 const S={user:null,res:null,checks:[],ventas:[],tab:'inicio',loading:false,err:null,numTienda:'',tiendaInfo:null,timer:null,
   chk:{tipo:null,foto:null,pos:null,posErr:null,locating:false,busy:false,res:null,err:null,procesando:false},
-  vta:{folio:'',folio2:'',tipo:TIPOS_TARJETA[0],prim:null,notas:'',busy:false,ok:null,err:null},
+  vta:{folio:'',folio2:'',tipo:PRODUCTOS[0][0],prim:null,notas:'',busy:false,ok:null,err:null},
   eq:{loading:false,err:null,rows:null},perf:{busy:false,err:null}};
 const rolEs=()=>{const r=S.res?.rol||(S.res?.promotor||{}).rol;return !!r&&r!=='promotor'};
 const hoyChecks=()=>S.checks.filter(c=>mxDate(c.fecha_hora)===hoyMx());
@@ -530,14 +531,14 @@ function vVenta(){
   const v=S.vta,lista=semanaVentas();
   let form;
   if(v.ok){
-    form=`<div class="card conf"><img src="rhyno.webp" alt="Rhyno"><h2 class="vd" style="font-size:26px">¡Venta registrada!</h2><div class="mut" style="margin:6px 0 14px">Folio <b style="color:var(--navy)">${esc(v.ok)}</b>. Quedó como Pendiente hasta que Bradescard la confirme.</div><button class="btn" data-act="otraVenta">Registrar otra venta</button></div>`;
+    form=`<div class="card conf"><img src="rhyno.webp" alt="Rhyno"><h2 class="vd" style="font-size:26px">¡Venta registrada!</h2><div class="mut" style="margin:6px 0 14px">Número de caso <b style="color:var(--navy)">${esc(v.ok)}</b>. Quedó como Pendiente hasta que Bradescard la confirme.</div><button class="btn" data-act="otraVenta">Registrar otra venta</button></div>`;
   }else{
     const difiere=v.folio2&&v.folio.trim().toUpperCase()!==v.folio2.trim().toUpperCase();
     form=`<div class="card">
-      <label class="lbl" for="folio" style="margin-top:0">Folio</label><input id="folio" class="up" data-bind="folio" autocomplete="off" autocapitalize="characters" value="${esc(v.folio)}" placeholder="Folio de la solicitud">
-      <label class="lbl" for="folio2">Vuelve a escribir el folio</label><input id="folio2" class="up" data-bind="folio2" autocomplete="off" autocapitalize="characters" value="${esc(v.folio2)}" placeholder="Confirma el folio">
-      <div id="folioHint" class="rj" style="font-size:14px;margin-top:4px;min-height:18px">${difiere?'Los folios no coinciden':''}</div>
-      <label class="lbl" for="tipoT">Tipo de tarjeta</label><select id="tipoT" data-bind="tipoT">${TIPOS_TARJETA.map(t=>`<option ${t===v.tipo?'selected':''}>${esc(t)}</option>`).join('')}</select>
+      <label class="lbl" for="folio" style="margin-top:0">Número de caso</label><input id="folio" class="up" data-bind="folio" inputmode="numeric" autocomplete="off" value="${esc(v.folio)}" placeholder="Ej. 18415011">
+      <label class="lbl" for="folio2">Vuelve a escribir el número de caso</label><input id="folio2" class="up" data-bind="folio2" inputmode="numeric" autocomplete="off" value="${esc(v.folio2)}" placeholder="Confirma el número de caso">
+      <div id="folioHint" class="rj" style="font-size:14px;margin-top:4px;min-height:18px">${difiere?'Los números de caso no coinciden':''}</div>
+      <label class="lbl" for="tipoT">Producto</label><select id="tipoT" data-bind="tipoT">${PRODUCTOS.map(([k,l])=>`<option value="${k}" ${k===v.tipo?'selected':''}>${esc(l)}</option>`).join('')}</select>
       <div class="lbl">¿El cliente hizo su primera compra?</div>
       <div class="seg"><button data-act="prim" data-v="1" class="${v.prim===true?'on':''}">Sí</button><button data-act="prim" data-v="0" class="${v.prim===false?'on':''}">No</button></div>
       <div class="mut" style="margin-top:6px">Solo las tarjetas con primera compra cuentan para comisión.</div>
@@ -546,7 +547,7 @@ function vVenta(){
       ${v.err?`<div class="msg err">${esc(v.err)}</div>`:''}
       <div class="mut" style="margin-top:8px">Tienda ${esc(S.numTienda)||'—'}. Si hay ubicación disponible se guarda con la venta.</div></div>`;
   }
-  const items=lista.map(x=>`<div class="it"><div><b>${esc(x.folio)}</b><div class="mut">${esc(x.tipo_tarjeta)} · ${fDia(mxDate(x.fecha_hora),{weekday:'short',day:'numeric'})} ${hhmm(x.fecha_hora)}${x.primera_compra?'':' · sin primera compra'}</div></div>${pillEstatus(x.estatus)}</div>`).join('');
+  const items=lista.map(x=>`<div class="it"><div><b>${esc(x.folio)}</b><div class="mut">${esc(PROD_CORTO[x.tipo_tarjeta]||x.tipo_tarjeta)} · ${fDia(mxDate(x.fecha_hora),{weekday:'short',day:'numeric'})} ${hhmm(x.fecha_hora)}${x.primera_compra?'':' · sin primera compra'}${x.origen==='bradescard'?' · <span class="pill azul" style="font-size:11px;padding:1px 7px">Reportada por Bradescard</span>':''}</div></div>${pillEstatus(x.estatus)}</div>`).join('');
   return `${hdr()}<div class="pad"><h1 class="tit">Registrar venta</h1>${form}
     <div class="card"><h2>Mis ventas de la semana</h2><div class="mut" style="margin-bottom:6px">Se confirma con el desglose de Bradescard.</div><div class="lista">${items||'<div class="mut">Aún no tienes ventas esta semana.</div>'}</div></div></div>`;
 }
@@ -728,8 +729,9 @@ async function enviarCheck(){
 async function enviarVenta(){
   const v=S.vta;if(v.busy)return;
   const folio=v.folio.trim().toUpperCase().replace(/\s+/g,''),f2=v.folio2.trim().toUpperCase().replace(/\s+/g,'');
-  if(!folio){v.err='Escribe el folio';return render()}
-  if(folio!==f2){v.err='Los dos folios deben ser iguales';return render()}
+  if(!folio){v.err='Escribe el número de caso';return render()}
+  if(!/^\d{6,12}$/.test(folio)){v.err='El número de caso debe tener solo dígitos (de 6 a 12), sin letras ni espacios';return render()}
+  if(folio!==f2){v.err='Los dos números de caso deben ser iguales';return render()}
   if(v.prim===null){v.err='Indica si el cliente hizo su primera compra';return render()}
   if(!S.numTienda.trim()){v.err='Falta el número de tienda. Captúralo en la pestaña Check.';return render()}
   v.busy=true;v.err=null;render();
@@ -739,7 +741,7 @@ async function enviarVenta(){
     v.ok=folio;v.folio=v.folio2=v.notas='';v.prim=null;
     try{await Promise.all([recargaVentas(),API.resumen().then(r=>{S.res=r})])}catch(e){}
   }catch(e){
-    v.err=e.code==='23505'?'Ese folio ya está registrado':'No se pudo registrar la venta. '+errTxt(e);
+    v.err=e.code==='23505'?'Ese número de caso ya está registrado':'No se pudo registrar la venta. '+errTxt(e);
   }
   v.busy=false;render();
 }
@@ -747,7 +749,7 @@ async function salir(){
   clearInterval(S.timer);await API.logout();
   Object.assign(S,{user:null,res:null,checks:[],ventas:[],tab:'inicio',numTienda:'',tiendaInfo:null,err:null});
   S.chk={tipo:null,foto:null,pos:null,posErr:null,locating:false,busy:false,res:null,err:null,procesando:false};
-  S.vta={folio:'',folio2:'',tipo:TIPOS_TARJETA[0],prim:null,notas:'',busy:false,ok:null,err:null};
+  S.vta={folio:'',folio2:'',tipo:PRODUCTOS[0][0],prim:null,notas:'',busy:false,ok:null,err:null};
   S.eq={loading:false,err:null,rows:null};S.perf={busy:false,err:null};
   mostrarLogin();
 }
@@ -775,7 +777,7 @@ document.addEventListener('input',e=>{
   else if(k==='folio'||k==='folio2'){
     S.vta[k]=e.target.value;
     const d=S.vta.folio2&&S.vta.folio.trim().toUpperCase()!==S.vta.folio2.trim().toUpperCase();
-    const h=$('#folioHint');if(h)h.textContent=d?'Los folios no coinciden':'';
+    const h=$('#folioHint');if(h)h.textContent=d?'Los números de caso no coinciden':'';
   }
   else if(k==='tipoT')S.vta.tipo=e.target.value;
   else if(k==='notas')S.vta.notas=e.target.value;

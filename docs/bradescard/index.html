@@ -233,6 +233,7 @@ const errTxt=e=>{const m=String(e&&e.message||'');if(/failed to fetch|network|lo
 const COL={red:'#DC2626',on:'#F2790A',amb:'#D97706',grn:'#1E7A1E',gray:'#8A93A3'};
 const scol=v=>v==null?COL.gray:v<60?COL.red:v<75?COL.on:v<90?COL.amb:COL.grn;   // semáforo del dashboard de avance
 const ESTATUS_VENTA=['Pendiente','Aprobada','Activada','Rechazada','No encontrada','Duplicada'];
+const PROD_TXT={PLCC:'PLCC',VISA:'Visa',PP:'PP'},prodTxt=p=>PROD_TXT[String(p||'').toUpperCase()]||p||'—';
 const ESTV_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde',Rechazada:'rojo','No encontrada':'nar',Duplicada:'rojo'};
 const tarifa=n=>n>=8?75:n>=4?50:n>=1?20:0;                    // flyer: 1-3 $20, 4-7 $50, 8+ $75
 const tramo=n=>n>=8?'8 o más':n>=4?'4 a 7':n>=1?'1 a 3':'Sin tramo';
@@ -425,7 +426,7 @@ function demoInit(){
   }
   D.col.forEach(c=>{if(c.num_tienda&&!c.tienda){const t=tn[c.num_tienda];c.tienda=t.nombre;c.cadena=t.cadena}});
   const motV=['Cita médica','Trámite personal','Falla de transporte','Permiso autorizado por supervisor','Enfermedad','Cambio de turno'];
-  const TARJ={'C&A':['C&A Bradescard','C&A Visa','C&A Trend'],'Bodega Aurrerá':['CrediBodega','CrediBodega Visa'],Shasa:['Shasa Bradescard Visa'],Promoda:['Promoda']},PFX={'C&A':'CA','Bodega Aurrerá':'BA',Shasa:'SH',Promoda:'PM'};
+  const PROD=['PLCC','PLCC','VISA','PP'],PFX={'C&A':'CA','Bodega Aurrerá':'BA',Shasa:'SH',Promoda:'PM'};
   let folio=1000100,iid=1,cid=1,vid=1;
   const ts=(d,h,m)=>new Date(`${d}T${pad(h)}:${pad(m)}:00-06:00`).toISOString();
   const proms=D.col.filter(c=>c.rol==='promotor');
@@ -459,7 +460,7 @@ function demoInit(){
           if(edad<=2)est='Pendiente';
           else if(edad<=6)est=prim?(rnd()<.5?'Activada':'Aprobada'):(rnd()<.5?'Aprobada':'Pendiente');
           else est=prim?(rnd()<.72?'Activada':rnd()<.5?'Aprobada':'Rechazada'):(rnd()<.4?'Rechazada':rnd()<.6?'No encontrada':'Aprobada');
-          D.ventas.push({id:vid++,promotor_id:c.id,num_tienda:c.num_tienda,folio:PFX[t.cadena]+(folio++),tipo_tarjeta:pick(TARJ[t.cadena]),primera_compra:prim,fecha_hora:ts(f,11+ri(0,7),ri(0,59)),estatus:est,fecha_activacion:est==='Activada'?addDays(f,ri(1,5)):null,lat:t.lat,lng:t.lng,notas:null,conciliado_en:est==='Pendiente'?null:ts(addDays(f,2),6,0)});
+          D.ventas.push({id:vid++,promotor_id:c.id,num_tienda:c.num_tienda,folio:PFX[t.cadena]+(folio++),tipo_tarjeta:pick(PROD),origen:rnd()<.12?'bradescard':'app',primera_compra:prim,fecha_hora:ts(f,11+ri(0,7),ri(0,59)),estatus:est,fecha_activacion:est==='Activada'?addDays(f,ri(1,5)):null,lat:t.lat,lng:t.lng,notas:null,conciliado_en:est==='Pendiente'?null:ts(addDays(f,2),6,0)});
         }
       }
     }
@@ -469,7 +470,7 @@ function demoInit(){
   D.dias.forEach(r=>{const ch=D.checks.find(k=>k.promotor_id===r.promotor_id&&mxDate(k.fecha_hora)===r.fecha&&k.tipo==='salida'),min=isoDow(r.fecha)===7?D.par.min_minutos_domingo:D.par.min_minutos;r.dia_valido=r.minutos!=null&&r.asistencia_valida&&(ch?ch.dentro_rango:true)&&r.minutos>=min});
   D.ventas.forEach(v=>{const r=D.dias.find(d=>d.promotor_id===v.promotor_id&&d.fecha===mxDate(v.fecha_hora));if(!r)return;r.registradas++;if(v.estatus==='Activada')r.activadas++;if(['Rechazada','No encontrada','Duplicada'].includes(v.estatus))r.rechazadas++});
   // desglose de Bradescard sin venta registrada
-  for(let i=0;i<14;i++){const t=D.tiendas[ri(0,17)];D.desglose.push({folio:'DG'+(7000100+i*13),fecha_solicitud:addDays(hoy,-ri(2,20)),tipo_tarjeta:pick(TARJ[t.cadena]),num_tienda:t.num_tienda,estatus:pick(['Aprobada','Activada','Activada','Rechazada']),activada:i%3!==0,fecha_activacion:addDays(hoy,-ri(0,10)),archivo:'desglose_demo.xlsx',cargado_en:hoy+'T07:00:00.000Z'})}
+  for(let i=0;i<14;i++){const t=D.tiendas[ri(0,17)],pr=proms.find(c=>c.num_tienda===t.num_tienda),act=i%3!==0,pd=pick(PROD);D.desglose.push({caso:'DG'+(7000100+i*13),fecha:addDays(hoy,-ri(2,20)),producto:pd,num_tienda:t.num_tienda,tienda:t.nombre,estatus:pick(['APROBADO','APROBADO','RECHAZADO']),activada:act,amd:act&&pd!=='PP'&&i%2===0,promotor_id:pr?pr.id:null,promotor:pr?pr.nombre:''})}
   // datos RH
   const BANCOS=[['BBVA','012'],['Banorte','072'],['Santander','014'],['HSBC','021'],['Banamex','002'],['Scotiabank','044']],CIUD={Norte:'Monterrey, N.L.',Centro:'Ciudad de México',Occidente:'Guadalajara, Jal.'};
   const dig=n=>Array.from({length:n},()=>ri(0,9)).join(''),LET='ABCDEFGHJKLMNPRSTUVWXYZ',let3=()=>Array.from({length:3},()=>LET[ri(0,LET.length-1)]).join('');
@@ -540,6 +541,22 @@ const Cli={
     return{semana:sem,estado:l?l.estado:'Abierto',renglones:r.map(x=>({...x,num_empleado:(cm[x.colaborador_id]||{}).num_empleado||'',avisos:Array.isArray(x.avisos)?x.avisos:[]}))};
   }
 };
+const BCK=(()=>{
+  const T=(n,t,c,r,o)=>({num_tienda:n,tienda:t,cadena:c,region:r,grupo:'SIN GRUPO',promotores:0,tramites:0,dias_con_tramite:0,txh:0,aprobados:0,tasa_aprobacion_pct:null,activaciones:0,amd_pct:null,meta_amd_pct:95,tickets:null,conversion_pct:null,meta_conversion_pct:c==='GCC'?4:7,meta_mensual:null,meta_al_dia:null,alcance_dia_pct:null,alcance_mes_pct:null,...o});
+  const P=(id,bid,nm,rol,n,t,c,r,o)=>({colaborador_id:id,num_bid:bid,nombre:nm,rol,num_tienda:n,tienda:t,cadena:c,region:r,rechazados:null,activaciones_plcc:0,activaciones_visa:0,activaciones_pp:0,...o});
+  const tiendas=[
+    T(269,'Woolworth Tizayuca','GCC','Hidalgo',{promotores:2,tramites:35,dias_con_tramite:5,txh:.88,aprobados:2,tasa_aprobacion_pct:5.7,activaciones:2,amd_pct:100}),
+    T(190,'Explanada Pachuca','Promoda','Hidalgo',{promotores:2,tramites:8,dias_con_tramite:4,txh:.25,aprobados:5,tasa_aprobacion_pct:62.5,activaciones:4,amd_pct:100}),
+    T(315,'Plaza Q Pachuca','Promoda','Hidalgo',{promotores:1,tramites:2,dias_con_tramite:1,txh:.25,aprobados:1,tasa_aprobacion_pct:50,activaciones:0,amd_pct:0}),
+    T(26,'Gran Patio Pachuca','GCC','Hidalgo'),T(262,'Plaza Bella','GCC',null),T(3,'Villahermosa 1','Promoda','Tabasco'),T(278,'Vía San Ángel','Promoda','Puebla')];
+  const promotores=[
+    P('demo-bc-1',null,'Alejandro Oswaldo Garrido Martinez','promotor',269,'Woolworth Tizayuca','GCC','Hidalgo',{tramites:28,dias_con_tramite:4,horas:32,txh:.88,aprobados:1,tasa_aprobacion_pct:3.6,activaciones:1,aprobados_plcc_visa:1,amd_plcc_visa:1,amd_pct:100,activaciones_plcc:1}),
+    P('demo-bc-2',null,'Diana Gregorio Garcia','promotor',269,'Woolworth Tizayuca','GCC','Hidalgo',{tramites:7,dias_con_tramite:1,horas:8,txh:.88,aprobados:1,tasa_aprobacion_pct:14.3,activaciones:1,aprobados_plcc_visa:1,amd_plcc_visa:1,amd_pct:100,activaciones_plcc:1}),
+    P('demo-bc-3',null,'Dulce Olivia Perez Hernandez','supervisor',190,'Explanada Pachuca','Promoda','Hidalgo',{tramites:7,dias_con_tramite:3,horas:24,txh:.29,aprobados:4,tasa_aprobacion_pct:57.1,activaciones:4,aprobados_plcc_visa:4,amd_plcc_visa:4,amd_pct:100,activaciones_plcc:4}),
+    P('demo-bc-4',null,'Irene Marisol Ortiz Cortés','promotor',190,'Explanada Pachuca','Promoda','Hidalgo',{tramites:1,dias_con_tramite:1,horas:8,txh:.12,aprobados:1,tasa_aprobacion_pct:100,activaciones:0,aprobados_plcc_visa:0,amd_plcc_visa:0,amd_pct:null}),
+    P(null,'488345807','Promotor sin alta','sin alta',315,'Plaza Q Pachuca','Promoda','Hidalgo',{tramites:2,dias_con_tramite:1,horas:8,txh:.25,aprobados:1,tasa_aprobacion_pct:50,activaciones:0,aprobados_plcc_visa:1,amd_plcc_visa:0,amd_pct:0})];
+  return{tiendas,promotores,cortes:{corte:'2026-12-10',corte_activaciones:'2026-12-09'},rango:(d,h)=>!(h<'2026-12-01'||d>'2026-12-10')};
+})();
 const Demo={
   async init(){if(!D.ready)demoInit();return null},
   async login(u,p){
@@ -592,7 +609,7 @@ const Demo={
     const m=Object.fromEntries(dscope('ventas').filter(c=>!uno||c.id===uno).map(c=>[c.id,c]));
     return D.ventas.filter(v=>m[v.promotor_id]&&mxDate(v.fecha_hora)>=desde&&mxDate(v.fecha_hora)<=hasta).map(v=>({...v,promotor:m[v.promotor_id].nombre,tienda:m[v.promotor_id].tienda,cadena:m[v.promotor_id].cadena})).sort((a,b)=>a.fecha_hora<b.fecha_hora?1:-1);
   },
-  async desgloseSinVenta(){const f=new Set(D.ventas.map(v=>v.folio));return D.desglose.filter(d=>!f.has(d.folio)).map(d=>({...d}))},
+  async desgloseSinVenta(){const f=new Set(D.ventas.map(v=>v.folio));return D.desglose.filter(d=>!f.has(d.caso)).map(d=>({...d}))},
   async comisiones(sem){
     const P=D.par,hoy=D.hoy,fin=addDays(sem,6),colabs=dscope('comisiones').filter(c=>c.rol==='promotor'&&c.fecha_ingreso<=fin&&(!c.fecha_baja||c.fecha_baja>=sem));
     return colabs.map(c=>comisionFila(c,sem,D.dias.filter(d=>d.promotor_id===c.id&&d.fecha>=sem&&d.fecha<=fin),D.ventas.filter(v=>v.promotor_id===c.id&&mxDate(v.fecha_hora)>=sem&&mxDate(v.fecha_hora)<=fin),D.incs.filter(i=>i.colaborador_id===c.id),P,hoy));
@@ -608,6 +625,10 @@ const Demo={
       return{colaborador_id:c.id,nombre:c.nombre,num_tienda:c.num_tienda,tienda:c.tienda,cadena:c.cadena,region:c.region,dias_programados:prog,dias_validos:ds.filter(d=>d.dia_valido).length,registradas:vs.length,activadas:act,rechazadas:vs.filter(v=>['Rechazada','No encontrada','Duplicada'].includes(v.estatus)).length,cuota:cu,alcance_pct:cu>0?Math.round(act*1000/cu)/10:null};
     }).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
   },
+  // --- KPIs Bradescard: datos reales del 1 al 10 de diciembre de 2026 (formas de bc_kpis_tienda / bc_kpis_promotor / bc_bi_tienda) ---
+  async kpisTienda(desde,hasta){return BCK.rango(desde,hasta)?BCK.tiendas.map(t=>({...t})):[]},
+  async kpisPromotor(desde,hasta){return BCK.rango(desde,hasta)?BCK.promotores.map(p=>({...p})):[]},
+  async cortesBi(){return{...BCK.cortes}},
   async vistaDias(desde,hasta){const ids=new Set(dscope('checks').map(c=>c.id));return D.dias.filter(d=>ids.has(d.promotor_id)&&d.fecha>=desde&&d.fecha<=hasta).map(d=>({...d}))},
   async cuotasRaw(desde,hasta){const m0=mondayOf(desde),ids=new Set(dscope('hc').map(c=>c.id));return Object.entries(D.cuotas).map(([k,v])=>{const[id,sem]=k.split('|');return{promotor_id:id,semana:sem,cuota:v}}).filter(r=>r.semana>=m0&&r.semana<=hasta&&ids.has(r.promotor_id))},
   // --- bajas ---
@@ -740,12 +761,14 @@ const Real={
   async resolverIncidencia(id,estado){await this._r(this.sb.from('bc_incidencias').update({estado}).eq('id',id))},
   // --- ventas ---
   async ventas(desde,hasta,uno){
-    const r=await this._all(()=>{let q=this.sb.from('bc_ventas').select('id,promotor_id,num_tienda,folio,tipo_tarjeta,primera_compra,fecha_hora,lat,lng,notas,estatus,fecha_activacion,conciliado_en,colaborador:bc_colaboradores!promotor_id(nombre),t:bc_tiendas(nombre,cadena)').gte('fecha_hora',desde+'T00:00:00-06:00').lt('fecha_hora',addDays(hasta,1)+'T00:00:00-06:00').order('fecha_hora',{ascending:false}).order('id');if(uno)q=q.eq('promotor_id',uno);return q});
+    const r=await this._all(()=>{let q=this.sb.from('bc_ventas').select('id,promotor_id,num_tienda,folio,tipo_tarjeta,origen,primera_compra,fecha_hora,lat,lng,notas,estatus,fecha_activacion,conciliado_en,colaborador:bc_colaboradores!promotor_id(nombre),t:bc_tiendas(nombre,cadena)').gte('fecha_hora',desde+'T00:00:00-06:00').lt('fecha_hora',addDays(hasta,1)+'T00:00:00-06:00').order('fecha_hora',{ascending:false}).order('id');if(uno)q=q.eq('promotor_id',uno);return q});
     return r.map(v=>({...v,promotor:(v.colaborador||{}).nombre||'',tienda:(v.t||{}).nombre||'',cadena:(v.t||{}).cadena||''}));
   },
   async desgloseSinVenta(){
-    const[d,v]=await Promise.all([this._all(()=>this.sb.from('bc_desglose').select('folio,fecha_solicitud,tipo_tarjeta,num_tienda,estatus,activada,fecha_activacion,archivo,cargado_en').gte('fecha_solicitud',addDays(hoyMx(),-60)).order('folio')),this._all(()=>this.sb.from('bc_ventas').select('folio').gte('fecha_hora',addDays(hoyMx(),-61)+'T00:00:00-06:00').order('folio'))]);
-    const f=new Set(v.map(x=>x.folio));return d.filter(x=>!f.has(x.folio));
+    // bc_tramites sin folio equivalente en bc_ventas; tienda y promotor se resuelven con bc_tiendas y bc_colaboradores
+    const[d,v,ts,cs]=await Promise.all([this._all(()=>this.sb.from('bc_tramites').select('caso,estatus,producto,num_tienda,fecha,activada,amd,promotor_id').gte('fecha',addDays(hoyMx(),-60)).order('caso')),this._all(()=>this.sb.from('bc_ventas').select('folio').gte('fecha_hora',addDays(hoyMx(),-61)+'T00:00:00-06:00').order('folio')),this._r(this.sb.from('bc_tiendas').select('num_tienda,nombre')).catch(()=>[]),this._colabs().catch(()=>[])]);
+    const f=new Set(v.map(x=>x.folio)),tm=Object.fromEntries(ts.map(t=>[t.num_tienda,t.nombre])),cm=Object.fromEntries(cs.map(c=>[c.id,c.nombre]));
+    return d.filter(x=>!f.has(x.caso)).map(x=>({...x,tienda:tm[x.num_tienda]||'',promotor:cm[x.promotor_id]||''}));
   },
   // --- comisiones (espejo de bc_semana_core con las filas del v2) y KPIs ---
   async comisiones(sem){
@@ -755,6 +778,15 @@ const Real={
   kpis(desde,hasta){return Cli.kpis(this,desde,hasta)},
   // bc_kpis(desde, hasta): una fila por promotor
   async kpisTabla(desde,hasta){const{data,error}=await this.sb.rpc('bc_kpis',{desde,hasta});if(error)throw wrap(error);return data||[]},
+  // bc_kpis_tienda(desde, hasta): una fila por tienda
+  async kpisTienda(desde,hasta){const{data,error}=await this.sb.rpc('bc_kpis_tienda',{desde,hasta});if(error)throw wrap(error);return data||[]},
+  // bc_kpis_promotor(desde, hasta): una fila por promotor o por número BID sin alta
+  async kpisPromotor(desde,hasta){const{data,error}=await this.sb.rpc('bc_kpis_promotor',{desde,hasta});if(error)throw wrap(error);return data||[]},
+  // bc_bi_tienda: max(corte) de trámites (T-1) y max(corte_activaciones) de activaciones (T-2)
+  async cortesBi(){
+    const mx=async c=>((await this._r(this.sb.from('bc_bi_tienda').select(c).not(c,'is',null).order(c,{ascending:false}).limit(1)))[0]||{})[c]||null;
+    const[corte,corte_activaciones]=await Promise.all([mx('corte'),mx('corte_activaciones')]);return{corte,corte_activaciones};
+  },
   async vistaDias(desde,hasta){return this._all(()=>this.sb.from('bc_v_promotor_dia').select('promotor_id,usuario,nombre,num_tienda,cadena,region,fecha,entrada,salida,asistencia_valida,distancia_entrada_m,registradas,activadas,rechazadas,minutos,dia_valido').gte('fecha',desde).lte('fecha',hasta).order('promotor_id').order('fecha'))},
   async cuotasRaw(desde,hasta){return this._all(()=>this.sb.from('bc_cuotas').select('promotor_id,semana,cuota').gte('semana',mondayOf(desde)).lte('semana',hasta).order('promotor_id').order('semana'))},
   // --- bajas ---
@@ -791,7 +823,7 @@ const Real={
 const GATE={colaboradores:'hc',datosPersonales:'datos_personales',guardarDatosPersonales:['datos_personales','editar'],datosBancarios:'datos_bancarios',guardarDatosBancarios:['datos_bancarios','editar'],sueldos:'sueldos',agregarSueldo:['sueldos','crear'],
  catalogoDocs:'expediente',expedienteTodo:'expediente',expedienteDe:'expediente',subirDoc:['expediente','crear'],revisarDoc:['expediente','editar'],urlDoc:'expediente',
  checksSemana:'checks',checksDia:'checks',urlFoto:'checks',incidencias:'incidencias',colabsIncidencia:['incidencias','crear'],crearIncidencia:['incidencias','crear'],resolverIncidencia:['incidencias','editar'],
- ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
+ ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',kpisTienda:'kpis',kpisPromotor:'kpis',cortesBi:'kpis',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
  nominaPrevia:'nomina',nominaCerrar:['nomina','crear'],tiendas:'catalogos',guardarTienda:['catalogos','editar'],cuotas:'catalogos',guardarCuota:['kpis','editar'],parametros:'catalogos',guardarParametro:['catalogos','editar'],
  permisosRol:'usuarios',guardarPermisoRol:['usuarios','editar'],permisosUsuario:'usuarios',guardarPermisoUsuario:['usuarios','editar'],borrarPermisoUsuario:['usuarios','editar'],colabsLista:'usuarios'};
 const IMPL=DEMO?Demo:Real;
@@ -933,7 +965,7 @@ async function fichaTab(c,k,el){
     }
     else if(k==='vt'){
       const hoy=hoyMx(),r=await API.ventas(addDays(hoy,-29),hoy,c.id),n=e=>r.filter(x=>x.estatus===e).length;
-      el.innerHTML=`<p>${ESTATUS_VENTA.map(e=>`${pill(e+': '+n(e),ESTV_CLS[e])}`).join(' ')}</p><div class="sub">Últimos 30 días</div>`+tbl('fvt',[{h:'Folio',t:1,v:x=>x.folio},{h:'Fecha',t:1,v:x=>x.fecha_hora,r:x=>fDia(mxDate(x.fecha_hora))},{h:'Tarjeta',t:1,v:x=>x.tipo_tarjeta},{h:'Estatus',t:1,v:x=>x.estatus,r:x=>pill(x.estatus,ESTV_CLS[x.estatus]||'gris')}],r,{sort:1,dir:-1,file:'ventas_'+c.num_empleado});tdraw('fvt');
+      el.innerHTML=`<p>${ESTATUS_VENTA.map(e=>`${pill(e+': '+n(e),ESTV_CLS[e])}`).join(' ')}</p><div class="sub">Últimos 30 días</div>`+tbl('fvt',[{h:'Folio',t:1,v:x=>x.folio},{h:'Fecha',t:1,v:x=>x.fecha_hora,r:x=>fDia(mxDate(x.fecha_hora))},{h:'Producto',t:1,v:x=>prodTxt(x.tipo_tarjeta)},{h:'Estatus',t:1,v:x=>x.estatus,r:x=>pill(x.estatus,ESTV_CLS[x.estatus]||'gris')}],r,{sort:1,dir:-1,file:'ventas_'+c.num_empleado});tdraw('fvt');
     }
     else if(k==='bj'){const b=(await API.bajas()).filter(x=>x.colaborador_id===c.id);el.innerHTML=b.length?tbl('fbj',[{h:'Fecha de baja',t:1,v:x=>x.fecha_baja,r:x=>fCorta(x.fecha_baja)},{h:'Último día',t:1,v:x=>x.ultimo_dia,r:x=>fCorta(x.ultimo_dia)},{h:'Motivo',t:1,v:x=>x.motivo},{h:'Estatus',t:1,v:x=>bajaEst(x),r:x=>pill(bajaEst(x),x.anulada?'gris':'rojo')}],b,{sort:0,dir:-1,file:'bajas_'+c.num_empleado}):'<div class="empty">Sin bajas registradas.</div>';if(b.length)tdraw('fbj')}
   }catch(e){el.innerHTML=`<div class="msg err">${esc(errTxt(e))}</div>`}
@@ -1074,10 +1106,10 @@ function vtDraw(){
   const m=M.vt,conteo=e=>m.rows.filter(r=>r.estatus===e).length,todo=alcanceDe('ventas')==='todo';
   setHtml('vtc',`<div class="seg" role="group" aria-label="Filtrar por estatus"><button aria-pressed="${!m.est&&m.vista==='folios'}" onclick="vtE('')">Todas (${m.rows.length})</button>${ESTATUS_VENTA.map(e=>`<button aria-pressed="${m.est===e&&m.vista==='folios'}" onclick="vtE('${e}')">${e} (${conteo(e)})</button>`).join('')}${todo?`<button aria-pressed="${m.vista==='desglose'}" onclick="vtV()">Desglose sin venta (${m.des.length})</button>`:''}</div>`);
   if(m.vista==='desglose'){
-    setHtml('vtt',`<p class="sub">Folios que Bradescard reporta en el desglose y que ningún promotor registró en Rhyno.</p>`+tbl('vtx',[{h:'Folio',t:1,v:r=>r.folio},{h:'Fecha de solicitud',t:1,v:r=>r.fecha_solicitud,r:r=>fCorta(r.fecha_solicitud)},{h:'Tarjeta',t:1,v:r=>r.tipo_tarjeta},{h:'Tienda',t:1,v:r=>r.num_tienda},{h:'Estatus Bradescard',t:1,v:r=>r.estatus},{h:'Activada',t:1,v:r=>r.activada?'Sí':'No'},{h:'Activación',t:1,v:r=>r.fecha_activacion||'',r:r=>fCorta(r.fecha_activacion)}],m.des,{sort:1,dir:-1,file:'desglose_sin_venta'}));tdraw('vtx');return;
+    setHtml('vtt',`<p class="sub">Casos que Bradescard reporta (trámites) y que ningún promotor registró en Rhyno.</p>`+tbl('vtx',[{h:'Caso',t:1,v:r=>r.caso},{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Producto',t:1,v:r=>prodTxt(r.producto)},{h:'Tienda',t:1,v:r=>r.tienda||r.num_tienda},{h:'Promotor',t:1,v:r=>r.promotor||''},{h:'Estatus Bradescard',t:1,v:r=>r.estatus},{h:'Activada',t:1,v:r=>r.activada?'Sí':'No'},{h:'AMD',t:1,v:r=>r.amd?'Sí':'No'}],m.des,{sort:1,dir:-1,file:'tramites_sin_venta'}));tdraw('vtx');return;
   }
   const rows=m.rows.filter(r=>!m.est||r.estatus===m.est);
-  setHtml('vtt',tbl('vtl',[{h:'Folio',t:1,v:r=>r.folio},{h:'Fecha',t:1,v:r=>r.fecha_hora,r:r=>`${fDia(mxDate(r.fecha_hora))} ${hhmm(r.fecha_hora)}`},{h:'Promotor',t:1,v:r=>r.promotor},{h:'Tienda',t:1,v:r=>r.tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Tarjeta',t:1,v:r=>r.tipo_tarjeta},{h:'1a compra',t:1,v:r=>r.primera_compra?'Sí':'No'},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>pill(r.estatus,ESTV_CLS[r.estatus]||'gris')},{h:'Activación',t:1,v:r=>r.fecha_activacion||'',r:r=>fCorta(r.fecha_activacion)}],rows,{sort:1,dir:-1,file:'ventas_'+m.desde+'_'+m.hasta}));tdraw('vtl');
+  setHtml('vtt',tbl('vtl',[{h:'Folio',t:1,v:r=>r.folio},{h:'Fecha',t:1,v:r=>r.fecha_hora,r:r=>`${fDia(mxDate(r.fecha_hora))} ${hhmm(r.fecha_hora)}`},{h:'Promotor',t:1,v:r=>r.promotor},{h:'Tienda',t:1,v:r=>r.tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Producto',t:1,v:r=>prodTxt(r.tipo_tarjeta)},{h:'Origen',t:1,v:r=>r.origen==='bradescard'?'Reportada por Bradescard':'App',r:r=>r.origen==='bradescard'?pill('Reportada por Bradescard','azul'):'<span class="mut">App</span>'},{h:'1a compra',t:1,v:r=>r.primera_compra?'Sí':'No'},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>pill(r.estatus,ESTV_CLS[r.estatus]||'gris')},{h:'Activación',t:1,v:r=>r.fecha_activacion||'',r:r=>fCorta(r.fecha_activacion)}],rows,{sort:1,dir:-1,file:'ventas_'+m.desde+'_'+m.hasta}));tdraw('vtl');
 }
 const vtE=e=>{M.vt.est=e;M.vt.vista='folios';vtDraw()};
 const vtV=()=>{M.vt.vista='desglose';vtDraw()};
@@ -1103,11 +1135,64 @@ const semPill=v=>v==null?pill('Sin dato','gris'):v<60?pill('Rojo','rojo'):v<75?p
 const fraseK=v=>v==null?'Sin cuota en el periodo.':v<60?'Alcance crítico: las activadas van muy por debajo de la cuota.':v<75?'Por debajo de lo esperado: hay que recuperar ritmo.':v<90?'Cerca de la meta: un empujón cierra la brecha.':v<115?'En meta: la activación va al ritmo comprometido.':'Sobresaliente: se supera la cuota del periodo.';
 VIEWS.kpis=async()=>{
   const hoy=hoyMx();M.kp={desde:addDays(hoy,-27),hasta:hoy,cad:'',reg:'',sup:'',tab:'resumen',d:null};
-  S.post=kpCarga;return `<div id="kpf"></div><div id="kpb">${spinner()}</div>`;
+  M.kb={...kbDef(),req:0,t:[],p:[],c:null};M.kt='bc';
+  S.post=kpTopGo;return `<div class="card" style="padding:12px 16px"><div class="seg" id="kpm" role="tablist" aria-label="Secciones de KPIs"></div></div><div id="kpf"></div><div id="kpb">${spinner()}</div>`;
 };
+const KP_TOP=[['bc','Bradescard'],['asist','Asistencia y cuota']];
+function kpTopGo(){
+  setHtml('kpm',KP_TOP.map(([k,t])=>`<button role="tab" aria-selected="${M.kt===k}" aria-pressed="${M.kt===k}" onclick="kpTop('${k}')">${t}</button>`).join(''));
+  if(M.kt==='bc')kbCarga();else kpCarga();
+}
+const kpTop=k=>{M.kt=k;kpTopGo()};
 async function kpCarga(){
-  const m=M.kp;setHtml('kpb',spinner());
-  try{m.d=await API.kpis(m.desde,m.hasta);kpDraw()}catch(e){setHtml('kpb',errCard(errTxt(e)))}
+  const m=M.kp;setHtml('kpf','');setHtml('kpb',spinner());
+  try{const d=await API.kpis(m.desde,m.hasta);if(M.kt!=='asist')return;m.d=d;kpDraw()}catch(e){if(M.kt==='asist')setHtml('kpb',errCard(errTxt(e)))}
+}
+/* --- Pestaña Bradescard: bc_kpis_tienda, bc_kpis_promotor y cortes de bc_bi_tienda --- */
+const MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fCorte=s=>s?`${s.slice(8,10)}-${MES3[+s.slice(5,7)-1]}`:'—';
+const n2=v=>v==null||!isFinite(v)?'—':v.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const kbDef=()=>{const ay=addDays(hoyMx(),-1);return{desde:ay.slice(0,8)+'01',hasta:ay}};   // del día 1 del mes a ayer (hora de México)
+const kbCls=(v,meta)=>v==null||meta==null?null:v>=meta?'verde':v>=meta*.8?'amar':'rojo';   // verde >= meta, ámbar >= 80 % de la meta, rojo menor
+const kbCel=(v,meta,sin)=>{const c=kbCls(v,meta);return v==null?(sin?`<span class="mut">${sin}</span>`:'—'):c?`<span class="pill ${c}">${P1(v)}</span> <span class="mut" style="font-size:12px">meta ${n0(meta)}%</span>`:P1(v)};
+const kbTip=(t,tip)=>`<span title="${esc(tip)}" style="cursor:help;border-bottom:1px dotted #8CA0BE">${t}</span>`;
+const GRUPO_CLS={'Grupo 1':'rojo','Grupo 2':'amar','Grupo 3':'verde'};
+async function kbCarga(){
+  const m=M.kb,q=++m.req;
+  setHtml('kpf',kbFil());setHtml('kpb',spinner());
+  try{
+    const[t,p,c]=await Promise.all([API.kpisTienda(m.desde,m.hasta),API.kpisPromotor(m.desde,m.hasta),API.cortesBi().catch(()=>null)]);
+    if(q!==m.req||M.kt!=='bc')return;
+    m.t=t;m.p=p;m.c=c;kbDraw();
+  }catch(e){if(q===m.req&&M.kt==='bc')setHtml('kpb',errCard(errTxt(e)))}
+}
+function kbFil(){
+  const m=M.kb,ay=addDays(hoyMx(),-1),d0=kbDef(),pm=addDays(d0.desde,-1),pre=[['mes','Mes en curso',d0.desde,d0.hasta],['7','Últimos 7 días',addDays(ay,-6),ay],['ant','Mes anterior',pm.slice(0,8)+'01',pm]];
+  return `<div class="card"><div class="fil"><div style="flex:1 1 100%"><div class="seg" role="group" aria-label="Periodo">${pre.map(([k,t,a,b])=>`<button aria-pressed="${m.desde===a&&m.hasta===b}" onclick="kbP('${k}')">${t}</button>`).join('')}</div></div>${finp('Desde','kbD','date',m.desde,"kbSet('desde',this.value)",`max="${hoyMx()}"`)}${finp('Hasta','kbH','date',m.hasta,"kbSet('hasta',this.value)",`max="${hoyMx()}"`)}</div></div>`;
+}
+const kbP=k=>{const m=M.kb,ay=addDays(hoyMx(),-1),d0=kbDef();if(k==='mes'){m.desde=d0.desde;m.hasta=d0.hasta}else if(k==='7'){m.desde=addDays(ay,-6);m.hasta=ay}else{const pm=addDays(d0.desde,-1);m.desde=pm.slice(0,8)+'01';m.hasta=pm}kbCarga()};
+const kbSet=(k,v)=>{if(!v)return;const m=M.kb;m[k]=v;if(m.desde>m.hasta){if(k==='desde')m.hasta=v;else m.desde=v}kbCarga()};
+function kbDraw(){
+  const m=M.kb,T=m.t,P=m.p,c=m.c||{};
+  if(!T.length&&!P.length){setHtml('kpb','<div class="card"><div class="empty">Sin trámites de Bradescard en el periodo elegido.</div></div>');return}
+  const tr=sumBy(T,x=>x.tramites),ac=sumBy(T,x=>x.activaciones),amdN=sumBy(P,x=>x.amd_plcc_visa),amdD=sumBy(P,x=>x.aprobados_plcc_visa),hrs=sumBy(P,x=>x.horas),amd=pct(amdN,amdD),txh=hrs>0?sumBy(P,x=>x.tramites)/hrs:null;
+  const stat=(l,v,d,col)=>`<div class="stat"><span class="l">${l}</span><span class="v" ${col?`style="color:${col}"`:''}>${v}</span><span class="d">${d}</span></div>`;
+  const ac_=kbCls(amd,95),colA=ac_==='verde'?COL.grn:ac_==='amar'?COL.amb:ac_==='rojo'?COL.red:null;
+  const corte=`Trámites al ${fCorte(c.corte)} · Activaciones al ${fCorte(c.corte_activaciones)}`;
+  const colsT=[{h:'Tienda',t:1,v:r=>r.tienda,r:r=>`${esc(r.tienda)} <span class="mut">(${esc(r.num_tienda)})</span>`},{h:'Cadena',t:1,v:r=>r.cadena},{h:kbTip('Grupo','1 mala conversión, 2 regular, 3 excelente'),t:1,v:r=>r.grupo,r:r=>pill(r.grupo||'SIN GRUPO',GRUPO_CLS[r.grupo]||'gris')},
+    {h:'Trámites',v:r=>r.tramites},{h:kbTip('TXH','Trámites por hora. Horas = días con al menos un trámite × 8'),v:r=>r.txh,r:r=>n2(r.txh)},{h:'Aprobación',v:r=>r.tasa_aprobacion_pct,r:r=>P1(r.tasa_aprobacion_pct)},{h:'Activaciones',v:r=>r.activaciones},
+    {h:kbTip('% AMD','Activación el mismo día de la solicitud. Meta 95 %. Solo PLCC y Visa; se mide hasta el corte de activaciones (T-2)'),v:r=>r.amd_pct,r:r=>kbCel(r.amd_pct,r.meta_amd_pct)},
+    {h:kbTip('Conversión','Trámites / tickets. Meta 4 % GCC y 7 % Promoda'),v:r=>r.conversion_pct,r:r=>kbCel(r.conversion_pct,r.meta_conversion_pct,'Sin tickets')},
+    {h:kbTip('Alcance del día','Activaciones / meta prorrateada al día'),v:r=>r.alcance_dia_pct,r:r=>kbCel(r.alcance_dia_pct,r.alcance_dia_pct==null?null:100,'Sin meta')}];
+  const colsP=[{h:'Nombre',t:1,v:r=>r.nombre,r:r=>r.colaborador_id?esc(r.nombre):`${esc(r.nombre)}<br>${pill('Sin alta · BID '+(r.num_bid||'—'),'amar')}`},{h:'Rol',t:1,v:r=>r.rol},{h:'Tienda',t:1,v:r=>r.tienda},
+    {h:'Trámites',v:r=>r.tramites},{h:'Días con trámite',v:r=>r.dias_con_tramite},{h:kbTip('TXH','Trámites por hora. Horas = días con al menos un trámite × 8'),v:r=>r.txh,r:r=>n2(r.txh)},{h:'Aprobados',v:r=>r.aprobados},{h:'Activaciones',v:r=>r.activaciones},
+    {h:kbTip('% AMD','Activación el mismo día de la solicitud (PLCC y Visa). Meta 95 %'),v:r=>r.amd_pct,r:r=>r.amd_pct==null?'—':`${kbCel(r.amd_pct,95)} <span class="mut" style="font-size:12px">${n0(r.amd_plcc_visa)}/${n0(r.aprobados_plcc_visa)}</span>`}];
+  setHtml('kpb',`<p class="sub" style="margin:0 2px 10px">${corte}</p>
+    <div class="grid g4">${stat('Trámites',n0(tr),`en ${n0(T.length)} tiendas`)}${stat('Activaciones',n0(ac),'PLCC, Visa y PP')}${stat('% AMD global',P1(amd),`${n0(amdN)} de ${n0(amdD)} aprobadas PLCC y Visa · meta 95 %`,colA)}${stat('TXH global',n2(txh),`${n0(sumBy(P,x=>x.tramites))} trámites en ${n0(hrs)} horas`)}</div>
+    <div class="card"><h3>Por tienda</h3><p class="sub">Verde: igual o mayor a la meta. Ámbar: al menos 80 % de la meta. Rojo: menos. Sin meta no hay semáforo.</p>${tbl('kbt',colsT,T.map(x=>({...x})),{sort:3,dir:-1,file:'kpis_tienda_'+m.desde+'_'+m.hasta})}</div>
+    <div class="card"><h3>Por promotor</h3><p class="sub">Incluye números BID que aún no tienen alta en el sistema.</p>${tbl('kbp',colsP,P.map(x=>({...x})),{sort:3,dir:-1,file:'kpis_promotor_'+m.desde+'_'+m.hasta})}</div>
+    <details class="card"><summary><b>Cómo se calculan</b></summary><p class="sub" style="margin-top:8px">TXH: trámites por hora; las horas son los días con al menos un trámite × 8. AMD: activación el mismo día de la solicitud, solo PLCC y Visa, meta 95 %, medida hasta el corte de activaciones (T-2). Conversión: trámites / tickets, meta 4 % GCC y 7 % Promoda. Alcance: activaciones / meta prorrateada al día. Grupos: 1 mala conversión, 2 regular, 3 excelente. Los trámites tienen corte T-1 y las activaciones T-2.</p></details>`);
+  drawAll();
 }
 const kpP=n=>{const hoy=hoyMx();M.kp.hasta=hoy;M.kp.desde=addDays(hoy,-n+1);kpCarga()};
 const kpSet=(k,v)=>{if(k==='desde'||k==='hasta'){if(!v)return;M.kp[k]=v;kpCarga()}else{M.kp[k]=v;kpDraw()}};
