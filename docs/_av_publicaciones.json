@@ -2,13 +2,6 @@
  {
   "carpeta": "Avance_GB_2026-12-16_av",
   "archivos": [
-   "prm_7abac10e997d437a.bin",
-   "tel_58c5187671edd8d5.bin"
-  ]
- },
- {
-  "carpeta": "Avance_GB_2026-12-16_av",
-  "archivos": [
    "prm_518a431c3ba38d02.bin",
    "tel_79906054a60a9574.bin"
   ]
@@ -18,6 +11,13 @@
   "archivos": [
    "prm_f1753ae44cf9811d.bin",
    "tel_b82fad9fab2e2ace.bin"
+  ]
+ },
+ {
+  "carpeta": "Avance_GB_2026-12-16_av",
+  "archivos": [
+   "prm_62afaf5724c1fb89.bin",
+   "tel_a70f88d8f6d18476.bin"
   ]
  }
 ]
