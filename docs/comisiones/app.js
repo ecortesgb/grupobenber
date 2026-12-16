@@ -15,7 +15,9 @@ const ESTADOS_SEM = { previo: ['Previo', 'b-am'], final: ['Final', 'b-az'], paga
 const ESTADOS_ACL = ['Pendiente', 'Enviada', 'Resuelta', 'Rechazada'];
 const CLASE_ACL = { Pendiente: 'b-am', Enviada: 'b-az', Resuelta: 'b-ok', Rechazada: 'b-no' };
 const MESES = { 1: 'Ene', 2: 'Feb', 3: 'Mar', 4: 'Abr', 5: 'May', 6: 'Jun', 7: 'Jul', 8: 'Ago', 9: 'Sep', 10: 'Oct', 11: 'Nov', 12: 'Dic' };
-const mesesTxt = c => (c.proformas || []).map(m => MESES[m] || m).join(', ');
+// proforma = mes corrido desde 2026: 12 = Dic (2026), 13 = Ene 27 (igual que txt_mes de barrido_pospago.py)
+const mesTxt = m => MESES[(m - 1) % 12 + 1] + (m > 12 ? ' ' + (26 + Math.floor((m - 1) / 12)) : '');
+const mesesTxt = c => (c.proformas || []).map(mesTxt).join(', ');
 const GRUPO_CLASE = { 'Pagada': 'b-ok', 'Pagable en $0': 'b-am', 'No pagada': 'b-no', 'No impactada': 'b-az', 'Otra semana': 'b-gr', 'Sin actividad': 'b-gr' };
 
 let sb, YO = null, SEMANAS = [], SEM = null, DATOS = {}, SEC = 'prom', CORTES = [], CORTE = null, POS = null, VISTA = null;   // VISTA = cuota que se está viendo
@@ -1633,7 +1635,7 @@ async function pedirTrabajo(tipo, semana, mensaje) {
   const s = semana || ($('#semNueva').value.trim().toUpperCase()) || (SEM && SEM.semana);
   const ya = SEMANAS.find(x => x.semana === s);
   if (ya && semCerrada(ya)) return setEstado(`${s} está en estado ${ya.estado}: no se recalcula. Regrésala a previo si de verdad hay que cambiarla.`, true);
-  if (!/^26-S\d{2}$/.test(s || '')) return setEstado('Semana inválida: usa el formato 26-S46', true);
+  if (!/^\d{2}-S\d{2}$/.test(s || '')) return setEstado('Semana inválida: usa el formato 26-S46', true);
   if (tipo === 'publicar' && mensaje !== 'sin_apoyos' && !confirm(`¿Calcular ${s} y dejarla en el portal? Calcula con las dos cuotas y aplica los apoyos aprobados (unos minutos). Si ya estaba, la reemplaza; conserva cuotas de pago y estado.`)) return;
   if (mensaje === 'sin_apoyos' && !confirm(`¿Quitar TODOS los apoyos del pago de ${s}? Se republica sin apoyos de tienda ni de operativos; las aprobaciones se quedan y puedes volver a aplicarlas.`)) return;
   const { data, error } = await sb.from('com_trabajos').insert({ tipo, semana: s, pedido_por: YO.nombre || '', mensaje: mensaje || null }).select().single();
