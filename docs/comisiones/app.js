@@ -911,11 +911,12 @@ const ajOper = r => AJ_OPER[r.nivel + '|' + r.nombre] || null;
 const sinApoyo = (d, p) => Number(d[`Cuota ${p} Sin Apoyo`] ?? d[`Cuota ${p} Sem Real`] ?? d[`Cuota ${p} Sem`] ?? 0);
 const pagaTxt = (paga, nivel) => (paga === true ? 'Pagar' : paga === false ? 'Solo apoyo' : nivel === 'supervisor' ? 'Pagar' : 'Pagar (Porta solo apoyo)');
 
+const SIN_ASIGNAR = '(Sin asignar en estructura)';   // tienda con altas que no viene en la estructura de la semana: puesto sin nombre
 function calcOper(r) {
   const d = r.datos || {}, ap = ajOper(r) || {};
   const num = k => Number(d[k] || 0);
   const cu = (campo, col) => (ap[campo] != null ? Number(ap[campo]) : num(col));
-  const x = { r, nivel: r.nivel, nombre: r.nombre, gerente: r.nivel === 'supervisor' ? (r.gerente || '') : '',
+  const x = { r, nivel: r.nivel, nombre: r.nombre || SIN_ASIGNAR, gerente: r.nivel === 'supervisor' ? (r.gerente || '') : '',
     alt_tot: num('Altas Totales'), no_tot: num('No Natural Total'), nat_tot: num('Altas Totales Naturales'), c_tot: cu('cuota_total', 'Cuota Total Sem'),
     alt_temm: num('Altas Temm'), no_temm: num('Temm No Natural'), nat_temm: num('Temm Natural'), c_temm: cu('cuota_temm', 'Cuota Temm Sem'),
     alt_porta: num('Altas Porta'), no_porta: num('Porta No Natural'), nat_porta: num('Porta Natural'), c_porta: cu('cuota_porta', 'Cuota Porta Sem'),
@@ -990,6 +991,7 @@ function botonPaga(x, a, i, admin) {
   return admin ? `<div style="margin-top:3px"><button class="mini${a.paga === false ? '' : ' pri'}" data-pg="${i}" title="Clic para cambiar entre Pagar y Solo apoyo">${txt}</button></div>` : `<div class="note" style="margin:2px 0 0">${txt}</div>`;
 }
 function filaOperHTML(x, i, admin) {
+  if (!x.r.nombre) admin = false;      // sin nombre no se le puede capturar apoyo
   const est = estadoApoyoOper(x), a = ajOper(x.r);
   const acc = admin ? (a ? `${!a.aprobado ? `<button class="mini pri" data-ap="${i}">Aprobar</button> ` : ''}<button class="mini" data-q="${i}">Quitar</button>` : '') : '';
   return `<tr data-i="${i}"><td>${esc(SEM.semana)}</td><td>${esc(x.nombre)}<div class="note" style="margin:0">${NIVEL_TXT[x.nivel]}</div></td><td>${esc(x.gerente)}</td>
@@ -1166,7 +1168,7 @@ async function pintarNR(caja, admin) {
   div.innerHTML = `<div class="toolbar"><span class="badge ${nr ? 'b-ok' : 'b-gr'}">${nr ? 'Las que no vendieron NO cuentan' : 'Cuentan todas'}</span>
       ${admin ? `<button id="cambiaNR" class="${nr ? '' : 'pri'}">${nr ? 'Volver a contarlas' : 'Quitar las que no vendieron'}</button>` : ''}</div>
     <p class="note">${entero(fuera.length)} tiendas sin venta en la semana (cuota Total ${entero(suma(fuera, 'TotalCuotaReal'))}) ${nr ? 'están fuera de' : 'cuentan en'} la cuota de supervisores, gerentes y subdirectores. ${entero(con.length)} sí vendieron: se quedan con sus altas y su cuota.
-      ${nr ? 'Si vuelven a contar' : 'Si se quitan'}, el pago de operativos pasa de ${dinero(s(a))} a <b>${dinero(s(b))}</b>${cambios.length ? `: ${cambios.map(c => `${esc(c.y.o.nombre)} ${dinero(c.antes)} → ${dinero(c.y.x.final)}`).join(', ')}` : ' (a nadie le cambia la comisión)'}. Una cuota capturada como apoyo se respeta. Promotores no cambia.</p>
+      ${nr ? 'Si vuelven a contar' : 'Si se quitan'}, el pago de operativos pasa de ${dinero(s(a))} a <b>${dinero(s(b))}</b>${cambios.length ? `: ${cambios.map(c => `${esc(c.y.o.nombre || SIN_ASIGNAR)} ${dinero(c.antes)} → ${dinero(c.y.x.final)}`).join(', ')}` : ' (a nadie le cambia la comisión)'}. Una cuota capturada como apoyo se respeta. Promotores no cambia.</p>
     <details><summary>Ver las ${entero(ti.length)} tiendas</summary></details>`;
   div.querySelector('details').appendChild(tabla({
     filas: ti.map(t => ({ idpdv: t.idpdv, tienda: t.tienda, cadena: t.cadena, gerente: t.gerente, supervisor: t.supervisor, tipo: T[t.datos.TipoTienda] || t.datos.TipoTienda,
