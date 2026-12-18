@@ -193,7 +193,7 @@ button.ck:hover{filter:brightness(.96);border-color:var(--navy)}
 <div id="app"></div>
 <div id="mroot"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 'use strict';
 const CFG={url:'https://pzbesenfqcbfvmyuerfq.supabase.co',key:'sb_publishable_TEbzoyAkjdJIRR91xjWMhA_tXBJWxKQ',dominio:'@bradescard.rhgb.app',dominioRH:'@usuarios.rhgb.app'};
@@ -239,8 +239,8 @@ const tarifa=n=>n>=8?75:n>=4?50:n>=1?20:0;                    // flyer: 1-3 $20,
 const tramo=n=>n>=8?'8 o más':n>=4?'4 a 7':n>=1?'1 a 3':'Sin tramo';
 const penalPct=f=>f>=3?35:f===2?20:f===1?10:0;                 // 1 falta -10 %, 2 -20 %, 3+ -35 %
 const MODS=[['inicio','Inicio'],['hc','Plantilla'],['checks','Detalle de checks'],['ventas','Ventas y conciliación'],['comisiones','Comisiones'],['kpis','KPIs'],['incidencias','Incidencias'],['expediente','Expedientes'],['bajas','Bajas'],['nomina','Nómina'],['catalogos','Catálogos'],['usuarios','Usuarios y permisos']];
-const TODOS_MOD=['hc','checks','ventas','comisiones','kpis','incidencias','expediente','datos_personales','datos_bancarios','sueldos','bajas','nomina','catalogos','usuarios'];
-const MOD_NOM={hc:'Plantilla',checks:'Checks',ventas:'Ventas',comisiones:'Comisiones',kpis:'KPIs',incidencias:'Incidencias',expediente:'Expediente',datos_personales:'Datos personales',datos_bancarios:'Datos bancarios',sueldos:'Sueldos',bajas:'Bajas',nomina:'Nómina',catalogos:'Catálogos',usuarios:'Usuarios'};
+const TODOS_MOD=['hc','checks','ventas','comisiones','kpis','incidencias','expediente','datos_personales','datos_bancarios','sueldos','bajas','nomina','catalogos','usuarios','rentabilidad'];
+const MOD_NOM={hc:'Plantilla',checks:'Checks',ventas:'Ventas',comisiones:'Comisiones',kpis:'KPIs',incidencias:'Incidencias',expediente:'Expediente',datos_personales:'Datos personales',datos_bancarios:'Datos bancarios',sueldos:'Sueldos',bajas:'Bajas',nomina:'Nómina',catalogos:'Catálogos',usuarios:'Usuarios',rentabilidad:'Rentabilidad'};
 const ROLES=['admin','direccion','nomina','rrhh','gerente','supervisor','promotor'];
 const ROL_NOM={admin:'Administrador',direccion:'Dirección',nomina:'Nómina',rrhh:'Recursos Humanos',gerente:'Gerente',supervisor:'Supervisor',promotor:'Promotor'};
 const IC={
@@ -388,7 +388,7 @@ const PERM_DEF={
   gerente:{hc:'v:region',checks:'v:region',ventas:'v:region',comisiones:'v:region',kpis:'v:region',incidencias:'vc:region',bajas:'v:region',catalogos:'v:todo'},
   rrhh:{hc:'vce:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'vce:todo',expediente:'vce:todo',datos_personales:'vce:todo',bajas:'vce:todo',catalogos:'v:todo',usuarios:'v:todo'},
   nomina:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',incidencias:'ve:todo',expediente:'v:todo',datos_personales:'v:todo',datos_bancarios:'vce:todo',sueldos:'vce:todo',bajas:'v:todo',nomina:'vce:todo',catalogos:'v:todo'},
-  direccion:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'v:todo',bajas:'v:todo',nomina:'v:todo',catalogos:'v:todo'},
+  direccion:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'v:todo',bajas:'v:todo',nomina:'v:todo',catalogos:'v:todo',rentabilidad:'v:todo'},
   admin:Object.fromEntries(TODOS_MOD.map(m=>[m,'vceb:todo']))
 };
 function permObj(s){const[l,a]=s.split(':');return{ver:l.includes('v'),crear:l.includes('c'),editar:l.includes('e'),borrar:l.includes('b'),alcance:a}}
@@ -545,18 +545,58 @@ const BCK=(()=>{
   const T=(n,t,c,r,o)=>({num_tienda:n,tienda:t,cadena:c,region:r,grupo:'SIN GRUPO',promotores:0,tramites:0,dias_con_tramite:0,txh:0,aprobados:0,tasa_aprobacion_pct:null,activaciones:0,amd_pct:null,meta_amd_pct:95,tickets:null,conversion_pct:null,meta_conversion_pct:c==='GCC'?4:7,meta_mensual:null,meta_al_dia:null,alcance_dia_pct:null,alcance_mes_pct:null,...o});
   const P=(id,bid,nm,rol,n,t,c,r,o)=>({colaborador_id:id,num_bid:bid,nombre:nm,rol,num_tienda:n,tienda:t,cadena:c,region:r,rechazados:null,activaciones_plcc:0,activaciones_visa:0,activaciones_pp:0,...o});
   const tiendas=[
-    T(269,'Woolworth Tizayuca','GCC','Hidalgo',{promotores:2,tramites:35,dias_con_tramite:5,txh:.88,aprobados:2,tasa_aprobacion_pct:5.7,activaciones:2,amd_pct:100}),
-    T(190,'Explanada Pachuca','Promoda','Hidalgo',{promotores:2,tramites:8,dias_con_tramite:4,txh:.25,aprobados:5,tasa_aprobacion_pct:62.5,activaciones:4,amd_pct:100}),
-    T(315,'Plaza Q Pachuca','Promoda','Hidalgo',{promotores:1,tramites:2,dias_con_tramite:1,txh:.25,aprobados:1,tasa_aprobacion_pct:50,activaciones:0,amd_pct:0}),
-    T(26,'Gran Patio Pachuca','GCC','Hidalgo'),T(262,'Plaza Bella','GCC',null),T(3,'Villahermosa 1','Promoda','Tabasco'),T(278,'Vía San Ángel','Promoda','Puebla')];
+    T(901,'Tienda Demo 1','GCC','Región Demo',{promotores:2,tramites:30,dias_con_tramite:5,txh:.75,aprobados:3,tasa_aprobacion_pct:10,activaciones:2,amd_pct:100}),
+    T(902,'Tienda Demo 2','Promoda','Región Demo',{promotores:2,tramites:10,dias_con_tramite:4,txh:.31,aprobados:5,tasa_aprobacion_pct:50,activaciones:4,amd_pct:100}),
+    T(903,'Tienda Demo 3','Promoda','Región Demo',{promotores:2,tramites:4,dias_con_tramite:2,txh:.25,aprobados:2,tasa_aprobacion_pct:50,activaciones:0,amd_pct:0}),
+    T(904,'Tienda Demo 4','GCC','Región Demo'),T(905,'Tienda Demo 5','Promoda','Región Demo')];
   const promotores=[
-    P('demo-bc-1',null,'Alejandro Oswaldo Garrido Martinez','promotor',269,'Woolworth Tizayuca','GCC','Hidalgo',{tramites:28,dias_con_tramite:4,horas:32,txh:.88,aprobados:1,tasa_aprobacion_pct:3.6,activaciones:1,aprobados_plcc_visa:1,amd_plcc_visa:1,amd_pct:100,activaciones_plcc:1}),
-    P('demo-bc-2',null,'Diana Gregorio Garcia','promotor',269,'Woolworth Tizayuca','GCC','Hidalgo',{tramites:7,dias_con_tramite:1,horas:8,txh:.88,aprobados:1,tasa_aprobacion_pct:14.3,activaciones:1,aprobados_plcc_visa:1,amd_plcc_visa:1,amd_pct:100,activaciones_plcc:1}),
-    P('demo-bc-3',null,'Dulce Olivia Perez Hernandez','supervisor',190,'Explanada Pachuca','Promoda','Hidalgo',{tramites:7,dias_con_tramite:3,horas:24,txh:.29,aprobados:4,tasa_aprobacion_pct:57.1,activaciones:4,aprobados_plcc_visa:4,amd_plcc_visa:4,amd_pct:100,activaciones_plcc:4}),
-    P('demo-bc-4',null,'Irene Marisol Ortiz Cortés','promotor',190,'Explanada Pachuca','Promoda','Hidalgo',{tramites:1,dias_con_tramite:1,horas:8,txh:.12,aprobados:1,tasa_aprobacion_pct:100,activaciones:0,aprobados_plcc_visa:0,amd_plcc_visa:0,amd_pct:null}),
-    P(null,'488345807','Promotor sin alta','sin alta',315,'Plaza Q Pachuca','Promoda','Hidalgo',{tramites:2,dias_con_tramite:1,horas:8,txh:.25,aprobados:1,tasa_aprobacion_pct:50,activaciones:0,aprobados_plcc_visa:1,amd_plcc_visa:0,amd_pct:0})];
+    P('demo-bc-1',null,'Promotor A','promotor',901,'Tienda Demo 1','GCC','Región Demo',{tramites:24,dias_con_tramite:4,horas:32,txh:.75,aprobados:2,tasa_aprobacion_pct:8.3,activaciones:1,aprobados_plcc_visa:2,amd_plcc_visa:1,amd_pct:50,activaciones_plcc:1}),
+    P('demo-bc-2',null,'Promotor B','promotor',901,'Tienda Demo 1','GCC','Región Demo',{tramites:6,dias_con_tramite:1,horas:8,txh:.75,aprobados:1,tasa_aprobacion_pct:16.7,activaciones:1,aprobados_plcc_visa:1,amd_plcc_visa:1,amd_pct:100,activaciones_plcc:1}),
+    P('demo-bc-3',null,'Supervisor 1','supervisor',902,'Tienda Demo 2','Promoda','Región Demo',{tramites:7,dias_con_tramite:3,horas:24,txh:.29,aprobados:4,tasa_aprobacion_pct:57.1,activaciones:4,aprobados_plcc_visa:4,amd_plcc_visa:4,amd_pct:100,activaciones_plcc:4}),
+    P('demo-bc-4',null,'Promotor C','promotor',902,'Tienda Demo 2','Promoda','Región Demo',{tramites:3,dias_con_tramite:1,horas:8,txh:.38,aprobados:1,tasa_aprobacion_pct:33.3,activaciones:0,aprobados_plcc_visa:0,amd_plcc_visa:0,amd_pct:null}),
+    P('demo-bc-5',null,'Promotor D','promotor',903,'Tienda Demo 3','Promoda','Región Demo',{tramites:2,dias_con_tramite:1,horas:8,txh:.25,aprobados:1,tasa_aprobacion_pct:50,activaciones:0,aprobados_plcc_visa:1,amd_plcc_visa:0,amd_pct:0}),
+    P(null,'900000001','Promotor sin alta','sin alta',903,'Tienda Demo 3','Promoda','Región Demo',{tramites:2,dias_con_tramite:1,horas:8,txh:.25,aprobados:1,tasa_aprobacion_pct:50,activaciones:0,aprobados_plcc_visa:1,amd_plcc_visa:0,amd_pct:0})];
   return{tiendas,promotores,cortes:{corte:'2026-12-10',corte_activaciones:'2026-12-09'},rango:(d,h)=>!(h<'2026-12-01'||d>'2026-12-10')};
 })();
+// Rentabilidad demo: diciembre 2026 (activaciones al 15, trámites al 16, 31 días). Forma de bc_rentabilidad.
+const DEMO_RENT=(()=>{
+  // Escenario ficticio (no son cifras reales): diciembre 2026, activaciones al 15, trámites al 16, 31 días.
+  const r2=v=>Math.round(v*100)/100,PAGO={901:800,902:850,903:800,904:850,905:800},FAC=1.0025,C_SEM=3000,C_SUP=16000,C_STAFF=30000,DM=31,DC=15,CUOTA=48,INV=150000;
+  const pers=[['supervisor-1','Supervisor 1','supervisor',901,'Activo',15,31,8,4,8],['promotor-a','Promotor A','promotor',901,'Activo',15,31,8,4,4],['promotor-b','Promotor B','promotor',902,'Activo',15,31,5,3,3],['promotor-c','Promotor C','promotor',902,'Baja',6,6,3,2,2],
+    ['promotor-d','Promotor D','promotor',903,'Activo',15,31,5,3,3],['promotor-e','Promotor E','promotor',904,'Activo',15,31,0,0,0],['promotor-f','Promotor F','promotor',905,'Baja',1,1,0,0,0],['gerente-1','Gerente 1','gerente',null,'Activo',15,31,0,0,0]]
+  .map(([u,nombre,rol,nt,estatus,dias,diasMes,tramites,dt,act],i)=>{
+    const ingreso=r2(act*(PAGO[nt]||800)*FAC),sueldo=r2(rol==='promotor'?dias*C_SEM/7:rol==='supervisor'?dias*C_SUP/30:0),comision=rol==='promotor'?act*(act>=8?75:act>=4?50:act>=1?20:0):0;
+    return{colaborador_id:'demo-rent-'+(i+1),usuario:u,nombre,rol,num_tienda:nt,estatus,dias,dias_mes:diasMes,dias_laborables:r2(dias*6/7),tramites,dias_tramite:dt,activaciones:act,act_por_dia:act?r2(act/(dias*6/7)):0,ingreso,sueldo,comision,costo:r2(sueldo+comision),margen:r2(ingreso-sueldo-comision)};
+  });
+  const sum=(f,k)=>r2(pers.filter(f).reduce((t,x)=>t+x[k],0)),diasProm=pers.filter(x=>x.rol==='promotor').reduce((t,x)=>t+x.dias,0),diasPromMes=pers.filter(x=>x.rol==='promotor').reduce((t,x)=>t+x.dias_mes,0);
+  const promotores=sum(x=>x.rol==='promotor','sueldo'),supervisores=sum(x=>x.rol==='supervisor','sueldo'),comisiones=sum(()=>true,'comision'),staff=r2(C_STAFF*DC/30),costo=r2(promotores+supervisores+staff+comisiones);
+  const act=20,base=r2(12*800+5*850+3*800),pcts=[8,-5,-2,-0.75],pesos=pcts.map(p=>r2(base*p/100)),ajustes=r2(pesos.reduce((a,b)=>a+b,0)),fees=36,tarjetas=r2(base+ajustes),total=r2(tarjetas+fees),porAct=r2(tarjetas/act),res=r2(total-costo);
+  const fijoMes=r2(diasPromMes*C_SEM/7+DM*C_SUP/30+C_STAFF*DM/30),actMes=Math.ceil(fijoMes/porAct),cuotaCorte=r2(CUOTA*diasProm/DM);
+  const tdef=[[901,'Tienda Demo 1','Promoda',16,12],[902,'Tienda Demo 2','GCC',8,5],[903,'Tienda Demo 3','Promoda',5,3],[904,'Tienda Demo 4','GCC',0,0],[905,'Tienda Demo 5','Promoda',0,0]];
+  const tiendas=tdef.map(([n,t,c,tr,a])=>{const dp=pers.filter(x=>x.rol==='promotor'&&x.num_tienda===n).reduce((s,x)=>s+x.dias,0),cu=CUOTA*dp/DM;
+    return{num_tienda:n,tienda:t,cadena:c,promotores:Math.round(dp/DC*10)/10,tramites:tr,activaciones:a,cuota:Math.round(cu*10)/10,alcance_pct:cu>0?Math.round(a*1000/cu)/10:null,pago:PAGO[n],factor_pct:0.25,ingreso:r2(a*PAGO[n]*FAC),excluida_txh:true}});
+  return{
+    periodo:{mes:'2026-12-01',fin:'2026-12-31',hasta:'2026-12-16',corte_activaciones:'2026-12-15',dias_mes:DM,dias_corte:DC},
+    ingreso:{activaciones:act,base,ajustes,fees,total,por_activacion:porAct},
+    factores:[
+      {clave:'calidad',nombre:'Calidad',pct:8,pesos:pesos[0],valor:null,meta:null,detalle:'Capturado como cumplido'},
+      {clave:'alcance',nombre:'Alcance de meta (cuota interna)',pct:-5,pesos:pesos[1],valor:Math.round(act*1000/cuotaCorte)/10,meta:100,detalle:`${act} activaciones contra ${Math.round(cuotaCorte*10)/10} de cuota al corte`},
+      {clave:'cobertura',nombre:'Cobertura diaria',pct:-2,pesos:pesos[2],valor:42.5,meta:80,detalle:'Tiendas activas con entrada en Rhyno o con trámite cada día'},
+      {clave:'tiendas',nombre:'85% de tiendas con 80% de alcance',pct:-0.75,pesos:pesos[3],valor:0,meta:85,detalle:'0 de 5 tiendas con cuota'},
+      {clave:'txh',nombre:'TxH por socio',pct:null,pesos:0,valor:null,meta:null,detalle:'Por cadena; ver socios'},
+      {clave:'best',nombre:'Mejor socio (arriba de 110%)',pct:0,pesos:0,valor:null,meta:null,detalle:'Se captura a mano cuando Bradescard lo otorga'}],
+    socios:[{cadena:'GCC',txh:0.9,meta:2,pct:0,excluido:true},{cadena:'Promoda',txh:0.4,meta:1,pct:0,excluido:true}],
+    fees:{reposiciones:1,reposiciones_pesos:36,adicionales:0,adicionales_pesos:0,prestamos:0,prestamos_pesos:0},
+    costos:{promotores,supervisores,staff,comisiones,total:costo},
+    resultado:res,margen_pct:Math.round(res*1000/total)/10,
+    proyeccion:{activaciones:Math.round(act*DM/DC),ingreso:r2(total*DM/DC),costo:r2(fijoMes+comisiones*DM/DC),resultado:r2(total*DM/DC-fijoMes-comisiones*DM/DC)},
+    equilibrio:{costo_fijo_mes:fijoMes,activaciones_mes:actMes,cuota_mes:Math.round(CUOTA*diasPromMes/DM),promotores_equivalentes:Math.round(diasPromMes/DM*10)/10,umbral_propio_promoda:r2(C_SEM/6/800),umbral_propio_gcc:r2(C_SEM/6/850),umbral_equilibrio_dia:r2(actMes/(diasPromMes*6/7)),umbral_cuota_dia:r2(CUOTA/(DM*6/7)),inversion_equipo:INV,activaciones_recuperar_equipo:Math.ceil(INV/porAct)},
+    tiendas:tiendas.sort((a,b)=>b.ingreso-a.ingreso||a.num_tienda-b.num_tienda),
+    personas:pers.sort((a,b)=>b.activaciones-a.activaciones)
+  };
+})();
+const rentVacio=mes=>{const y=+String(mes).slice(0,4),m=+String(mes).slice(5,7),ult=new Date(Date.UTC(y,m,0)).getUTCDate(),ini=String(mes).slice(0,7)+'-01';
+  return{periodo:{mes:ini,fin:ini.slice(0,8)+String(ult).padStart(2,'0'),hasta:null,corte_activaciones:null,dias_mes:ult,dias_corte:0},ingreso:{activaciones:0,base:0,ajustes:0,fees:0,total:0,por_activacion:null},factores:[],socios:[],fees:{reposiciones:0,reposiciones_pesos:0,adicionales:0,adicionales_pesos:0,prestamos:0,prestamos_pesos:0},costos:{promotores:0,supervisores:0,staff:0,comisiones:0,total:0},resultado:0,margen_pct:null,proyeccion:{activaciones:null,ingreso:null,costo:null,resultado:null},equilibrio:{},tiendas:[],personas:[]}};
 const Demo={
   async init(){if(!D.ready)demoInit();return null},
   async login(u,p){
@@ -629,6 +669,8 @@ const Demo={
   async kpisTienda(desde,hasta){return BCK.rango(desde,hasta)?BCK.tiendas.map(t=>({...t})):[]},
   async kpisPromotor(desde,hasta){return BCK.rango(desde,hasta)?BCK.promotores.map(p=>({...p})):[]},
   async cortesBi(){return{...BCK.cortes}},
+  // --- rentabilidad: forma de bc_rentabilidad(p_mes); el demo solo trae diciembre de 2026 ---
+  async rentabilidad(mes){return String(mes||'').slice(0,7)==='2026-12'?JSON.parse(JSON.stringify(DEMO_RENT)):rentVacio(mes||hoyMx())},
   async vistaDias(desde,hasta){const ids=new Set(dscope('checks').map(c=>c.id));return D.dias.filter(d=>ids.has(d.promotor_id)&&d.fecha>=desde&&d.fecha<=hasta).map(d=>({...d}))},
   async cuotasRaw(desde,hasta){const m0=mondayOf(desde),ids=new Set(dscope('hc').map(c=>c.id));return Object.entries(D.cuotas).map(([k,v])=>{const[id,sem]=k.split('|');return{promotor_id:id,semana:sem,cuota:v}}).filter(r=>r.semana>=m0&&r.semana<=hasta&&ids.has(r.promotor_id))},
   // --- bajas ---
@@ -787,6 +829,8 @@ const Real={
     const mx=async c=>((await this._r(this.sb.from('bc_bi_tienda').select(c).not(c,'is',null).order(c,{ascending:false}).limit(1)))[0]||{})[c]||null;
     const[corte,corte_activaciones]=await Promise.all([mx('corte'),mx('corte_activaciones')]);return{corte,corte_activaciones};
   },
+  // bc_rentabilidad(p_mes): un solo objeto jsonb (estado de resultados del mes)
+  async rentabilidad(mes){const{data,error}=await this.sb.rpc('bc_rentabilidad',{p_mes:mes});if(error)throw wrap(error);return data},
   async vistaDias(desde,hasta){return this._all(()=>this.sb.from('bc_v_promotor_dia').select('promotor_id,usuario,nombre,num_tienda,cadena,region,fecha,entrada,salida,asistencia_valida,distancia_entrada_m,registradas,activadas,rechazadas,minutos,dia_valido').gte('fecha',desde).lte('fecha',hasta).order('promotor_id').order('fecha'))},
   async cuotasRaw(desde,hasta){return this._all(()=>this.sb.from('bc_cuotas').select('promotor_id,semana,cuota').gte('semana',mondayOf(desde)).lte('semana',hasta).order('promotor_id').order('semana'))},
   // --- bajas ---
@@ -823,7 +867,7 @@ const Real={
 const GATE={colaboradores:'hc',datosPersonales:'datos_personales',guardarDatosPersonales:['datos_personales','editar'],datosBancarios:'datos_bancarios',guardarDatosBancarios:['datos_bancarios','editar'],sueldos:'sueldos',agregarSueldo:['sueldos','crear'],
  catalogoDocs:'expediente',expedienteTodo:'expediente',expedienteDe:'expediente',subirDoc:['expediente','crear'],revisarDoc:['expediente','editar'],urlDoc:'expediente',
  checksSemana:'checks',checksDia:'checks',urlFoto:'checks',incidencias:'incidencias',colabsIncidencia:['incidencias','crear'],crearIncidencia:['incidencias','crear'],resolverIncidencia:['incidencias','editar'],
- ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',kpisTienda:'kpis',kpisPromotor:'kpis',cortesBi:'kpis',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
+ ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',kpisTienda:'kpis',kpisPromotor:'kpis',cortesBi:'kpis',rentabilidad:'rentabilidad',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
  nominaPrevia:'nomina',nominaCerrar:['nomina','crear'],tiendas:'catalogos',guardarTienda:['catalogos','editar'],cuotas:'catalogos',guardarCuota:['kpis','editar'],parametros:'catalogos',guardarParametro:['catalogos','editar'],
  permisosRol:'usuarios',guardarPermisoRol:['usuarios','editar'],permisosUsuario:'usuarios',guardarPermisoUsuario:['usuarios','editar'],borrarPermisoUsuario:['usuarios','editar'],colabsLista:'usuarios'};
 const IMPL=DEMO?Demo:Real;
@@ -1135,13 +1179,14 @@ const semPill=v=>v==null?pill('Sin dato','gris'):v<60?pill('Rojo','rojo'):v<75?p
 const fraseK=v=>v==null?'Sin cuota en el periodo.':v<60?'Alcance crítico: las activadas van muy por debajo de la cuota.':v<75?'Por debajo de lo esperado: hay que recuperar ritmo.':v<90?'Cerca de la meta: un empujón cierra la brecha.':v<115?'En meta: la activación va al ritmo comprometido.':'Sobresaliente: se supera la cuota del periodo.';
 VIEWS.kpis=async()=>{
   const hoy=hoyMx();M.kp={desde:addDays(hoy,-27),hasta:hoy,cad:'',reg:'',sup:'',tab:'resumen',d:null};
-  M.kb={...kbDef(),req:0,t:[],p:[],c:null};M.kt='bc';
+  M.kb={...kbDef(),req:0,t:[],p:[],c:null};M.kt='bc';M.rt={mes:addDays(hoy,-1).slice(0,7),req:0,d:null,vista:'mes',ok:false,par:{},s:null};
   S.post=kpTopGo;return `<div class="card" style="padding:12px 16px"><div class="seg" id="kpm" role="tablist" aria-label="Secciones de KPIs"></div></div><div id="kpf"></div><div id="kpb">${spinner()}</div>`;
 };
-const KP_TOP=[['bc','Bradescard'],['asist','Asistencia y cuota']];
+const KP_TOP=[['bc','Bradescard'],['asist','Asistencia y cuota'],['rent','Rentabilidad','rentabilidad']];   // el tercer valor es el módulo de permisos que hace falta
 function kpTopGo(){
-  setHtml('kpm',KP_TOP.map(([k,t])=>`<button role="tab" aria-selected="${M.kt===k}" aria-pressed="${M.kt===k}" onclick="kpTop('${k}')">${t}</button>`).join(''));
-  if(M.kt==='bc')kbCarga();else kpCarga();
+  if(M.kt==='rent'&&!can('rentabilidad'))M.kt='bc';
+  setHtml('kpm',KP_TOP.filter(x=>!x[2]||can(x[2])).map(([k,t])=>`<button role="tab" aria-selected="${M.kt===k}" aria-pressed="${M.kt===k}" onclick="kpTop('${k}')">${t}</button>`).join(''));
+  if(M.kt==='bc')kbCarga();else if(M.kt==='rent')rtCarga();else kpCarga();
 }
 const kpTop=k=>{M.kt=k;kpTopGo()};
 async function kpCarga(){
@@ -1193,6 +1238,153 @@ function kbDraw(){
     <div class="card"><h3>Por promotor</h3><p class="sub">Incluye números BID que aún no tienen alta en el sistema.</p>${tbl('kbp',colsP,P.map(x=>({...x})),{sort:3,dir:-1,file:'kpis_promotor_'+m.desde+'_'+m.hasta})}</div>
     <details class="card"><summary><b>Cómo se calculan</b></summary><p class="sub" style="margin-top:8px">TXH: trámites por hora; las horas son los días con al menos un trámite × 8. AMD: activación el mismo día de la solicitud, solo PLCC y Visa, meta 95 %, medida hasta el corte de activaciones (T-2). Conversión: trámites / tickets, meta 4 % GCC y 7 % Promoda. Alcance: activaciones / meta prorrateada al día. Grupos: 1 mala conversión, 2 regular, 3 excelente. Los trámites tienen corte T-1 y las activaciones T-2.</p></details>`);
   drawAll();
+}
+/* --- Pestaña Rentabilidad: bc_rentabilidad(p_mes), un objeto con el estado de resultados del mes --- */
+const rtF0=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:0,maximumFractionDigits:0}),rtF2=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2,maximumFractionDigits:2});
+const rtM0=v=>v==null||!isFinite(v)?'—':rtF0.format(v);
+const rtM2=v=>v==null||!isFinite(v)?'—':rtF2.format(v);
+const rtPct=v=>v==null||!isFinite(v)?'—':(v>0?'+':'')+v.toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2})+'%';
+const rtCls=v=>v==null||v===0?'gris':v>0?'verde':'rojo';   // ajuste del esquema: verde suma, rojo resta, gris neutro o sin dato
+const rtTd=(c,t,w)=>`<td class="${t?'t':''}"${w?' style="white-space:normal;min-width:220px"':''}>${c}</td>`;
+const rtTab=(heads,rows)=>`<div class="tw"><table class="dt"><thead><tr>${heads.map(([h,t])=>`<th scope="col" class="${t?'t':''}" style="padding:9px 11px">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+const rtFil=()=>`<div class="card"><div class="fil"><div style="flex:1 1 100%"><div class="seg" role="group" aria-label="Vista de rentabilidad">${[['mes','Estado del mes'],['sim','Simulador']].map(([k,t])=>`<button aria-pressed="${M.rt.vista===k}" onclick="rtVista('${k}')">${t}</button>`).join('')}</div></div>${finp('Mes','rtMes','month',M.rt.mes,"rtSet(this.value)",`max="${addDays(hoyMx(),-1).slice(0,7)}"`)}</div></div>`;
+const rtSet=v=>{if(!v)return;M.rt.mes=v;rtCarga()};
+async function rtCarga(){
+  const m=M.rt,q=++m.req;
+  setHtml('kpf',rtFil());setHtml('kpb',spinner());
+  m.ok=false;
+  try{
+    const[d,pr]=await Promise.all([API.rentabilidad(m.mes+'-01'),API.parametros().catch(()=>[])]);
+    if(q!==m.req||M.kt!=='rent')return;
+    m.d=d;m.par=Object.fromEntries((pr||[]).map(p=>[p.clave,p.valor]));m.ok=true;if(!m.s)rsInit();rtShow();
+  }
+  catch(e){if(q===m.req&&M.kt==='rent')setHtml('kpb',errCard(errTxt(e)))}
+}
+function rtDraw(){
+  const d=M.rt.d;
+  if(!d){setHtml('kpb','<div class="card"><div class="empty">Sin datos de rentabilidad para el mes elegido.</div></div>');return}
+  const pe=d.periodo||{},ing=d.ingreso||{},co=d.costos||{},eq=d.equilibrio||{},pr=d.proyeccion||{},fe=d.fees||{},fa=d.factores||[],so=d.socios||[],ti=d.tiendas||[],ps=d.personas||[];
+  const stat=(l,v,s,col)=>`<div class="stat"><span class="l">${l}</span><span class="v" ${col?`style="color:${col}"`:''}>${v}</span><span class="d">${s}</span></div>`;
+  const colR=v=>v==null?null:v>=0?COL.grn:COL.red;
+  // barra de avance de la proyección contra equilibrio y cuota
+  const pa=pr.activaciones,mx=Math.max(1,pa||0,eq.activaciones_mes||0,eq.cuota_mes||0)*1.08,w=v=>Math.min(100,Math.max(0,(v||0)/mx*100)).toFixed(1);
+  const cb=pa==null?COL.gray:eq.cuota_mes!=null&&pa>=eq.cuota_mes?COL.grn:eq.activaciones_mes!=null&&pa>=eq.activaciones_mes?COL.amb:COL.red;
+  const mk=(v,t,up)=>v==null?'':`<div style="position:absolute;left:${w(v)}%;top:-4px;height:22px;border-left:2px solid var(--navy)"></div><div style="position:absolute;left:${w(v)}%;${up?'top:-24px':'top:22px'};transform:translateX(-50%);font-size:12px;color:var(--navy);white-space:nowrap">${t} ${n0(v)}</div>`;
+  const barra=`<div role="img" aria-label="Activaciones proyectadas: ${n0(pa)}. Equilibrio: ${n0(eq.activaciones_mes)}. Cuota: ${n0(eq.cuota_mes)}." style="position:relative;margin:28px 8px 34px 0"><div style="height:14px;border-radius:99px;background:#E6EAF0;overflow:hidden"><div style="width:${w(pa)}%;height:100%;background:${cb}"></div></div>${mk(eq.activaciones_mes,'Equilibrio',true)}${mk(eq.cuota_mes,'Cuota',false)}</div>`;
+  // ajustes del esquema
+  const filasF=fa.map(f=>`<tr>${rtTd(esc(f.nombre),1)}${rtTd(f.valor!=null&&f.meta!=null?`${P1(f.valor)} <span class="mut" style="font-size:12px">meta ${n0(f.meta)}%</span>`:'—')}${rtTd(pill(rtPct(f.pct),rtCls(f.pct)))}${rtTd(rtM2(f.pesos))}${rtTd(esc(f.detalle||'—'),1,1)}</tr>`);
+  const filasS=so.map(s=>`<tr>${rtTd(esc(s.cadena),1)}${s.excluido?`<td class="t" colspan="3">Excluida: tienda con menos de 2 meses</td>`:`${rtTd(n2(s.txh))}${rtTd(n2(s.meta))}${rtTd(pill(rtPct(s.pct),rtCls(s.pct)))}`}</tr>`);
+  const filasC=[['Promotores',co.promotores],['Supervisores',co.supervisores],['Staff',co.staff],['Comisiones de promotores',co.comisiones]].map(([n,v])=>`<tr>${rtTd(n,1)}${rtTd(rtM2(v))}</tr>`);
+  filasC.push(`<tr>${rtTd('<b>Total</b>',1)}${rtTd('<b>'+rtM2(co.total)+'</b>')}</tr>`);
+  // tablas ordenables
+  const cadDe=n=>(ti.find(t=>t.num_tienda===n)||{}).cadena;
+  const actDia=r=>{
+    if(r.act_por_dia==null)return '—';
+    if(r.rol!=='promotor'||eq.umbral_equilibrio_dia==null)return n2(r.act_por_dia);
+    const cad=cadDe(r.num_tienda),prop=cad&&!/^promoda/i.test(cad)?eq.umbral_propio_gcc:eq.umbral_propio_promoda;
+    if(prop==null)return n2(r.act_por_dia);
+    return pill(n2(r.act_por_dia),r.act_por_dia<prop?'rojo':r.act_por_dia<eq.umbral_equilibrio_dia?'amar':'verde');
+  };
+  const colsT=[{h:'Tienda',t:1,v:r=>r.tienda,r:r=>`${esc(r.tienda)} <span class="mut">(${esc(r.num_tienda)})</span>`},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Promotores',v:r=>r.promotores,r:r=>n1(r.promotores)},{h:'Trámites',v:r=>r.tramites},{h:'Activaciones',v:r=>r.activaciones},
+    {h:kbTip('Cuota al corte','Cuota interna prorrateada por los días contratados al corte'),v:r=>r.cuota,r:r=>n1(r.cuota)},{h:kbTip('Alcance','Activaciones / cuota al corte. Verde 100 % o más, ámbar 80 % o más, rojo menos'),v:r=>r.alcance_pct,r:r=>kbCel(r.alcance_pct,100,'Sin cuota')},{h:'Ingreso',v:r=>r.ingreso,r:r=>rtM2(r.ingreso)}];
+  const colsP=[{h:'Nombre',t:1,v:r=>r.nombre,r:r=>`${esc(r.nombre)}${r.colaborador_id?'':' '+pill('Sin alta','amar')}${r.estatus==='Baja'?' '+pill('Baja','rojo'):''}<br><span class="mut" style="font-size:12px">${esc(ROL_NOM[r.rol]||r.rol||'—')}</span>`},{h:'Tienda',t:1,v:r=>r.num_tienda},{h:'Días',v:r=>r.dias},{h:'Trámites',v:r=>r.tramites},{h:'Activaciones',v:r=>r.activaciones},
+    {h:kbTip('Act./día','Activaciones por día laborable (6 de cada 7 días contratados)'),v:r=>r.act_por_dia,r:actDia},{h:'Ingreso',v:r=>r.ingreso,r:r=>rtM2(r.ingreso)},{h:'Costo',v:r=>r.costo,r:r=>rtM2(r.costo)},
+    {h:'Margen',v:r=>r.margen,r:r=>r.margen==null?'—':`<span style="color:${r.margen<0?COL.red:'inherit'};font-weight:${r.margen<0?700:400}">${rtM2(r.margen)}</span>`}];
+  setHtml('kpb',`<p class="sub" style="margin:0 2px 10px">Activaciones al ${fCorte(pe.corte_activaciones)} · Trámites al ${fCorte(pe.hasta)} · día ${n0(pe.dias_corte)} de ${n0(pe.dias_mes)}</p>
+    <div class="grid g4">${stat('Ingreso estimado',rtM0(ing.total),`${n0(ing.activaciones)} activaciones · ${rtM2(ing.por_activacion)} por activación`)}${stat('Costo',rtM0(co.total),'Promotores, supervisores, staff y comisiones')}${stat('Resultado',rtM0(d.resultado),`Margen ${P1(d.margen_pct)}`,colR(d.resultado))}${stat('Activaciones',n0(ing.activaciones),`equilibrio ${n0(eq.activaciones_mes)} · cuota ${n0(eq.cuota_mes)}`)}</div>
+    <div class="card"><h3>Cierre de mes proyectado</h3><p class="sub">Al ritmo actual: ${n0(pa)} activaciones contra ${n0(eq.activaciones_mes)} para llegar al equilibrio y ${n0(eq.cuota_mes)} de cuota interna. El costo es el del mes completo con la plantilla vigente.</p>${barra}
+      <div class="grid g3" style="margin-bottom:0">${stat('Ingreso proyectado',rtM0(pr.ingreso),'')}${stat('Costo proyectado',rtM0(pr.costo),'')}${stat('Resultado proyectado',rtM0(pr.resultado),'',colR(pr.resultado))}</div></div>
+    <div class="card"><h3>Ajustes del esquema Bradescard</h3><p class="sub">Sobre la base de ${rtM2(ing.base)}: ajustes ${rtM2(ing.ajustes)} y fees ${rtM2(ing.fees)}. Verde suma, rojo resta, gris no mueve el ingreso.</p>
+      ${rtTab([['Concepto',1],['Resultado'],['Ajuste %'],['Pesos'],['Detalle',1]],filasF)||''}
+      ${so.length?`<h3 style="margin-top:16px;font-size:15px">TxH por socio</h3>${rtTab([['Cadena',1],['TxH'],['Meta'],['Ajuste']],filasS)}`:''}</div>
+    <div class="card"><h3>Fees</h3><p class="sub" style="margin:0">Reposiciones: ${n0(fe.reposiciones)} · ${rtM2(fe.reposiciones_pesos)} &nbsp;|&nbsp; Adicionales: ${n0(fe.adicionales)} · ${rtM2(fe.adicionales_pesos)} &nbsp;|&nbsp; Préstamos: ${n0(fe.prestamos)} · ${rtM2(fe.prestamos_pesos)}</p></div>
+    <div class="card"><h3>Costos</h3><p class="sub">Supervisor y gerente cobran por un esquema aparte (no incluido).</p>${rtTab([['Concepto',1],['Monto']],filasC)}</div>
+    <div class="card"><h3>Por tienda</h3><p class="sub">Alcance contra la cuota interna al corte. Verde: 100 % o más. Ámbar: 80 % o más. Rojo: menos.</p>${tbl('rtt',colsT,ti.map(x=>({...x})),{sort:7,dir:-1,file:'rentabilidad_tienda_'+M.rt.mes})}</div>
+    <div class="card"><h3>Por persona</h3><p class="sub">Act./día laborable de promotores: rojo si no cubre su propio costo, ámbar si no llega al equilibrio, verde si lo alcanza. Se paga solo: ${n2(eq.umbral_propio_promoda)} Promoda, ${n2(eq.umbral_propio_gcc)} GCC · Equilibrio: ${n2(eq.umbral_equilibrio_dia)} · Cuota: ${n2(eq.umbral_cuota_dia)} act./día.</p>${tbl('rtp',colsP,ps.map(x=>({...x})),{sort:4,dir:-1,file:'rentabilidad_persona_'+M.rt.mes})}</div>
+    <p class="sub" style="margin:0 2px 16px"><b>Supuestos.</b> No hay meta oficial de Bradescard: el alcance se mide contra la cuota interna. La cobertura cuenta una tienda como cubierta si tiene un check de entrada en Rhyno o un trámite ese día. Los costos de la calculadora se prorratean por día. Los montos se editan en Catálogos &gt; Parámetros (claves rent_*).</p>`);
+  drawAll();
+}
+/* --- Rentabilidad > Simulador: calculadora interna de la agencia. Todo se calcula en el navegador y no guarda nada --- */
+const SIM_DEF={pg:850,pp:800,cp:3000,cs:16000,mv:1000,st:30000,inv:150000,cuota:48,meses:12},SIM_DM=30.42,SIM_DL=26;   // valores ficticios de respaldo; los reales salen de bc_parametros
+const rtShow=()=>M.rt.vista==='sim'?rsDraw():rtDraw();
+const rtVista=v=>{M.rt.vista=v;setHtml('kpf',rtFil());if(M.rt.ok)rtShow()};
+function rsInit(){
+  const m=M.rt,d=m.d||{},par=m.par||{},pv=(k,x)=>par[k]!=null&&isFinite(+par[k])?+par[k]:x,eq=d.equilibrio||{},pr=d.proyeccion||{};
+  const pagoDe=c=>{const t=(d.tiendas||[]).find(x=>(/^promoda/i.test(x.cadena)?'Promoda':'GCC')===c&&x.pago>0);return t?t.pago:null};
+  const cuota=pv('rent_cuota_promotor_mes',SIM_DEF.cuota),ritmo=pr.activaciones>0&&eq.promotores_equivalentes>0?Math.round(pr.activaciones/eq.promotores_equivalentes):cuota;
+  m.s={ti:(d.tiendas||[]).map(t=>({num:t.num_tienda,nom:t.tienda||('Tienda '+t.num_tienda),cad:/^promoda/i.test(t.cadena)?'Promoda':'GCC',p:(d.personas||[]).filter(x=>x.rol==='promotor'&&x.estatus==='Activo'&&String(x.num_tienda)===String(t.num_tienda)).length})),sup:1,ger:1,
+    cp:pv('rent_costo_promotor_semana',SIM_DEF.cp),cs:pv('rent_costo_supervisor_mes',SIM_DEF.cs),mv:pv('rent_movilidad_supervisor_mes',SIM_DEF.mv),st:pv('rent_staff_mes',SIM_DEF.st),inv:pv('rent_inversion_equipo',SIM_DEF.inv),meses:SIM_DEF.meses,
+    pg:pv('rent_pago_gcc',pagoDe('GCC')||SIM_DEF.pg),pp:pv('rent_pago_promoda',pagoDe('Promoda')||SIM_DEF.pp),cal:8,alc:0,cob:-2,txh:0,td:-0.75,best:0,fees:0,cuota,n:ritmo,
+    tp:[{d:1,m:20},{d:4,m:50},{d:8,m:75}],ts:[{d:0,m:0},{d:70,m:30},{d:85,m:40},{d:100,m:50}],fg:0.5};
+}
+const rsTar=(t,v)=>{let m=0;t.slice().sort((a,b)=>a.d-b.d).forEach(x=>{if(v>=x.d)m=x.m});return m};
+function rsCalc(s,n){
+  const aj=s.cal+s.alc+s.cob+s.txh+s.td+s.best,P=s.ti.reduce((t,x)=>t+x.p,0),A=P*n,pag=c=>c==='Promoda'?s.pp:s.pg;
+  const ing=s.ti.reduce((t,x)=>t+x.p*n*pag(x.cad)*(1+aj/100),0)+s.fees;
+  const fP=P*s.cp*SIM_DM/7,fS=s.sup*(s.cs+s.mv),fijo=fP+fS+s.st,al=s.cuota>0?n/s.cuota*100:0,tS=rsTar(s.ts,al);
+  const comP=P*n*rsTar(s.tp,n),comS=s.sup>0?A*tS:0,comG=s.ger?A*tS*s.fg:0,com=comP+comS+comG,costo=fijo+com,util=ing-costo,amort=s.meses>0?s.inv/s.meses:0;
+  return{aj,P,A,ing,fP,fS,fijo,comP,comS,comG,com,costo,util,amort,utilEq:util-amort,margen:ing>0?util/ing*100:null};
+}
+const rsEq=(s,desp)=>{for(let n=0;n<=300;n++){const c=rsCalc(s,n);if(c.util-(desp?c.amort:0)>=0)return n}return null};
+const rsNum=(id,l,k,v,x)=>`<div><label for="${id}">${l}</label><input id="${id}" type="number" min="0" step="${x||'any'}" value="${v}" oninput="rsSet('${k}',this.value)"></div>`;
+const rsSel=(id,l,k,v,o)=>`<div><label for="${id}">${l}</label><select id="${id}" onchange="rsSet('${k}',this.value)">${o.map(([a,t])=>`<option value="${a}" ${+a===+v?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
+const rsSlide=(id,l,k,v)=>`<div style="flex:1 1 260px"><label for="${id}_n">${l}</label><div style="display:flex;gap:10px;align-items:center"><input id="${id}_r" type="range" min="0" max="100" step="1" value="${v}" aria-label="${l} (deslizador)" style="flex:1;min-width:0" oninput="rsSet('${k}',this.value,'${id}_n')"><input id="${id}_n" type="number" min="0" step="any" value="${v}" style="width:90px" oninput="rsSet('${k}',this.value,'${id}_r')"></div></div>`;
+function rsTi(){
+  const s=M.rt.s;
+  return rtTab([['Tienda',1],['Cadena',1],['Promotores'],['']],s.ti.map((x,i)=>`<tr><td class="t"><input type="text" aria-label="Nombre de la tienda ${i+1}" value="${esc(x.nom)}" oninput="rsSet('ti.${i}.nom',this.value)" style="min-width:150px"></td><td class="t"><select aria-label="Cadena de la tienda ${i+1}" onchange="rsSet('ti.${i}.cad',this.value)"><option ${x.cad==='GCC'?'selected':''}>GCC</option><option ${x.cad==='Promoda'?'selected':''}>Promoda</option></select></td><td><input type="number" min="0" step="1" aria-label="Promotores de la tienda ${i+1}" value="${x.p}" oninput="rsSet('ti.${i}.p',this.value)" style="width:80px"></td><td><button class="btn sec sm" onclick="rsDelT(${i})" aria-label="Quitar tienda ${i+1}">Quitar</button></td></tr>`));
+}
+const rsAddT=()=>{const s=M.rt.s;s.ti.push({num:null,nom:'Tienda nueva',cad:'GCC',p:1});setHtml('rsti',rsTi());rsOutput()};
+const rsDelT=i=>{M.rt.s.ti.splice(i,1);setHtml('rsti',rsTi());rsOutput()};
+function rsSet(k,v,sync){
+  const s=M.rt.s,p=k.split('.'),last=p.pop();let o=s;p.forEach(x=>o=o[x]);
+  o[last]=/^(nom|cad)$/.test(last)?v:(v!==''&&isFinite(+v)?+v:0);
+  if(sync)document.querySelectorAll('#'+sync).forEach(e=>{if(e!==document.activeElement)e.value=o[last]});
+  rsOutput();
+}
+function rsDraw(){
+  const s=M.rt.s,det=(t,b,open)=>`<details class="card" ${open?'open':''}><summary><b>${t}</b></summary><div style="margin-top:10px">${b}</div></details>`;
+  const SI=[[1,'Sí'],[0,'No']];
+  setHtml('kpb',`<p class="sub" style="margin:0 2px 10px">Simulador de la agencia: mueve los valores y todo se recalcula al instante. No guarda nada. Parte de los datos del mes elegido.</p>
+  ${det('1. Estructura',`<div id="rsti">${rsTi()}</div><div class="fil" style="margin-top:10px"><div><button class="btn sec sm" onclick="rsAddT()">Agregar tienda</button></div>${rsNum('rsSup','Supervisores','sup',s.sup,1)}${rsSel('rsGer','Gerente','ger',s.ger,SI)}</div>`,true)}
+  ${det('2. Costos',`<div class="fil">${rsNum('rsCp','Costo promotor por semana (con carga)','cp',s.cp)}${rsNum('rsCs','Costo supervisor al mes','cs',s.cs)}${rsNum('rsMv','Movilidad por supervisor al mes','mv',s.mv)}${rsNum('rsSt','Staff al mes','st',s.st)}${rsNum('rsInv','Inversión en equipo','inv',s.inv)}${rsNum('rsMe','Meses para recuperarla','meses',s.meses,1)}</div>`)}
+  ${det('3. Ingreso',`<div class="fil">${rsNum('rsPg','Pago por activación GCC','pg',s.pg)}${rsNum('rsPp','Pago por activación Promoda','pp',s.pp)}${rsNum('rsFe','Fees esperados al mes ($)','fees',s.fees)}</div>
+    <div class="fil">${rsSel('rsCa','Calidad','cal',s.cal,[[8,'Cumple (+8)'],[0,'No cumple (0)']])}${rsSel('rsAl','Alcance de meta Bradescard esperado','alc',s.alc,[[10,'120% o más (+10)'],[7,'110% (+7)'],[4,'100% (+4)'],[0,'81 a 99% (0)'],[-2,'76 a 80% (-2)'],[-3,'71 a 75% (-3)'],[-5,'70% o menos (-5)']])}${rsSel('rsCo','Cobertura de 80% o más','cob',s.cob,[[10,'Sí (+10)'],[-2,'No (-2)']])}${rsSel('rsTx','TxH por socio','txh',s.txh,[[1.5,'+1.5'],[0,'0 (tiendas nuevas excluidas)'],[-0.5,'-0.5'],[-1,'-1']])}${rsSel('rsTd','85% de tiendas con 80% de alcance','td',s.td,[[0.75,'Sí (+0.75)'],[-0.75,'No (-0.75)']])}${rsSel('rsBe','Mejor socio','best',s.best,[[1,'Sí (+1)'],[0,'No (0)']])}</div><p class="sub" style="margin:0">Ajuste total del esquema: <b id="rsaj"></b></p>`)}
+  ${det('4. Productividad',`<div class="fil">${rsSlide('rsc','Cuota por promotor (activaciones al mes)','cuota',s.cuota)}${rsSlide('rsn','Activaciones reales esperadas por promotor al mes','n',s.n)}</div>`,true)}
+  ${det('5. Comisiones',`<p class="sub">Promotor: se paga toda la venta del mes al tramo alcanzado (activaciones por promotor desde / monto por activación).</p><div class="fil">${s.tp.map((t,i)=>rsNum('rsTp'+i+'d','Tramo '+(i+1)+' desde','tp.'+i+'.d',t.d,1)+rsNum('rsTp'+i+'m','Tramo '+(i+1)+' monto','tp.'+i+'.m',t.m)).join('')}</div>
+    <p class="sub">Supervisor: por cada activación de la agencia, según alcance (activaciones esperadas / cuota, en %).</p><div class="fil">${s.ts.map((t,i)=>rsNum('rsTs'+i+'d','Corte '+(i+1)+' desde (%)','ts.'+i+'.d',t.d)+rsNum('rsTs'+i+'m','Corte '+(i+1)+' monto','ts.'+i+'.m',t.m)).join('')}</div>
+    <p class="sub">Gerente: fracción de la tarifa del supervisor, por activación de la agencia, solo si hay gerente.</p><div class="fil">${rsNum('rsFg','Factor del gerente','fg',s.fg)}</div>`)}
+  <div class="card"><div class="fil" style="margin:0">${can('catalogos','editar')?'<div><button class="btn sm" onclick="rsUsar()">Usar como cuota interna</button></div>':''}<div><button class="btn sec sm" onclick="rsReset()">Restablecer valores</button></div></div></div>
+  <div id="rsout"></div>`);
+  rsOutput();
+}
+const rsReset=()=>{rsInit();rsDraw()};
+async function rsUsar(){
+  const s=M.rt.s;
+  if(!await confirmar('Usar como cuota interna',`Se guardará la cuota de <b>${n0(s.cuota)}</b> activaciones por promotor al mes en el parámetro rent_cuota_promotor_mes. El estado del mes se recalculará con esa cuota.`,'Guardar'))return;
+  try{await API.guardarParametro('rent_cuota_promotor_mes',s.cuota);toast('Cuota interna guardada');await rtCarga()}catch(e){toast(errTxt(e))}
+}
+function rsOutput(){
+  const s=M.rt.s,c=rsCalc(s,s.n),cq=rsCalc(s,s.cuota),e1=rsEq(s,false),e2=rsEq(s,true),P=c.P,aj=document.getElementById('rsaj');
+  if(aj)aj.textContent=rtPct(c.aj);
+  const stat=(l,v,d,col)=>`<div class="stat"><span class="l">${l}</span><span class="v" ${col?`style="color:${col}"`:''}>${v}</span><span class="d">${d}</span></div>`,col=v=>v>=0?COL.grn:COL.red,grid='class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"';
+  const rec=c.util>0?c.util>0&&s.inv/c.util:null;
+  const filas=[['Promotores (sueldo con carga)',c.fP],['Supervisores (sueldo y movilidad)',c.fS],['Staff',s.st],['Comisión de promotores',c.comP],['Comisión de supervisor',c.comS],['Comisión de gerente',c.comG]].map(([n,v])=>`<tr>${rtTd(n,1)}${rtTd(rtM2(v))}</tr>`);
+  filas.push(`<tr>${rtTd('<b>Costo total</b>',1)}${rtTd('<b>'+rtM2(c.costo)+'</b>')}</tr>`,`<tr>${rtTd('Amortización del equipo (por mes)',1)}${rtTd(rtM2(c.amort))}</tr>`);
+  const ajF=1+c.aj/100,pag=x=>x.cad==='Promoda'?s.pp:s.pg;
+  const tiendas=s.ti.map(x=>`<tr>${rtTd(esc(x.nom),1)}${rtTd(esc(x.cad),1)}${rtTd(n0(x.p))}${rtTd(n0(x.p*s.n))}${rtTd(rtM2(x.p*s.n*pag(x)*ajF))}${rtTd(e1==null?'—':n0(e1*x.p))}${rtTd(n0(s.cuota*x.p))}</tr>`);
+  const ns=[...new Set([...Array.from({length:17},(_,i)=>i*5),s.cuota,s.n])].sort((a,b)=>a-b),prim=ns.find(n=>rsCalc(s,n).util>=0);
+  const esc_=ns.map(n=>{const r=rsCalc(s,n),mk=(n===s.cuota?' '+pill('Cuota','amar'):'')+(n===s.n?' '+pill('Esperada','azul'):'');
+    return `<tr${n===prim?' style="outline:2px solid '+COL.grn+';outline-offset:-2px"':''}>${rtTd(n1(n)+mk,1)}${rtTd(n0(r.A))}${rtTd(rtM0(r.ing))}${rtTd(rtM0(r.fijo))}${rtTd(rtM0(r.comP)+' / '+rtM0(r.comS)+' / '+rtM0(r.comG))}${rtTd(`<span style="color:${r.util<0?COL.red:COL.grn};font-weight:700">${rtM0(r.util)}</span>`)}${rtTd(P1(r.margen))}${rtTd(rtM0(r.utilEq))}</tr>`}).join('');
+  setHtml('rsout',`<div ${grid}>${stat('Activaciones al mes',n0(c.A),`${n0(P)} promotores × ${n1(s.n)}`)}${stat('Ingreso',rtM0(c.ing),`ajuste del esquema ${rtPct(c.aj)}`)}${stat('Costo total',rtM0(c.costo),`fijo ${rtM0(c.fijo)} · comisiones ${rtM0(c.com)}`)}${stat('Utilidad operativa',rtM0(c.util),`Margen ${P1(c.margen)}`,col(c.util))}${stat('Utilidad después de equipo',rtM0(c.utilEq),`menos ${rtM0(c.amort)} al mes de amortización`,col(c.utilEq))}</div>
+  <div class="card"><h3>Punto de equilibrio</h3><p class="sub">Activaciones mínimas por promotor al mes para que la utilidad operativa sea cero o más. Las comisiones no son lineales, por eso se recorre promotor por promotor.</p>
+    <div ${grid}>${stat('Por promotor al mes',e1==null?'—':n0(e1),e1==null?'No se alcanza con 300 o menos':'activaciones')}${stat('Por promotor por día',e1==null?'—':n2(e1/SIM_DL),`sobre ${SIM_DL} días laborables`)}${stat('Agencia al mes',e1==null?'—':n0(e1*P),`${n0(P)} promotores`)}${stat('Después de equipo',e2==null?'—':n0(e2),'por promotor al mes')}</div>
+    <p style="margin:6px 0">Con la cuota de ${n0(s.cuota)} la agencia ${cq.util>=0?'gana':'pierde'} <b style="color:${col(cq.util)}">${rtM0(Math.abs(cq.util))}</b> al mes.</p>
+    <p style="margin:6px 0">${e1==null?'Con esta estructura no hay equilibrio.':s.n<e1?`Con la productividad esperada (${n1(s.n)}) faltan <b>${n0(e1-s.n)}</b> activaciones por promotor para el equilibrio.`:`Con la productividad esperada (${n1(s.n)}) ya se supera el equilibrio (${n0(e1)}).`}</p>
+    <p style="margin:6px 0">${rec==null?'Con la productividad esperada el equipo no se recupera.':`Con la productividad esperada el equipo (${rtM0(s.inv)}) se recupera en ${n1(rec)} meses.`}</p></div>
+  <div class="card"><h3>Desglose de costos y comisiones</h3><p class="sub">Con la productividad esperada, por mes.</p>${rtTab([['Concepto',1],['Monto']],filas)}</div>
+  <div class="card"><h3>Por tienda</h3><p class="sub">Activaciones e ingreso con la productividad esperada. Equilibrio y cuota por tienda son por promotores de la tienda.</p>${rtTab([['Tienda',1],['Cadena',1],['Promotores'],['Activaciones'],['Ingreso'],['Activaciones de equilibrio'],['Cuota de la tienda']],tiendas)}</div>
+  <div class="card"><h3>Escenarios</h3><p class="sub">Por promotor al mes. El contorno verde marca la primera fila con utilidad operativa de cero o más. Comisiones: promotor / supervisor / gerente.</p>${rtTab([['Activaciones por promotor',1],['Agencia'],['Ingreso'],['Costo fijo'],['Comisiones'],['Utilidad operativa'],['Margen'],['Después de equipo']],[esc_])}</div>
+  <p class="sub" style="margin:0 2px 16px">Supuestos de tu calculadora interna; el esquema de comisión de supervisor y gerente es el de la hoja y es editable. Mes de ${SIM_DM} días y ${SIM_DL} días laborables. Con cero supervisores no se paga comisión de supervisor.</p>`);
 }
 const kpP=n=>{const hoy=hoyMx();M.kp.hasta=hoy;M.kp.desde=addDays(hoy,-n+1);kpCarga()};
 const kpSet=(k,v)=>{if(k==='desde'||k==='hasta'){if(!v)return;M.kp[k]=v;kpCarga()}else{M.kp[k]=v;kpDraw()}};
