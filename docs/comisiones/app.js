@@ -1413,7 +1413,7 @@ function cardsPos() {
   $('#cards').innerHTML = [
     ['Pospago a pagar ' + (CORTE.semana_pago || ''), dinero(t.total), `${entero(t.promotores)} promotores · ${entero(t.dn_a_pagar)} DN`, 'nar'],
     ['Facturas promotor', dinero(t.facturas_promotor), 'factura 1, 2 y 3 pagadas en proforma', ''],
-    ['Temm pospago', dinero(t.temm), '1.3% del PVP, tienda con 90% o más de alcance Temm', ''],
+    ['Temm pospago', dinero(t.temm), '1.3% del PVP pagado en proforma (desde Nov sin condición de alcance)', ''],
     ['Supervisores', dinero(t.supervisor), '', ''], ['Gerentes', dinero(t.gerente), '', ''],
     ['Espera proforma', dinero((e.P || 0) + (e.S || 0) + (e.G || 0)), 'el cliente pagó; Telefónica aún no la trae', 'ambar'],
   ].map(([l, v, s, c]) => `<div class="card"><div class="lbl">${l}</div><div class="val ${c}">${v}</div><div class="sub">${s}</div></div>`).join('');
@@ -1423,7 +1423,7 @@ async function pPosResumen() {
   const t = CORTE.totales || {}, otras = t.otras_proformas || [], d = document.createElement('div');
   d.innerHTML = `<p class="note" style="margin-top:0">Pago de pospago de la semana <b>${esc(CORTE.semana_pago || CORTE.corte)}</b> con lo que nos pagaron en las proformas de <b>${esc(mesesTxt(CORTE))}</b> · calculado ${esc(CORTE.generado)} · publicado ${fecha(CORTE.publicado_en)}${CORTE.estado === 'previo' ? ' · <b class="ambar">PREVIO</b>' : ''}</p>
     <h3>Reglas</h3><p class="note">Cada factura (1 a 3) se paga cuando ya viene pagada en la proforma mensual de pospago (mes vencido). Tarifa promotor / supervisor / gerente: factura 1 = 45 / 11 / 8, factura 2 = 78 / 4 / 2, factura 3 = 89 / 30 / 21.
-    El Temm pospago se paga solo al promotor: 1.3% del PVP de la proforma, si la tienda llegó a 90% o más de alcance Temm en la semana de la venta (el pospago Temm no cuenta para ese alcance). El incentivo 100% Porta ya no existe.</p>
+    El Temm pospago se paga solo al promotor: 1.3% del PVP de la proforma, si ya viene pagado en la proforma. Desde la proforma de noviembre se paga aunque la tienda no llegue a su cuota Temm y aunque el cliente no haya pagado la factura; en septiembre y octubre pedía 90% o más de alcance Temm. El incentivo 100% Porta ya no existe.</p>
     <h3>Pendiente en proformas que no entran en este pago</h3>
     <div class="tablewrap" style="max-height:none"><table><thead><tr><th>Proforma</th><th>Promotor</th><th>Supervisor</th><th>Gerente</th></tr></thead><tbody>
     ${otras.length ? otras.map(o => `<tr><td>${esc(o.proforma)}</td><td class="num">${dinero(o.P)}</td><td class="num">${dinero(o.S)}</td><td class="num">${dinero(o.G)}</td></tr>`).join('') : '<tr><td colspan="4">Nada pendiente.</td></tr>'}
