@@ -203,6 +203,11 @@ table.st thead th.hy{background:#FFF1B8}table.st thead th.hg{background:#DDF1DD}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fbar{border:1.5px solid var(--orange-soft);background:#fff}.fb-field.on select{border-color:var(--orange);background:var(--orange-soft);color:var(--orange-dark)}
 .fb-field select:focus{outline:none;border-color:var(--orange)}
+.cbt{display:flex;gap:2px;border-bottom:2px solid var(--line);margin:12px 0 16px}
+.cbt button{border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:transparent;padding:10px 14px;font-weight:700;font-size:13px;color:var(--text-muted);white-space:nowrap;cursor:pointer}
+.cbt button:hover{color:var(--orange-dark)}
+.cbt button.on{color:var(--orange-dark);border-bottom-color:var(--orange)}
+@media(max-width:700px){.cbt{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:0}.cbt button{border:1.5px solid var(--line);border-radius:10px;margin:0;background:#fff;padding:10px 8px;font-size:12px;white-space:normal}.cbt button.on{background:var(--orange);border-color:var(--orange);color:#fff}}
 .chip.on{box-shadow:0 3px 10px rgba(238,102,2,.3)}.chip:hover{border-color:var(--orange)}
 .kpi{border-top:3px solid var(--orange)}.kpi .kic{margin-right:5px}
 .alertas2{display:flex;flex-direction:column;gap:12px;background:var(--bg)}
@@ -401,7 +406,7 @@ body.sb-rail #sidebar:not(:hover) .nav-item .nav-badge{display:none}
 
 /* ====== botones de exportar según permiso ====== */
 body.sin-csv .tb-btns button[onclick*="tcsv"], body.sin-csv [onclick*="finBajar"], body.sin-csv [onclick*="bandejaCsv"], body.sin-csv [onclick*="erroresCsv"], body.sin-csv [onclick*="abiertosCsv"], body.sin-csv [onclick*="vacCsvReal"], body.sin-csv [onclick*="nomPrevia"], body.sin-csv [onclick*="nomLayout"], body.sin-csv [onclick*="hcCsvPersonal"], body.sin-csv [onclick*="tcsv"] { display: none !important }
-body.sin-foto [onclick*="capturaDescargar"], body.sin-foto [onclick*="capturaCopiar"], body.sin-foto [onclick*="tpng"], body.sin-foto [onclick*="bandejaPng"], body.sin-foto button.cam { display: none !important }
+body.sin-foto [onclick*="capturaDescargar"], body.sin-foto [onclick*="capturaCopiar"], body.sin-foto [onclick*="tpng"], body.sin-foto [onclick*="bandejaPng"], body.sin-foto [onclick*="cpcImg"], body.sin-foto [onclick*="cpcCopiar"], body.sin-foto button.cam { display: none !important }
 </style>
 </head>
 <body>
@@ -448,11 +453,11 @@ body.sin-foto [onclick*="capturaDescargar"], body.sin-foto [onclick*="capturaCop
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
-<script src="config.js?v=1797528385"></script>
-<script src="assets.js?v=1797528385"></script>
-<script src="gbsaurio.js?v=1797528385"></script>
-<script src="gbsaurio_disfraz.js?v=1797528385"></script>
-<script src="gbsaurio_navidad.js?v=1797528385"></script>
-<script src="app.js?v=1797528385"></script>
+<script src="config.js?v=1797888475"></script>
+<script src="assets.js?v=1797888475"></script>
+<script src="gbsaurio.js?v=1797888475"></script>
+<script src="gbsaurio_disfraz.js?v=1797888475"></script>
+<script src="gbsaurio_navidad.js?v=1797888475"></script>
+<script src="app.js?v=1797888475"></script>
 </body>
 </html>
