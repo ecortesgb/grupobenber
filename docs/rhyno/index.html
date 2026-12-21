@@ -152,7 +152,7 @@ const PRODUCTOS=[['PLCC','Departamental (PLCC)'],['VISA','Visa (BK)'],['PP','Pr�
 const PROD_CORTO={PLCC:'PLCC',VISA:'Visa',PP:'PP'};
 const TIPOS_CHECK=[['entrada','Entrada'],['comida','Comida'],['regreso','Regreso'],['salida','Salida']];
 const DIAS_NOM=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
-const ESTATUS_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde',Rechazada:'rojo','No encontrada':'rojo',Duplicada:'rojo'};
+const ESTATUS_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde','Válida sin Visa':'gris',Rechazada:'rojo','No encontrada':'rojo',Duplicada:'rojo'};
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

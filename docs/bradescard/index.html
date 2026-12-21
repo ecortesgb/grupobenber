@@ -232,9 +232,9 @@ const uniq=a=>[...new Set(a)];
 const errTxt=e=>{const m=String(e&&e.message||'');if(/failed to fetch|network|load failed/i.test(m))return 'No hay conexión. Revisa tu internet e inténtalo de nuevo.';return m||'Algo salió mal. Inténtalo de nuevo.'};
 const COL={red:'#DC2626',on:'#F2790A',amb:'#D97706',grn:'#1E7A1E',gray:'#8A93A3'};
 const scol=v=>v==null?COL.gray:v<60?COL.red:v<75?COL.on:v<90?COL.amb:COL.grn;   // semáforo del dashboard de avance
-const ESTATUS_VENTA=['Pendiente','Aprobada','Activada','Rechazada','No encontrada','Duplicada'];
+const ESTATUS_VENTA=['Pendiente','Aprobada','Activada','Válida sin Visa','Rechazada','No encontrada','Duplicada'];
 const PROD_TXT={PLCC:'PLCC',VISA:'Visa',PP:'PP'},prodTxt=p=>PROD_TXT[String(p||'').toUpperCase()]||p||'—';
-const ESTV_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde',Rechazada:'rojo','No encontrada':'nar',Duplicada:'rojo'};
+const ESTV_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde','Válida sin Visa':'gris',Rechazada:'rojo','No encontrada':'nar',Duplicada:'rojo'};
 const tarifa=n=>n>=8?75:n>=4?50:n>=1?20:0;                    // flyer: 1-3 $20, 4-7 $50, 8+ $75
 const tramo=n=>n>=8?'8 o más':n>=4?'4 a 7':n>=1?'1 a 3':'Sin tramo';
 const penalPct=f=>f>=3?35:f===2?20:f===1?10:0;                 // 1 falta -10 %, 2 -20 %, 3+ -35 %
@@ -550,13 +550,27 @@ const BCK=(()=>{
     T(903,'Tienda Demo 3','Promoda','Región Demo',{promotores:2,tramites:4,dias_con_tramite:2,txh:.25,aprobados:2,tasa_aprobacion_pct:50,activaciones:0,amd_pct:0}),
     T(904,'Tienda Demo 4','GCC','Región Demo'),T(905,'Tienda Demo 5','Promoda','Región Demo')];
   const promotores=[
-    P('demo-bc-1',null,'Promotor A','promotor',901,'Tienda Demo 1','GCC','Región Demo',{tramites:24,dias_con_tramite:4,horas:32,txh:.75,aprobados:2,tasa_aprobacion_pct:8.3,activaciones:1,aprobados_plcc_visa:2,amd_plcc_visa:1,amd_pct:50,activaciones_plcc:1}),
-    P('demo-bc-2',null,'Promotor B','promotor',901,'Tienda Demo 1','GCC','Región Demo',{tramites:6,dias_con_tramite:1,horas:8,txh:.75,aprobados:1,tasa_aprobacion_pct:16.7,activaciones:1,aprobados_plcc_visa:1,amd_plcc_visa:1,amd_pct:100,activaciones_plcc:1}),
-    P('demo-bc-3',null,'Supervisor 1','supervisor',902,'Tienda Demo 2','Promoda','Región Demo',{tramites:7,dias_con_tramite:3,horas:24,txh:.29,aprobados:4,tasa_aprobacion_pct:57.1,activaciones:4,aprobados_plcc_visa:4,amd_plcc_visa:4,amd_pct:100,activaciones_plcc:4}),
-    P('demo-bc-4',null,'Promotor C','promotor',902,'Tienda Demo 2','Promoda','Región Demo',{tramites:3,dias_con_tramite:1,horas:8,txh:.38,aprobados:1,tasa_aprobacion_pct:33.3,activaciones:0,aprobados_plcc_visa:0,amd_plcc_visa:0,amd_pct:null}),
-    P('demo-bc-5',null,'Promotor D','promotor',903,'Tienda Demo 3','Promoda','Región Demo',{tramites:2,dias_con_tramite:1,horas:8,txh:.25,aprobados:1,tasa_aprobacion_pct:50,activaciones:0,aprobados_plcc_visa:1,amd_plcc_visa:0,amd_pct:0}),
+    P('demo-bc-1','900000002','Promotor A','promotor',901,'Tienda Demo 1','GCC','Región Demo',{tramites:24,dias_con_tramite:4,horas:32,txh:.75,aprobados:2,tasa_aprobacion_pct:8.3,activaciones:1,aprobados_plcc_visa:2,amd_plcc_visa:1,amd_pct:50,activaciones_plcc:1}),
+    P('demo-bc-2','900000003','Promotor B','promotor',901,'Tienda Demo 1','GCC','Región Demo',{tramites:6,dias_con_tramite:1,horas:8,txh:.75,aprobados:1,tasa_aprobacion_pct:16.7,activaciones:1,aprobados_plcc_visa:1,amd_plcc_visa:1,amd_pct:100,activaciones_plcc:1}),
+    P('demo-bc-3','900000004','Supervisor 1','supervisor',902,'Tienda Demo 2','Promoda','Región Demo',{tramites:7,dias_con_tramite:3,horas:24,txh:.29,aprobados:4,tasa_aprobacion_pct:57.1,activaciones:4,aprobados_plcc_visa:4,amd_plcc_visa:4,amd_pct:100,activaciones_plcc:4}),
+    P('demo-bc-4','900000005','Promotor C','promotor',902,'Tienda Demo 2','Promoda','Región Demo',{tramites:3,dias_con_tramite:1,horas:8,txh:.38,aprobados:1,tasa_aprobacion_pct:33.3,activaciones:0,aprobados_plcc_visa:0,amd_plcc_visa:0,amd_pct:null}),
+    P('demo-bc-5','900000006','Promotor D','promotor',903,'Tienda Demo 3','Promoda','Región Demo',{tramites:2,dias_con_tramite:1,horas:8,txh:.25,aprobados:1,tasa_aprobacion_pct:50,activaciones:0,aprobados_plcc_visa:1,amd_plcc_visa:0,amd_pct:0}),
     P(null,'900000001','Promotor sin alta','sin alta',903,'Tienda Demo 3','Promoda','Región Demo',{tramites:2,dias_con_tramite:1,horas:8,txh:.25,aprobados:1,tasa_aprobacion_pct:50,activaciones:0,aprobados_plcc_visa:1,amd_plcc_visa:0,amd_pct:0})];
-  return{tiendas,promotores,cortes:{corte:'2026-12-10',corte_activaciones:'2026-12-09'},rango:(d,h)=>!(h<'2026-12-01'||d>'2026-12-10')};
+  // Fechas de ingreso ficticias por BID, para el semáforo TXH
+  const ingresos={'900000001':'2026-11-20','900000002':'2026-10-05','900000003':'2026-12-01','900000004':'2026-09-01','900000005':'2026-11-25','900000006':'2026-08-10'};
+  // Franjas por hora ficticias y deterministas: la misma fecha siempre da las mismas cifras
+  const hsh=x=>{let h=2166136261;for(let i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619);return h>>>0};
+  const franjas=f=>{
+    const hoy=hoyMx();if(f>hoy)return{corte:null,filas:[]};
+    const cierre=f<hoy,ult=cierre?20:14,filas=[];
+    if(hsh(f)%11!==0)promotores.forEach(p=>{for(let h=11;h<=ult;h++){
+      const k=hsh(f+'|'+p.nombre+'|'+h),r=k%100,t=r<45?0:r<75?1:r<93?2:3;if(!t)continue;
+      const can=k%9===0?1:0,rech=t-can>0&&k%7===0?1:0,ep=h>=ult-1&&t-can-rech>0?1:0,cor=t-can-rech-ep,ap=Math.max(0,cor-(k%5===0?1:0));
+      filas.push({fecha:f,hora:h,num_tienda:String(p.num_tienda),num_bid:p.num_bid,num_soc:'DEMO',nombre:p.nombre,socio:p.cadena==='GCC'?'GCC':'Promoda',tramites:t,correctos:cor,aprobados:ap,rechazados:rech,en_proceso:ep,cancelados:can,embozados:ap,promotor_id:p.colaborador_id});
+    }});
+    return{corte:{fecha:f,actualizado:f+(cierre?'T21:30:00':'T15:05:00'),cierre,archivo:'demo.xlsx'},filas};
+  };
+  return{tiendas,promotores,ingresos,franjas,cortes:{corte:'2026-12-10',corte_activaciones:'2026-12-09'},rango:(d,h)=>!(h<'2026-12-01'||d>'2026-12-10')};
 })();
 // Rentabilidad demo: diciembre 2026 (activaciones al 15, trámites al 16, 31 días). Forma de bc_rentabilidad.
 const DEMO_RENT=(()=>{
@@ -669,6 +683,9 @@ const Demo={
   async kpisTienda(desde,hasta){return BCK.rango(desde,hasta)?BCK.tiendas.map(t=>({...t})):[]},
   async kpisPromotor(desde,hasta){return BCK.rango(desde,hasta)?BCK.promotores.map(p=>({...p})):[]},
   async cortesBi(){return{...BCK.cortes}},
+  async franjas(fecha){return BCK.franjas(fecha)},
+  async franjasUltima(){return hoyMx()},
+  async ingresosBid(){return{...BCK.ingresos}},
   // --- rentabilidad: forma de bc_rentabilidad(p_mes); el demo solo trae diciembre de 2026 ---
   async rentabilidad(mes){return String(mes||'').slice(0,7)==='2026-12'?JSON.parse(JSON.stringify(DEMO_RENT)):rentVacio(mes||hoyMx())},
   async vistaDias(desde,hasta){const ids=new Set(dscope('checks').map(c=>c.id));return D.dias.filter(d=>ids.has(d.promotor_id)&&d.fecha>=desde&&d.fecha<=hasta).map(d=>({...d}))},
@@ -829,6 +846,14 @@ const Real={
     const mx=async c=>((await this._r(this.sb.from('bc_bi_tienda').select(c).not(c,'is',null).order(c,{ascending:false}).limit(1)))[0]||{})[c]||null;
     const[corte,corte_activaciones]=await Promise.all([mx('corte'),mx('corte_activaciones')]);return{corte,corte_activaciones};
   },
+  // bc_nrt_cortes (corte de la fecha) y bc_nrt (una fila por promotor, tienda y hora); `actualizado` viene sin zona, es hora de México
+  async franjas(fecha){
+    const[co,fi]=await Promise.all([this._r(this.sb.from('bc_nrt_cortes').select('fecha,actualizado,cierre,archivo').eq('fecha',fecha).limit(1)),this._all(()=>this.sb.from('bc_nrt').select('fecha,hora,num_tienda,num_bid,num_soc,nombre,socio,tramites,correctos,aprobados,rechazados,en_proceso,cancelados,embozados,promotor_id').eq('fecha',fecha).order('hora').order('num_tienda').order('num_bid'))]);
+    return{corte:co[0]||null,filas:fi};
+  },
+  async franjasUltima(){return((await this._r(this.sb.from('bc_nrt_cortes').select('fecha').order('fecha',{ascending:false}).limit(1)))[0]||{}).fecha||null},
+  // bc_staff_bid: {num_bid: fecha_ingreso}, para la antigüedad del semáforo TXH
+  async ingresosBid(){const r=await this._all(()=>this.sb.from('bc_staff_bid').select('num_bid,fecha_ingreso').order('num_bid'));return Object.fromEntries(r.filter(x=>x.num_bid&&x.fecha_ingreso).map(x=>[x.num_bid,x.fecha_ingreso]))},
   // bc_rentabilidad(p_mes): un solo objeto jsonb (estado de resultados del mes)
   async rentabilidad(mes){const{data,error}=await this.sb.rpc('bc_rentabilidad',{p_mes:mes});if(error)throw wrap(error);return data},
   async vistaDias(desde,hasta){return this._all(()=>this.sb.from('bc_v_promotor_dia').select('promotor_id,usuario,nombre,num_tienda,cadena,region,fecha,entrada,salida,asistencia_valida,distancia_entrada_m,registradas,activadas,rechazadas,minutos,dia_valido').gte('fecha',desde).lte('fecha',hasta).order('promotor_id').order('fecha'))},
@@ -867,7 +892,7 @@ const Real={
 const GATE={colaboradores:'hc',datosPersonales:'datos_personales',guardarDatosPersonales:['datos_personales','editar'],datosBancarios:'datos_bancarios',guardarDatosBancarios:['datos_bancarios','editar'],sueldos:'sueldos',agregarSueldo:['sueldos','crear'],
  catalogoDocs:'expediente',expedienteTodo:'expediente',expedienteDe:'expediente',subirDoc:['expediente','crear'],revisarDoc:['expediente','editar'],urlDoc:'expediente',
  checksSemana:'checks',checksDia:'checks',urlFoto:'checks',incidencias:'incidencias',colabsIncidencia:['incidencias','crear'],crearIncidencia:['incidencias','crear'],resolverIncidencia:['incidencias','editar'],
- ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',kpisTienda:'kpis',kpisPromotor:'kpis',cortesBi:'kpis',rentabilidad:'rentabilidad',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
+ ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',kpisTienda:'kpis',kpisPromotor:'kpis',cortesBi:'kpis',franjas:'kpis',franjasUltima:'kpis',ingresosBid:'kpis',rentabilidad:'rentabilidad',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
  nominaPrevia:'nomina',nominaCerrar:['nomina','crear'],tiendas:'catalogos',guardarTienda:['catalogos','editar'],cuotas:'catalogos',guardarCuota:['kpis','editar'],parametros:'catalogos',guardarParametro:['catalogos','editar'],
  permisosRol:'usuarios',guardarPermisoRol:['usuarios','editar'],permisosUsuario:'usuarios',guardarPermisoUsuario:['usuarios','editar'],borrarPermisoUsuario:['usuarios','editar'],colabsLista:'usuarios'};
 const IMPL=DEMO?Demo:Real;
@@ -940,7 +965,7 @@ VIEWS.inicio=async()=>{
   const add=(m,l,fn)=>{if(can(m))cards.push(fn().then(r=>({m,l,...r})).catch(e=>({m,l,v:'—',d:errTxt(e)})))};
   add('hc','Plantilla activa',async()=>{const c=await API.colaboradores(),a=c.filter(x=>x.estatus==='Activo');return{v:n0(a.length),d:`${a.filter(x=>x.rol==='promotor').length} promotores · ${a.filter(x=>x.rol!=='promotor').length} de oficina`}});
   add('checks','Días válidos de la semana',async()=>{const b=await API.checksSemana(W0);let v=0,p=0,pe=0;b.colabs.forEach(c=>{const s=statsSemana(c,W0,b.dias.filter(d=>d.promotor_id===c.id),b.incs.filter(i=>i.colaborador_id===c.id),b.params,hoy);v+=s.val+s.just;p+=s.prog});return{v:P1(pct(v,p)),d:`${n0(v)} de ${n0(p)} días programados`}});
-  add('ventas','Ventas de la semana',async()=>{const r=await API.ventas(W0,hoy),c=e=>r.filter(x=>x.estatus===e).length;return{v:n0(r.length),d:`${c('Activada')} activadas · ${c('Pendiente')} pendientes · ${c('Rechazada')+c('No encontrada')} rechazadas`}});
+  add('ventas','Ventas de la semana',async()=>{const r=await API.ventas(W0,hoy),c=e=>r.filter(x=>x.estatus===e).length;return{v:n0(r.length),d:`${c('Activada')} activadas · ${c('Pendiente')} pendientes · ${c('Rechazada')+c('No encontrada')} rechazadas · ${c('Válida sin Visa')} válidas sin Visa`}});
   add('comisiones','Comisiones de la semana pasada',async()=>{const r=await API.comisiones(Wv);return{v:money(sumBy(r,x=>x.comision)),d:`${r.filter(x=>x.comision>0).length} de ${r.length} promotores · pago ${fDia(addDays(Wv,21),{day:'numeric',month:'short'})}`}});
   add('kpis','Alcance de cuota (7 días)',async()=>{const k=await API.kpis(addDays(hoy,-6),hoy),a=sumBy(k.promotores,x=>x.activadas),q=sumBy(k.promotores,x=>x.cuota);return{v:P1(pct(a,q)),d:`${n0(a)} activadas de ${n0(q)} de cuota`}});
   add('incidencias','Incidencias por resolver',async()=>{const r=await API.incidencias();return{v:n0(r.filter(x=>x.estado==='Pendiente').length),d:`${r.length} registradas en total`}});
@@ -1150,12 +1175,13 @@ function vtDraw(){
   const m=M.vt,conteo=e=>m.rows.filter(r=>r.estatus===e).length,todo=alcanceDe('ventas')==='todo';
   setHtml('vtc',`<div class="seg" role="group" aria-label="Filtrar por estatus"><button aria-pressed="${!m.est&&m.vista==='folios'}" onclick="vtE('')">Todas (${m.rows.length})</button>${ESTATUS_VENTA.map(e=>`<button aria-pressed="${m.est===e&&m.vista==='folios'}" onclick="vtE('${e}')">${e} (${conteo(e)})</button>`).join('')}${todo?`<button aria-pressed="${m.vista==='desglose'}" onclick="vtV()">Desglose sin venta (${m.des.length})</button>`:''}</div>`);
   if(m.vista==='desglose'){
-    setHtml('vtt',`<p class="sub">Casos que Bradescard reporta (trámites) y que ningún promotor registró en Rhyno.</p>`+tbl('vtx',[{h:'Caso',t:1,v:r=>r.caso},{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Producto',t:1,v:r=>prodTxt(r.producto)},{h:'Tienda',t:1,v:r=>r.tienda||r.num_tienda},{h:'Promotor',t:1,v:r=>r.promotor||''},{h:'Estatus Bradescard',t:1,v:r=>r.estatus},{h:'Activada',t:1,v:r=>r.activada?'Sí':'No'},{h:'AMD',t:1,v:r=>r.amd?'Sí':'No'}],m.des,{sort:1,dir:-1,file:'tramites_sin_venta'}));tdraw('vtx');return;
+    setHtml('vtt',`<p class="sub">Casos que Bradescard reporta (trámites) y que ningún promotor registró en Rhyno.</p>`+tbl('vtx',[{h:'Caso',t:1,v:r=>r.caso},{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Producto',t:1,v:r=>prodTxt(r.producto)},{h:'Tienda',t:1,v:r=>r.tienda||r.num_tienda},{h:'Promotor',t:1,v:r=>r.promotor||''},{h:'Estatus Bradescard',t:1,v:r=>estBc(r)},{h:'Activada',t:1,v:r=>r.activada?'Sí':'No'},{h:'AMD',t:1,v:r=>r.amd?'Sí':'No'}],m.des,{sort:1,dir:-1,file:'tramites_sin_venta'}));tdraw('vtx');return;
   }
   const rows=m.rows.filter(r=>!m.est||r.estatus===m.est);
   setHtml('vtt',tbl('vtl',[{h:'Folio',t:1,v:r=>r.folio},{h:'Fecha',t:1,v:r=>r.fecha_hora,r:r=>`${fDia(mxDate(r.fecha_hora))} ${hhmm(r.fecha_hora)}`},{h:'Promotor',t:1,v:r=>r.promotor},{h:'Tienda',t:1,v:r=>r.tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Producto',t:1,v:r=>prodTxt(r.tipo_tarjeta)},{h:'Origen',t:1,v:r=>r.origen==='bradescard'?'Reportada por Bradescard':'App',r:r=>r.origen==='bradescard'?pill('Reportada por Bradescard','azul'):'<span class="mut">App</span>'},{h:'1a compra',t:1,v:r=>r.primera_compra?'Sí':'No'},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>pill(r.estatus,ESTV_CLS[r.estatus]||'gris')},{h:'Activación',t:1,v:r=>r.fecha_activacion||'',r:r=>fCorta(r.fecha_activacion)}],rows,{sort:1,dir:-1,file:'ventas_'+m.desde+'_'+m.hasta}));tdraw('vtl');
 }
 const vtE=e=>{M.vt.est=e;M.vt.vista='folios';vtDraw()};
+const estBc=r=>String(r.producto||'').toUpperCase()==='PLCC'&&String(r.estatus||'').toUpperCase()==='RECHAZADO'?'Válida sin Visa':r.estatus;   // PLCC rechazado = no pasó a Visa; el trámite es válido
 const vtV=()=>{M.vt.vista='desglose';vtDraw()};
 
 /* ===================== Comisiones ===================== */
@@ -1179,7 +1205,7 @@ const semPill=v=>v==null?pill('Sin dato','gris'):v<60?pill('Rojo','rojo'):v<75?p
 const fraseK=v=>v==null?'Sin cuota en el periodo.':v<60?'Alcance crítico: las activadas van muy por debajo de la cuota.':v<75?'Por debajo de lo esperado: hay que recuperar ritmo.':v<90?'Cerca de la meta: un empujón cierra la brecha.':v<115?'En meta: la activación va al ritmo comprometido.':'Sobresaliente: se supera la cuota del periodo.';
 VIEWS.kpis=async()=>{
   const hoy=hoyMx();M.kp={desde:addDays(hoy,-27),hasta:hoy,cad:'',reg:'',sup:'',tab:'resumen',d:null};
-  M.kb={...kbDef(),req:0,t:[],p:[],c:null};M.kt='bc';M.rt={mes:addDays(hoy,-1).slice(0,7),req:0,d:null,vista:'mes',ok:false,par:{},s:null};
+  M.kb={...kbDef(),req:0,t:[],p:[],c:null,fr:{fecha:null,d:null,est:'',err:'',q:0,tn:null}};M.kt='bc';M.rt={mes:addDays(hoy,-1).slice(0,7),req:0,d:null,vista:'mes',ok:false,par:{},s:null};
   S.post=kpTopGo;return `<div class="card" style="padding:12px 16px"><div class="seg" id="kpm" role="tablist" aria-label="Secciones de KPIs"></div></div><div id="kpf"></div><div id="kpb">${spinner()}</div>`;
 };
 const KP_TOP=[['bc','Bradescard'],['asist','Asistencia y cuota'],['rent','Rentabilidad','rentabilidad']];   // el tercer valor es el módulo de permisos que hace falta
@@ -1201,16 +1227,72 @@ const kbDef=()=>{const ay=addDays(hoyMx(),-1);return{desde:ay.slice(0,8)+'01',ha
 const kbCls=(v,meta)=>v==null||meta==null?null:v>=meta?'verde':v>=meta*.8?'amar':'rojo';   // verde >= meta, ámbar >= 80 % de la meta, rojo menor
 const kbCel=(v,meta,sin)=>{const c=kbCls(v,meta);return v==null?(sin?`<span class="mut">${sin}</span>`:'—'):c?`<span class="pill ${c}">${P1(v)}</span> <span class="mut" style="font-size:12px">meta ${n0(meta)}%</span>`:P1(v)};
 const kbTip=(t,tip)=>`<span title="${esc(tip)}" style="cursor:help;border-bottom:1px dotted #8CA0BE">${t}</span>`;
+/* --- Semáforo TXH: umbrales oficiales de Bradescard por cadena y antigüedad (días); cada tramo es [hasta días, verde desde, ámbar desde] --- */
+const TXH_UMB={GCC:[[30,1.49,1.25],[89,1.82,1.50],[Infinity,2,1.82]],PROMODA:[[30,.60,.31],[89,.80,.51],[Infinity,.80,.60]]};
+function txhNivel(cadena,dias,txh){
+  const t=TXH_UMB[String(cadena||'').toUpperCase()];
+  if(!t||txh==null||dias==null||!isFinite(txh)||!isFinite(dias))return null;
+  const u=t.find(x=>Math.max(0,dias)<=x[0]),v=Math.round(txh*100+1e-7)/100;   // se compara el TXH redondeado a 2 decimales, como se muestra
+  const o={verde:u[1],ambar:u[2]};
+  return v>=u[1]?{cls:'verde',etq:'Bueno',...o}:v>=u[2]?{cls:'amar',etq:'Regular',...o}:{cls:'rojo',etq:'Oportunidad',...o};
+}
+const kbDias=(a,b)=>Math.round((Date.UTC(+b.slice(0,4),+b.slice(5,7)-1,+b.slice(8,10))-Date.UTC(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)))/864e5);
+function kbTxh(r){
+  const m=M.kb,ing=m.ing&&r.num_bid?m.ing[r.num_bid]:null;if(!ing)return n2(r.txh);
+  const d=kbDias(String(ing).slice(0,10),m.hasta),nv=txhNivel(r.cadena,d,r.txh);if(!nv)return n2(r.txh);
+  return `<span class="pill ${nv.cls}" title="${esc(`${nv.etq} · ${r.cadena}, ${Math.max(0,d)} días de antigüedad: verde desde ${n2(nv.verde)}, ámbar desde ${n2(nv.ambar)}`)}">${n2(r.txh)}</span>`;
+}
 const GRUPO_CLS={'Grupo 1':'rojo','Grupo 2':'amar','Grupo 3':'verde'};
 async function kbCarga(){
   const m=M.kb,q=++m.req;
-  setHtml('kpf',kbFil());setHtml('kpb',spinner());
+  setHtml('kpf',kbFil());setHtml('kpb','<div id="kbfr"></div>'+spinner());
+  if(m.fr.est)frDraw();else frCarga(m.fr.fecha);   // las franjas no dependen de Desde/Hasta: se cargan una vez y se conserva la fecha elegida
   try{
-    const[t,p,c]=await Promise.all([API.kpisTienda(m.desde,m.hasta),API.kpisPromotor(m.desde,m.hasta),API.cortesBi().catch(()=>null)]);
+    const[t,p,c,ing]=await Promise.all([API.kpisTienda(m.desde,m.hasta),API.kpisPromotor(m.desde,m.hasta),API.cortesBi().catch(()=>null),m.ing===undefined?API.ingresosBid().catch(()=>({})):m.ing]);
     if(q!==m.req||M.kt!=='bc')return;
-    m.t=t;m.p=p;m.c=c;kbDraw();
-  }catch(e){if(q===m.req&&M.kt==='bc')setHtml('kpb',errCard(errTxt(e)))}
+    m.t=t;m.p=p;m.c=c;m.ing=ing;kbDraw();
+  }catch(e){if(q===m.req&&M.kt==='bc')kbPut(errCard(errTxt(e)))}
 }
+const kbPut=h=>{setHtml('kpb','<div id="kbfr"></div>'+h);frDraw()};
+/* --- Trámites por hora (bc_nrt y bc_nrt_cortes): tarjeta independiente del filtro Desde/Hasta --- */
+async function frCarga(f){
+  const m=M.kb,fr=m.fr,q=++fr.q;fr.est='load';fr.err='';frDraw();
+  try{
+    if(!f)f=(await API.franjasUltima())||hoyMx();
+    if(q!==fr.q||M.kt!=='bc')return;
+    fr.fecha=f;frDraw();
+    const[d,tn]=await Promise.all([API.franjas(f),fr.tn||API.tiendas().then(a=>Object.fromEntries(a.map(t=>[String(t.num_tienda),t.nombre]))).catch(()=>({}))]);
+    if(q!==fr.q||M.kt!=='bc')return;
+    fr.d=d;fr.tn=tn;fr.est='ok';
+  }catch(e){if(q!==fr.q||M.kt!=='bc')return;fr.est='err';fr.err=errTxt(e)}
+  frDraw();
+}
+const frSet=v=>{if(v)frCarga(v)};
+const frRe=()=>frCarga(M.kb.fr.fecha);
+function frDraw(){
+  const fr=M.kb.fr,f=fr.fecha||hoyMx();
+  const b=fr.est==='ok'?frCuerpo(fr):fr.est==='err'?`<div class="msg err">${esc(fr.err)}</div><p><button class="btn sec sm" onclick="frRe()">Reintentar</button></p>`:spinner();
+  setHtml('kbfr',`<div class="card"><h3>Trámites por hora</h3><div class="fil" style="margin:6px 0 4px">${finp('Fecha','frF','date',f,"frSet(this.value)",`max="${hoyMx()}"`)}</div>${b}</div>`);
+}
+function frCuerpo(fr){
+  const{corte,filas}=fr.d,m=M.kb,S=k=>sumBy(filas,x=>x[k]);
+  const tr=S('tramites'),co=S('correctos'),ap=S('aprobados'),ep=S('en_proceso'),ca=S('cancelados');
+  const stat=(l,v,d)=>`<div class="stat"><span class="l">${l}</span><span class="v">${v}</span><span class="d">${d}</span></div>`;
+  const est=corte?(corte.cierre?'Cierre del día':'Actualizado a las '+esc(String(corte.actualizado||'').slice(11,16))):'Sin corte para esta fecha';
+  let h=`<p class="sub" style="margin:0 0 10px">${est}</p><div class="grid g4">${stat('Trámites',n0(tr),'solicitudes del día')}${stat('Correctos',n0(co),`${P1(pct(co,tr))} de los trámites`)}${stat('Aprobados Visa',n0(ap),`${P1(pct(ap,co))} de los correctos`)}${stat('En proceso',n0(ep),`${n0(ca)} cancelados`)}</div>`;
+  if(!filas.length)return h+`<div class="empty">Sin trámites hasta esa hora.</div>`+frNota;
+  const hs=filas.map(x=>+x.hora),h0=Math.min(11,...hs),h1=Math.max(20,...hs),hrs=[];for(let i=h0;i<=h1;i++)hrs.push(i);
+  const tnm=n=>(fr.tn&&fr.tn[String(n)])||(m.t.find(t=>String(t.num_tienda)===String(n))||{}).tienda||String(n);
+  const g=new Map();
+  filas.forEach(x=>{const k=(x.promotor_id||x.num_bid||x.nombre||'')+'|'+x.num_tienda;let o=g.get(k);if(!o){o={nombre:x.nombre,num_tienda:x.num_tienda,h:{},tr:0,co:0,ap:0};g.set(k,o)}o.h[x.hora]=(o.h[x.hora]||0)+(+x.tramites||0);o.tr+=+x.tramites||0;o.co+=+x.correctos||0;o.ap+=+x.aprobados||0});
+  const rows=[...g.values()].sort((a,b)=>b.tr-a.tr||String(a.nombre).localeCompare(String(b.nombre),'es')),tot={};
+  filas.forEach(x=>{tot[x.hora]=(tot[x.hora]||0)+(+x.tramites||0)});
+  const mx=Math.max(1,...rows.flatMap(r=>Object.values(r.h)));
+  const cel=v=>{if(!v)return '<td style="text-align:center;padding:6px 8px;color:#B4C0D4">–</td>';const a=.12+.78*v/mx;return `<td style="text-align:center;padding:6px 8px;min-width:34px;font-weight:600;background:rgba(27,95,184,${a.toFixed(2)});color:${a>=.78?'#fff':'var(--navy)'}">${n0(v)}</td>`};
+  const th=(t,l)=>`<th class="${l?'t':''}" style="padding:9px ${l?11:8}px;${l?'position:sticky;left:0;z-index:3;':'text-align:center;'}">${t}</th>`;
+  return h+`<div class="tw"><table class="dt"><thead><tr>${th('Promotor',1)}${hrs.map(x=>th(x+'h')).join('')}${th('Trámites')}${th('Correctos')}${th('Aprobados')}</tr></thead><tbody>${rows.map(r=>`<tr><td class="t" style="position:sticky;left:0;z-index:1">${esc(r.nombre||'—')}<br><span class="mut" style="font-size:12px">${esc(tnm(r.num_tienda))}</span></td>${hrs.map(x=>cel(r.h[x])).join('')}<td><b>${n0(r.tr)}</b></td><td>${n0(r.co)}</td><td>${n0(r.ap)}</td></tr>`).join('')}</tbody><tfoot><tr><td class="t" style="position:sticky;left:0;z-index:1">Total</td>${hrs.map(x=>`<td style="text-align:center;padding:6px 8px">${n0(tot[x]||0)}</td>`).join('')}<td>${n0(tr)}</td><td>${n0(co)}</td><td>${n0(ap)}</td></tr></tfoot></table></div>`+frNota;
+}
+const frNota='<p class="sub" style="margin:8px 0 0">Información preliminar del día. El dato oficial llega a la mañana siguiente en el Detalle. Correctos = aprobados + no pasó a Visa.</p>';
 function kbFil(){
   const m=M.kb,ay=addDays(hoyMx(),-1),d0=kbDef(),pm=addDays(d0.desde,-1),pre=[['mes','Mes en curso',d0.desde,d0.hasta],['7','Últimos 7 días',addDays(ay,-6),ay],['ant','Mes anterior',pm.slice(0,8)+'01',pm]];
   return `<div class="card"><div class="fil"><div style="flex:1 1 100%"><div class="seg" role="group" aria-label="Periodo">${pre.map(([k,t,a,b])=>`<button aria-pressed="${m.desde===a&&m.hasta===b}" onclick="kbP('${k}')">${t}</button>`).join('')}</div></div>${finp('Desde','kbD','date',m.desde,"kbSet('desde',this.value)",`max="${hoyMx()}"`)}${finp('Hasta','kbH','date',m.hasta,"kbSet('hasta',this.value)",`max="${hoyMx()}"`)}</div></div>`;
@@ -1219,24 +1301,24 @@ const kbP=k=>{const m=M.kb,ay=addDays(hoyMx(),-1),d0=kbDef();if(k==='mes'){m.des
 const kbSet=(k,v)=>{if(!v)return;const m=M.kb;m[k]=v;if(m.desde>m.hasta){if(k==='desde')m.hasta=v;else m.desde=v}kbCarga()};
 function kbDraw(){
   const m=M.kb,T=m.t,P=m.p,c=m.c||{};
-  if(!T.length&&!P.length){setHtml('kpb','<div class="card"><div class="empty">Sin trámites de Bradescard en el periodo elegido.</div></div>');return}
+  if(!T.length&&!P.length){kbPut('<div class="card"><div class="empty">Sin trámites de Bradescard en el periodo elegido.</div></div>');return}
   const tr=sumBy(T,x=>x.tramites),ac=sumBy(T,x=>x.activaciones),amdN=sumBy(P,x=>x.amd_plcc_visa),amdD=sumBy(P,x=>x.aprobados_plcc_visa),hrs=sumBy(P,x=>x.horas),amd=pct(amdN,amdD),txh=hrs>0?sumBy(P,x=>x.tramites)/hrs:null;
   const stat=(l,v,d,col)=>`<div class="stat"><span class="l">${l}</span><span class="v" ${col?`style="color:${col}"`:''}>${v}</span><span class="d">${d}</span></div>`;
   const ac_=kbCls(amd,95),colA=ac_==='verde'?COL.grn:ac_==='amar'?COL.amb:ac_==='rojo'?COL.red:null;
   const corte=`Trámites al ${fCorte(c.corte)} · Activaciones al ${fCorte(c.corte_activaciones)}`;
   const colsT=[{h:'Tienda',t:1,v:r=>r.tienda,r:r=>`${esc(r.tienda)} <span class="mut">(${esc(r.num_tienda)})</span>`},{h:'Cadena',t:1,v:r=>r.cadena},{h:kbTip('Grupo','1 mala conversión, 2 regular, 3 excelente'),t:1,v:r=>r.grupo,r:r=>pill(r.grupo||'SIN GRUPO',GRUPO_CLS[r.grupo]||'gris')},
-    {h:'Trámites',v:r=>r.tramites},{h:kbTip('TXH','Trámites por hora. Horas = días con al menos un trámite × 8'),v:r=>r.txh,r:r=>n2(r.txh)},{h:'Aprobación',v:r=>r.tasa_aprobacion_pct,r:r=>P1(r.tasa_aprobacion_pct)},{h:'Activaciones',v:r=>r.activaciones},
+    {h:'Trámites',v:r=>r.tramites},{h:kbTip('TXH','Trámites por hora. Horas = días con al menos un trámite × 8'),v:r=>r.txh,r:r=>n2(r.txh)},{h:kbTip('% Visa aprobada','Aprobados / trámites válidos'),v:r=>r.tasa_aprobacion_pct,r:r=>P1(r.tasa_aprobacion_pct)},{h:'Activaciones',v:r=>r.activaciones},
     {h:kbTip('% AMD','Activación el mismo día de la solicitud. Meta 95 %. Solo PLCC y Visa; se mide hasta el corte de activaciones (T-2)'),v:r=>r.amd_pct,r:r=>kbCel(r.amd_pct,r.meta_amd_pct)},
     {h:kbTip('Conversión','Trámites / tickets. Meta 4 % GCC y 7 % Promoda'),v:r=>r.conversion_pct,r:r=>kbCel(r.conversion_pct,r.meta_conversion_pct,'Sin tickets')},
     {h:kbTip('Alcance del día','Activaciones / meta prorrateada al día'),v:r=>r.alcance_dia_pct,r:r=>kbCel(r.alcance_dia_pct,r.alcance_dia_pct==null?null:100,'Sin meta')}];
   const colsP=[{h:'Nombre',t:1,v:r=>r.nombre,r:r=>r.colaborador_id?esc(r.nombre):`${esc(r.nombre)}<br>${pill('Sin alta · BID '+(r.num_bid||'—'),'amar')}`},{h:'Rol',t:1,v:r=>r.rol},{h:'Tienda',t:1,v:r=>r.tienda},
-    {h:'Trámites',v:r=>r.tramites},{h:'Días con trámite',v:r=>r.dias_con_tramite},{h:kbTip('TXH','Trámites por hora. Horas = días con al menos un trámite × 8'),v:r=>r.txh,r:r=>n2(r.txh)},{h:'Aprobados',v:r=>r.aprobados},{h:'Activaciones',v:r=>r.activaciones},
+    {h:'Trámites',v:r=>r.tramites},{h:'Días con trámite',v:r=>r.dias_con_tramite},{h:kbTip('TXH','Trámites por hora. Horas = días con al menos un trámite × 8. Semáforo según cadena y antigüedad'),v:r=>r.txh,r:r=>kbTxh(r)},{h:'Aprobados',v:r=>r.aprobados},{h:'Activaciones',v:r=>r.activaciones},
     {h:kbTip('% AMD','Activación el mismo día de la solicitud (PLCC y Visa). Meta 95 %'),v:r=>r.amd_pct,r:r=>r.amd_pct==null?'—':`${kbCel(r.amd_pct,95)} <span class="mut" style="font-size:12px">${n0(r.amd_plcc_visa)}/${n0(r.aprobados_plcc_visa)}</span>`}];
-  setHtml('kpb',`<p class="sub" style="margin:0 2px 10px">${corte}</p>
+  kbPut(`<p class="sub" style="margin:0 2px 10px">${corte}</p>
     <div class="grid g4">${stat('Trámites',n0(tr),`en ${n0(T.length)} tiendas`)}${stat('Activaciones',n0(ac),'PLCC, Visa y PP')}${stat('% AMD global',P1(amd),`${n0(amdN)} de ${n0(amdD)} aprobadas PLCC y Visa · meta 95 %`,colA)}${stat('TXH global',n2(txh),`${n0(sumBy(P,x=>x.tramites))} trámites en ${n0(hrs)} horas`)}</div>
     <div class="card"><h3>Por tienda</h3><p class="sub">Verde: igual o mayor a la meta. Ámbar: al menos 80 % de la meta. Rojo: menos. Sin meta no hay semáforo.</p>${tbl('kbt',colsT,T.map(x=>({...x})),{sort:3,dir:-1,file:'kpis_tienda_'+m.desde+'_'+m.hasta})}</div>
-    <div class="card"><h3>Por promotor</h3><p class="sub">Incluye números BID que aún no tienen alta en el sistema.</p>${tbl('kbp',colsP,P.map(x=>({...x})),{sort:3,dir:-1,file:'kpis_promotor_'+m.desde+'_'+m.hasta})}</div>
-    <details class="card"><summary><b>Cómo se calculan</b></summary><p class="sub" style="margin-top:8px">TXH: trámites por hora; las horas son los días con al menos un trámite × 8. AMD: activación el mismo día de la solicitud, solo PLCC y Visa, meta 95 %, medida hasta el corte de activaciones (T-2). Conversión: trámites / tickets, meta 4 % GCC y 7 % Promoda. Alcance: activaciones / meta prorrateada al día. Grupos: 1 mala conversión, 2 regular, 3 excelente. Los trámites tienen corte T-1 y las activaciones T-2.</p></details>`);
+    <div class="card"><h3>Por promotor</h3><p class="sub">Incluye números BID que aún no tienen alta en el sistema. El color de TXH sigue los umbrales de Bradescard según cadena y antigüedad (pasa el cursor para ver el detalle).</p>${tbl('kbp',colsP,P.map(x=>({...x})),{sort:3,dir:-1,file:'kpis_promotor_'+m.desde+'_'+m.hasta})}</div>
+    <details class="card"><summary><b>Cómo se calculan</b></summary><p class="sub" style="margin-top:8px">TXH: trámites por hora; las horas son los días con al menos un trámite × 8. AMD: activación el mismo día de la solicitud, solo PLCC y Visa, meta 95 %, medida hasta el corte de activaciones (T-2). Conversión: trámites / tickets, meta 4 % GCC y 7 % Promoda. Alcance: activaciones / meta prorrateada al día. Grupos: 1 mala conversión, 2 regular, 3 excelente. Los trámites tienen corte T-1 y las activaciones T-2.</p><p class="sub">Semáforo de TXH (por promotor): umbrales oficiales de Bradescard según la cadena y los días de antigüedad (hasta la fecha final del filtro menos la fecha de ingreso). GCC: 0-30 días, bueno desde 1.49 y regular desde 1.25; 31-89 días, 1.82 y 1.50; 90 o más, 2.00 y 1.82. Promoda: 0-30 días, 0.60 y 0.31; 31-89 días, 0.80 y 0.51; 90 o más, 0.80 y 0.60. Por debajo del regular es oportunidad (rojo). Sin fecha de ingreso no hay color.</p><p class="sub">PLCC rechazado en los archivos significa que la solicitud no pasó a Visa; el trámite es válido y cuenta para TXH y conversión.</p></details>`);
   drawAll();
 }
 /* --- Pestaña Rentabilidad: bc_rentabilidad(p_mes), un objeto con el estado de resultados del mes --- */
