@@ -1439,7 +1439,7 @@ async function pRevisarOper() {
     else if (cob <= antes + 0.005) return null;
     else tipo = a ? 'corrige' : cerca ? 'cerca' : 'candado';
     if (!admin && tipo !== 'capturado') return null;
-    return Object.assign(r, { k, tipo, antes, cob, cercania: Math.max(b.a_porta, b.a_pos) });
+    return Object.assign(r, { k, tipo, antes, cob, cercania: Math.max(b.a_porta, b.a_pos), baja: !!a && Object.values(CAMPO_P).some(f => a[f] != null && Number(a[f]) > c.real(k)[f]) });
   }).filter(Boolean).sort((x, y) => ['corrige', 'capturado', 'cerca', 'candado'].indexOf(x.tipo) - ['corrige', 'capturado', 'cerca', 'candado'].indexOf(y.tipo) || y.cercania - x.cercania);
   const modos = nivel => [...(nivel !== 'supervisor' ? [['null', 'Pagar, Porta solo libera']] : []), ['true', 'Pagar'], ['false', 'Solo apoyo']];
   const modoDe = (nivel, ap) => (ap.paga == null ? (nivel === 'supervisor' ? 'true' : 'null') : String(ap.paga));
@@ -1459,7 +1459,7 @@ async function pRevisarOper() {
       const aprobado = hecho && !declinado, cob = c.con(x.k, declinado ? actual(x.k) : ap), si = queda - c.con(x.k, final(x.k)) + cob;
       const mo = !declinado && ap ? modos(nivel).map(([v, t]) => [v, t, c.con(x.k, Object.assign({}, ap, { paga: { true: true, false: false }[v] ?? null }))]) : [];
       const difiere = mo.some(q => distinto(q[2], mo[0][2])), v0 = c.calc(x.k, actual(x.k)).x, v1 = ap ? c.calc(x.k, ap).x : null;
-      const que = { corrige: 'El apoyo que ya tiene le baja el pago', capturado: `Lo capturó ${esc((pend(x.k) || {}).usuario || '')}`, cerca: '', candado: '' }[x.tipo];
+      const que = { corrige: x.baja ? 'El apoyo que ya tiene le baja el pago' : 'Su apoyo está incompleto', capturado: `Lo capturó ${esc((pend(x.k) || {}).usuario || '')}`, cerca: '', candado: '' }[x.tipo];
       const opera = !admin ? '' : hecho || declinado ? `<span class="badge ${declinado ? 'b-gr' : 'b-ok'}">${declinado ? 'Declinado' : 'Aprobado'}</span><button class="mini" data-des="${i}" data-id="des${i}">Deshacer</button>`
         : `<button class="pri" data-ok="${i}" data-id="ok${i}"${x.cob <= x.antes + 0.005 && !x.ap ? ' disabled' : ''}>Aprobar</button><button data-no="${i}" data-id="no${i}">Declinar</button>`;
       return `<div class="dec${aprobado ? ' si' : declinado ? ' no' : ''}"><div><b>${esc(nombre)}</b><div class="note">${NIVEL_TXT[nivel]}${que ? ` · ${que}` : ''}</div></div>
