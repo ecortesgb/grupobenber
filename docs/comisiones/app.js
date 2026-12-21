@@ -173,6 +173,7 @@ const TODOS = ['admin', 'direccion', 'gerente', 'supervisor', 'nomina'], REVISAN
 const PESTANAS = [
   { id: 'resumen', sec: 'prom', t: 'Resumen', roles: TODOS, fn: pResumen },
   { id: 'alcP', sec: 'prom', t: 'Alcance tiendas', roles: ['admin', 'direccion', 'gerente', 'supervisor'], fn: pAlcances },
+  { id: 'apP', sec: 'prom', t: 'Apoyos', roles: ['admin', 'direccion'], fn: () => pApoyos('prom') },
   { id: 'dnP', sec: 'prom', t: 'Desglose DN', roles: REVISAN, fn: pDesgloseDN },
   { id: 'resProm', sec: 'prom', t: 'Resumen promotor', roles: TODOS, fn: pResumenProm },
   { id: 'layoutP', sec: 'prom', t: 'Layout', roles: TODOS, fn: pLayoutProm },
@@ -185,6 +186,7 @@ const PESTANAS = [
   { id: 'nomina', sec: 'dif', t: 'Nómina', roles: ['admin', 'direccion', 'nomina'], fn: pNomina },
   { id: 'resO', sec: 'oper', t: 'Resumen', roles: TODOS, fn: pResumenOper },
   { id: 'operativos', sec: 'oper', t: 'Desglose', roles: TODOS, fn: pOperativos },
+  { id: 'apO', sec: 'oper', t: 'Apoyos', roles: ['admin', 'direccion'], fn: () => pApoyos('oper') },
   { id: 'layoutO', sec: 'oper', t: 'Layout', roles: TODOS, fn: pLayoutOper },
   { id: 'posRes', sec: 'pos', t: 'Resumen', roles: TODOS, fn: pPosResumen },
   { id: 'posD', sec: 'pos', t: 'Desglose promotores', roles: TODOS, fn: pPosDesglose },
@@ -200,7 +202,7 @@ let activa = 'resumen';
 function pintarTabs() {
   const tabs = $('#tabs'); tabs.innerHTML = '';
   PESTANAS.filter(p => p.sec === SEC && es(...p.roles)).forEach(p => {
-    const b = document.createElement('button'); b.textContent = p.t; b.classList.toggle('active', p.id === activa);
+    const b = document.createElement('button'); const n = p.id === 'apO' ? PEND_AP.oper : p.id === 'apP' ? PEND_AP.prom : 0; b.innerHTML = esc(p.t) + (n ? ` <span class="badge b-am">${entero(n)}</span>` : ''); b.classList.toggle('active', p.id === activa);
     b.onclick = () => abrirTab(p.id); tabs.appendChild(b);
   });
 }
@@ -229,16 +231,18 @@ async function guardarLotes(tabla, filas) {
 async function totalesFrescos() {   // antes de guardar totales: leer los de la base (otra pestaña o el PC pudieron cambiarlos)
   const { data, error } = await sb.from('com_semanas').select('cuota,cuota_oper,estado,totales,publicado_en').eq('semana', SEM.semana).single();
   if (error) throw new Error(error.message);
+  const firma = x => { const t = x.totales || {}; return [x.publicado_en, t.aplicado_en_prom, t.aplicado_en_oper, x.cuota_oper, Object.keys(PROD_OPER).map(p => (t.cuota_oper_prod || {})[p]), !!t.oper_sin_nr].join('|'); };
+  if (firma(SEM) !== firma(data)) DATOS = {};      // el PC u otra persona cambió lo publicado: lo que está en memoria ya no sirve para guardar encima
   Object.assign(SEM, data);
   return SEM.totales || {};
 }
-async function aplicarApoyosRapido(con, amb = 'prom') {
+async function aplicarApoyosRapido(con, amb = 'prom', directo = false) {   // directo: lo llama la lista de Apoyos, que ya confirmó
   const P_ = amb === 'prom', O_ = amb === 'oper', que = O_ ? 'de operativos' : 'de tienda';
   await totalesFrescos();
   if (semCerrada()) throw new Error(`${SEM.semana} está en estado ${SEM.estado}: regrésala a previo para mover apoyos.`);
   const t0 = Date.now(), esq = (SEM.totales || {}).esquema;
   if (!esq) throw new Error('Esta semana no tiene el esquema de comisiones publicado; hay que republicarla una vez desde el PC.');
-  if (!confirm(con ? `¿Aplicar al pago de ${SEM.semana} los apoyos ${que} aprobados?` : `¿Quitar del pago de ${SEM.semana} los apoyos ${que}? Las aprobaciones se quedan para volver a aplicarlas.`)) return;
+  if (!directo && !confirm(con ? `¿Aplicar al pago de ${SEM.semana} los apoyos ${que} aprobados?` : `¿Quitar del pago de ${SEM.semana} los apoyos ${que}? Las aprobaciones se quedan para volver a aplicarlas.`)) return;
   setEstado(con ? 'Aplicando apoyos aprobados...' : 'Quitando apoyos...');
   if (P_) await cargarApoyosTienda();
   const ajOp = O_ ? await todo('com_ajustes_oper', '*', { semana: SEM.semana }) : [];
@@ -296,12 +300,8 @@ async function aplicarApoyosRapido(con, amb = 'prom') {
     for (const o of op) {
       if (o.nivel === 'piso') continue;
       const d = o.datos || {}, a = apO.get(o.nivel + '|' + o.nombre);
-      const base = { nivel: o.nivel, nat_tot: numA(d['Altas Totales Naturales']), nat_temm: numA(d['Temm Natural']), nat_porta: numA(d['Porta Natural']), alt_pos: numA(d['Altas Pospago']) };
-      const cm = cuotasOper(o, m, prodM, IDXM), real = cm.sinAp;   // cuota sin apoyo según la cuota de pago por producto
-      opSin[o.nivel] += recalcOper(Object.assign({}, base, real)).final;
-      const campo = { c_tot: 'cuota_total', c_temm: 'cuota_temm', c_porta: 'cuota_porta', c_pos: 'cuota_pospago' };
-      const cu = Object.fromEntries(Object.keys(COLS_CU).map(k => [k, a && a[campo[k]] != null ? Number(a[campo[k]]) : real[k]]));
-      const pg = a ? (a.paga ?? null) : null, x = recalcOper(Object.assign({}, base, cu, { c_tot_pago: real.c_tot, c_temm_pago: real.c_temm, c_porta_pago: real.c_porta, paga: pg }));
+      const { cm, real, cu, pg, sin, x } = operCon(o, m, prodM, IDXM, a);   // cuota sin apoyo según la cuota de pago por producto
+      opSin[o.nivel] += sin;
       opTot[o.nivel] += x.final;
       if ((d['Sin NR'] === true) === sinNR() && Object.entries(COLS_CU).every(([k, col]) => cu[k] === numA(d[col])) && ['Total', 'Temm', 'Porta'].every(p => d[`Cuota ${p} Sin Apoyo`] != null && numA(d[`Cuota ${p} Sin Apoyo`]) === real[CU_PROD[{ Total: 'tot', Temm: 'temm', Porta: 'porta' }[p]]])
         && (d['Apoyo Paga'] ?? null) === pg && x.final === numA(o.comision)) continue;
@@ -328,7 +328,7 @@ async function aplicarApoyosRapido(con, amb = 'prom') {
   if (error) throw new Error(error.message);
   SEM.totales = tot;
   setEstado(`${con ? 'Apoyos aplicados' : 'Apoyos quitados'} (${que}) en ${Math.round((Date.now() - t0) / 1000)} s: ${entero(cuenta.tiendas)} tiendas, ${entero(cuenta.ventas)} ventas, ${entero(cuenta.promotores)} filas de promotor y ${entero(cuenta.operativos)} operativos (sumando las dos cuotas).`);
-  abrirTab(activa);
+  if (!directo) abrirTab(activa);
 }
 /* bajar las dos cuotas en segundo plano para que cambiar de cuota sea inmediato */
 function precargarCuotas() {
@@ -381,19 +381,6 @@ function alcProyectado(idpdv, base) {
   return { nat: v(a.altas_nat, base.nat), cuota: v(a.cuota_total, base.cuota), natTemm: v(a.temm_nat, base.natTemm), cuotaTemm: v(a.cuota_temm, base.cuotaTemm) };
 }
 
-/* ---- botones de apoyos (Resumen de promotores y de operativos): la semana se republica en el PC con el trabajador ---- */
-function barraApoyos(cont, amb) {
-  if (!es('admin')) return;
-  if (semCerrada()) { const n = document.createElement('p'); n.className = 'note'; n.innerHTML = `<b>Semana en estado ${esc(SEM.estado)}:</b> los apoyos y la cuota de pago ya no se mueven. Para cambiarlos, regrésala a previo.`; cont.appendChild(n); return; }
-  const bar = document.createElement('div'); bar.className = 'toolbar';
-  const que = amb === 'oper' ? 'de operativos' : 'de tienda (promotores)';
-  bar.innerHTML = `<button class="pri" data-ap="1">Aplicar apoyos ${que}</button><button data-ap="0">Quitar apoyos ${que}</button>
-    <span class="info">${sinApoyos(amb) ? '<b class="ambar">El pago está SIN estos apoyos.</b>' : 'Últimos apoyos aplicados: ' + fecha(fechaAplicado(amb).toISOString()) + ' ' + fechaAplicado(amb).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) + '.'} Solo cambia esta sección y tarda segundos.</span>`;
-  bar.querySelector('[data-ap="1"]').onclick = () => aplicarApoyosRapido(true, amb).catch(x => setEstado(x.message, true));
-  bar.querySelector('[data-ap="0"]').onclick = () => aplicarApoyosRapido(false, amb).catch(x => setEstado(x.message, true));
-  cont.appendChild(bar);
-}
-
 async function pResumen() {
   const t = SEM.totales || {}, cs = t.cuotas || {}, admin = es('admin') && !semCerrada();
   const aj = await cargarApoyosTienda();
@@ -420,7 +407,7 @@ async function pResumen() {
     setEstado(`Promotores se pagan ahora con ${CUOTAS[m]}`);
   };
   d.querySelector('#dlCompleto').onclick = () => desgloseProm(['res', 'dn', 'alc']).catch(x => setEstado(x.message, true));
-  barraApoyos(d, 'prom');
+  avisoApoyos(d, 'prom');
   return d;
 }
 
@@ -485,7 +472,7 @@ async function pAlcances() {
       ${puedeSim ? `<label class="sim"><input type="checkbox" id="alcSim"${SIM_ALC ? ' checked' : ''}> Solo simular</label><button id="alcSimReset"${SIM_ALC ? '' : ' hidden'}>Quitar simulación</button>` : ''}
       <button id="alcXls">Descargar Alcances PDV</button><span class="info"></span></div>
     <p class="note" id="alcSimNota"${SIM_ALC ? '' : ' hidden'}><b class="ambar">Modo simulación:</b> cambia naturales o cuota y la comisión simulada de la tienda se recalcula al momento. No se guarda nada ni cambia el pago; al apagarlo se regresa a lo real. Lo simulado también se ve en Desglose DN y Resumen promotor (columna "Comisión simulada").</p><p class="note" id="alcSimEstado">${avisoSim()}</p>
-    <p class="note">${admin ? 'Cambia naturales o cuota en la celda: el alcance y el estatus se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y queda Pendiente de aprobar; apruébalo al final de la fila. Al aprobarlo, el Desglose DN ya muestra la comisión que tendría cada venta; entra al pago con "Aplicar apoyos aprobados al pago" en Resumen.' : 'Alcance de cada tienda con la cuota elegida.'}
+    <p class="note">${admin ? 'Cambia naturales o cuota en la celda: el alcance y el estatus se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y se aprueba en la pestaña Apoyos, donde se ve cuánto cobraría la tienda.' : 'Alcance de cada tienda con la cuota elegida.'}
       Total cobra desde 85% y Temm desde 90%. Cuota ${esc(CUOTAS[VISTA])}${avisoVista()}.</p>
     <div class="tablewrap alta"><table><thead></thead><tbody></tbody></table></div>
     <div class="pager"><button class="prev">&larr;</button><span class="pg"></span><button class="next">&rarr;</button></div>`;
@@ -501,7 +488,7 @@ async function pAlcances() {
   const celSim = x => `<td class="num" data-o="comSim">${Math.abs(x.comSim - x.comPub) > 0.005 ? `<b class="ambar">${dinero(x.comSim)}</b>` : dinero(x.comSim)}</td>`;
   const fila = (x, i) => {
     const a = AJ_TIENDA.get(String(x.idpdv));
-    const acc = admin && a ? `${!a.aprobado ? `<button class="mini pri" data-ap="${i}">Aprobar</button> ` : ''}<button class="mini" data-q="${i}">Quitar</button>` : '';
+    const acc = admin && a ? '<button class="mini" data-rev="1">Revisar</button>' : '';
     return `<tr data-i="${i}"><td>${esc(SEM.semana)}</td><td>${esc(x.idpdv)}</td><td>${esc(x.tienda)}</td><td>${esc(x.cadena)}</td><td>${esc(x.region)}</td><td>${esc(x.supervisor)}</td><td>${esc(x.gerente)}</td>
       <td class="num">${entero(x.alt)}</td><td class="num">${entero(x.noNat)}</td>${ed(x, 'nat')}${ed(x, 'cuota')}<td class="num" data-o="aTot">${pct(x.aTot)}</td><td class="num" data-o="gap">${entero(x.gap)}</td>
       <td class="num">${entero(x.altTemm)}</td><td class="num">${entero(x.noNatTemm)}</td>${ed(x, 'natTemm')}${ed(x, 'cuotaTemm')}<td class="num" data-o="aTemm">${pct(x.aTemm)}</td><td class="num" data-o="gapTemm">${entero(x.gapTemm)}</td>
@@ -558,25 +545,9 @@ async function pAlcances() {
     const { error } = await sb.from('com_ajustes').upsert(fila_, { onConflict: 'semana,idpdv' });
     if (error) return setEstado(error.message, true);
     AJ_TIENDA.set(String(x.idpdv), fila_); FILAS_ALC[i] = calc(x.f); pintar();
-    setEstado(`Apoyo de ${x.tienda} guardado: falta aprobarlo.`);
+    setEstado(`Apoyo de ${x.tienda} guardado: falta aprobarlo en Apoyos.`); contarApoyos().catch(() => {});
   });
-  tb.addEventListener('click', async e => {
-    const b = e.target.closest('button[data-ap],button[data-q]'); if (!b) return;
-    const i = +(b.dataset.ap ?? b.dataset.q), x = FILAS_ALC[i], q2 = sb.from('com_ajustes');
-    if (b.dataset.ap != null) {
-      const cambio = { aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: new Date().toISOString() };
-      const { error } = await q2.update(cambio).eq('semana', SEM.semana).eq('idpdv', x.idpdv);
-      if (error) return setEstado(error.message, true);
-      Object.assign(AJ_TIENDA.get(String(x.idpdv)), cambio);
-      setEstado(`Apoyo de ${x.tienda} aprobado: ya se ve en el Desglose DN; entra al pago con "Aplicar apoyos aprobados al pago" en Resumen.`);
-    } else {
-      if (!confirm(`¿Quitar el apoyo de ${x.tienda}?`)) return;
-      const { error } = await q2.delete().eq('semana', SEM.semana).eq('idpdv', x.idpdv);
-      if (error) return setEstado(error.message, true);
-      AJ_TIENDA.delete(String(x.idpdv)); setEstado(`Apoyo de ${x.tienda} quitado.`);
-    }
-    FILAS_ALC[i] = calc(x.f); pintar();
-  });
+  tb.addEventListener('click', e => { if (e.target.closest('button[data-rev]')) abrirTab('apP'); });
   pintar();
   return d;
 }
@@ -670,7 +641,7 @@ async function pDesgloseDN() {
   const pend = filas.filter(r => r['Apoyo por aplicar']).length;
   const t = tabla({ filas, filtros: ['Gerente', 'Supervisor', 'EstatusComision', 'Producto_Alta', 'Apoyo por aplicar'],
     extra: '<button class="dlDN">Descargar Desglose DN</button>',
-    nota: `Detalle de cada venta en el orden del archivo, con la comisión de cada una si llegó al alcance. ${pend ? `<b class="ambar">${entero(pend)} ventas de tiendas con apoyo aprobado sin aplicar ya muestran la comisión recalculada (columna "Apoyo por aplicar"); entran al pago al aplicar los apoyos en Resumen.</b>` : ''} La descarga sale con lo publicado.${avisoVista()}${avisoSim()}`,
+    nota: `Detalle de cada venta en el orden del archivo, con la comisión de cada una si llegó al alcance. ${pend ? `<b class="ambar">${entero(pend)} ventas de tiendas con apoyo aprobado sin aplicar ya muestran la comisión recalculada (columna "Apoyo por aplicar"); entran al pago al aplicarlos en la pestaña Apoyos.</b>` : ''} La descarga sale con lo publicado.${avisoVista()}${avisoSim()}`,
     cols: [...COLS_DN, ...(simOn ? ['Comisión simulada'] : []), 'Apoyo por aplicar'].map(c => ({ k: c, t: c, tipo: c === 'Comisión simulada' ? '$' : tipoColDN(c) })),
     total: simOn ? { k: 'Comisión simulada', pub: '_pub', t: 'Total simulado', dif: 'diferencia contra lo publicado' } : { k: 'Comision Total', pub: '_pub' },
     estilo: { fijas: 3, grupoDe: k => (['Altas Total', 'Altas Naturales', 'Cuota Total', 'Alcance Total'].includes(k) ? 'tot'
@@ -855,6 +826,13 @@ function cuotasOper(o, m, prod, IDX, nr = sinNR()) {
 }
 const baseOper = o => { const d = o.datos || {}, n = k => Number(d[k] || 0);
   return { nivel: o.nivel, nat_tot: n('Altas Totales Naturales'), nat_temm: n('Temm Natural'), nat_porta: n('Porta Natural'), alt_pos: n('Altas Pospago') }; };
+/* un puesto del set m con el apoyo a (null = sin apoyo): lo usan aplicarApoyosRapido y la lista de Apoyos */
+function operCon(o, m, prodM, IDX, a) {
+  const base = baseOper(o), cm = cuotasOper(o, m, prodM, IDX), real = cm.sinAp, pg = a ? (a.paga ?? null) : null;
+  const cu = Object.fromEntries(Object.keys(CAMPO_CUOTA).map(k => [k, a && a[CAMPO_CUOTA[k]] != null ? Number(a[CAMPO_CUOTA[k]]) : real[k]]));
+  return { cm, real, cu, pg, sin: recalcOper(Object.assign({}, base, real)).final,
+    x: recalcOper(Object.assign({}, base, cu, { c_tot_pago: real.c_tot, c_temm_pago: real.c_temm, c_porta_pago: real.c_porta, paga: pg })) };
+}
 /* vista previa: cuánto se pagaría por puesto con una combinación (no guarda nada) */
 async function previaMezcla(prod, nr = sinNR(), puestos = null) {
   const IDX = { original: idxOper(await cargar('operativos', 'original', true)), benber: idxOper(await cargar('operativos', 'benber', true)) };
@@ -984,16 +962,10 @@ function celdaOp(x, k, tipo, editable) {
   if (editable) return `<td class="num"><input type="number" min="0" step="1" data-c="${k}" value="${x[k]}" style="width:64px"${ajOper(x.r) && ajOper(x.r)[CAMPO_CUOTA[k]] != null ? ' class="manual" title="Cuota capturada a mano"' : ''}></td>`;
   return `<td class="${tipo === 't' ? '' : 'num'}" data-o="${k}">${fmtOp[tipo](x[k])}</td>`;
 }
-/* apoyo de operativo: "Pagar" (cuenta para candado y comisión) o "Solo apoyo" (solo libera el candado) */
-function botonPaga(x, a, i, admin) {
-  if (!a) return '';
-  const txt = pagaTxt(a.paga ?? null, x.nivel);
-  return admin ? `<div style="margin-top:3px"><button class="mini${a.paga === false ? '' : ' pri'}" data-pg="${i}" title="Clic para cambiar entre Pagar y Solo apoyo">${txt}</button></div>` : `<div class="note" style="margin:2px 0 0">${txt}</div>`;
-}
 function filaOperHTML(x, i, admin) {
   if (!x.r.nombre) admin = false;      // sin nombre no se le puede capturar apoyo
   const est = estadoApoyoOper(x), a = ajOper(x.r);
-  const acc = admin ? (a ? `${!a.aprobado ? `<button class="mini pri" data-ap="${i}">Aprobar</button> ` : ''}<button class="mini" data-q="${i}">Quitar</button>` : '') : '';
+  const acc = admin && a ? '<button class="mini" data-rev="1">Revisar</button>' : '';
   return `<tr data-i="${i}"><td>${esc(SEM.semana)}</td><td>${esc(x.nombre)}<div class="note" style="margin:0">${NIVEL_TXT[x.nivel]}</div></td><td>${esc(x.gerente)}</td>
     ${celdaOp(x, 'alt_tot', 'n')}${celdaOp(x, 'no_tot', 'n')}${celdaOp(x, 'nat_tot', 'n')}${celdaOp(x, 'c_tot', 'n', admin)}${celdaOp(x, 'a_tot', 'pct')}${celdaOp(x, 'gap_tot', 'n')}
     ${celdaOp(x, 'alt_temm', 'n')}${celdaOp(x, 'no_temm', 'n')}${celdaOp(x, 'nat_temm', 'n')}${celdaOp(x, 'c_temm', 'n', admin)}${celdaOp(x, 'a_temm', 'pct')}${celdaOp(x, 'gap_temm', 'n')}
@@ -1001,7 +973,7 @@ function filaOperHTML(x, i, admin) {
     ${celdaOp(x, 'alt_pos', 'n')}${celdaOp(x, 'c_pos', 'n', admin)}${celdaOp(x, 'a_pos', 'pct')}${celdaOp(x, 'gap_pos', 'n')}
     <td data-o="candado"><span class="badge ${x.candado === 'No Cumple' ? 'b-no' : 'b-ok'}">${esc(x.candado)}</span></td>
     ${celdaOp(x, 'gen', '$')}${celdaOp(x, 'tem', '$')}${celdaOp(x, 'por', '$')}<td class="num" data-o="final"><b>${dinero(x.final)}</b></td>
-    <td>${est ? `<span class="badge ${CLASE_APOYO_OPER[est]}">${est}</span><div class="note" style="margin:2px 0 0">${esc((a && a.nota) || '')}</div>` : ''}${botonPaga(x, a, i, admin)}</td><td style="white-space:nowrap">${acc}</td></tr>`;
+    <td>${est ? `<span class="badge ${CLASE_APOYO_OPER[est]}">${est}</span><div class="note" style="margin:2px 0 0">${esc((a && a.nota) || '')}</div>` : ''}${a ? `<div class="note" style="margin:2px 0 0">${pagaTxt(a.paga ?? null, x.nivel)}</div>` : ''}</td><td style="white-space:nowrap">${acc}</td></tr>`;
 }
 let ORDEN_OP = { k: null, dir: 1 };
 const GRUPOS_OPER = [...Array(3).fill(''), ...Array(6).fill('tot'), ...Array(6).fill('temm'), ...Array(6).fill('porta'), ...Array(4).fill('pos'), '', ...Array(4).fill('com'), '', ''];
@@ -1034,7 +1006,7 @@ async function pOperativos() {
       <select id="fGer"><option value="">Gerente: todos</option>${opts(gerentes, FILTRO_OPER.g)}</select>
       <select id="fNom"><option value="">Nombre: todos</option></select>
       <button id="opXls">Descargar desglose</button><span class="info" id="opInfo"></span></div>
-    <p class="note">${admin ? 'Cambia la cuota en la celda y el alcance, el candado y la comisión se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y queda Pendiente de aprobar; apruébalo al final de la fila. Los aprobados entran al pago desde la pestaña Layout.' : 'Desglose de operativos con la cuota elegida.'} Un apoyo solo cambia ese puesto: no pasa a su gerente.</p>
+    <p class="note">${admin ? 'Cambia la cuota en la celda y el alcance, el candado y la comisión se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y se aprueba en la pestaña Apoyos, donde se elige si paga o solo apoya.' : 'Desglose de operativos con la cuota elegida.'} Un apoyo solo cambia ese puesto: no pasa a su gerente.</p>
     <div class="tablewrap alta"><table id="tOper"><thead>${encOper()}</thead><tbody></tbody></table></div>`;
   const tb = d.querySelector('#tOper tbody');
   const pintar = () => {
@@ -1075,7 +1047,7 @@ async function pOperativos() {
     const fila = { semana: SEM.semana, nivel: x.nivel, nombre: x.nombre, cuota_total: prev.cuota_total ?? null, cuota_temm: prev.cuota_temm ?? null,
       cuota_porta: prev.cuota_porta ?? null, cuota_pospago: prev.cuota_pospago ?? null, nota, usuario: YO.nombre || '',
       aprobado: false, aprobado_por: null, aprobado_en: null, actualizado_en: new Date().toISOString() };
-    fila.paga = prev.paga != null ? prev.paga : confirm(`Apoyo de ${x.nombre}: ¿también PAGA comisión con esta cuota?\n\nAceptar = Pagar\nCancelar = Solo apoyo (solo libera el candado)`);
+    fila.paga = prev.paga ?? null;      // Pagar / Solo apoyo se elige al aprobar, en Apoyos
     fila[campo] = inp.value === '' ? null : Number(inp.value);
     let { error } = await sb.from('com_ajustes_oper').upsert(fila, { onConflict: 'semana,nivel,nombre' });
     if (error && /paga/.test(error.message)) { delete fila.paga; ({ error } = await sb.from('com_ajustes_oper').upsert(fila, { onConflict: 'semana,nivel,nombre' }));
@@ -1083,31 +1055,9 @@ async function pOperativos() {
     if (error) return setEstado(error.message, true);
     AJ_OPER[x.nivel + '|' + x.nombre] = fila;
     FILAS_OPER[+inp.closest('tr').dataset.i] = calcOper(x.r); pintar();
-    setEstado(`Apoyo de ${x.nombre} guardado: falta aprobarlo.`);
+    setEstado(`Apoyo de ${x.nombre} guardado: falta aprobarlo en Apoyos.`); contarApoyos().catch(() => {});
   });
-  tb.addEventListener('click', async e => {
-    const b = e.target.closest('button[data-ap],button[data-q],button[data-pg]'); if (!b) return;
-    const x = FILAS_OPER[+(b.dataset.ap ?? b.dataset.q ?? b.dataset.pg)], q = sb.from('com_ajustes_oper');
-    if (b.dataset.pg != null) {
-      const a = AJ_OPER[x.nivel + '|' + x.nombre], ahora = new Date().toISOString();
-      const cambio = Object.assign({ paga: a.paga === false, actualizado_en: ahora }, a.aprobado ? { aprobado_en: ahora } : {});   // aprobado: queda por aplicar otra vez
-      const { error } = await q.update(cambio).eq('semana', SEM.semana).eq('nivel', x.nivel).eq('nombre', x.nombre);
-      if (error) return setEstado(/paga/.test(error.message) ? 'Falta la columna paga en Supabase (supabase_com_v15.sql).' : error.message, true);
-      Object.assign(a, cambio);
-      setEstado(`Apoyo de ${x.nombre}: ${pagaTxt(cambio.paga, x.nivel)}.${a.aprobado ? ' Se refleja al aplicar los aprobados.' : ''}`);
-    } else if (b.dataset.ap != null) {
-      const cambio = { aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: new Date().toISOString() };
-      const { error } = await q.update(cambio).eq('semana', SEM.semana).eq('nivel', x.nivel).eq('nombre', x.nombre);
-      if (error) return setEstado(error.message, true);
-      Object.assign(AJ_OPER[x.nivel + '|' + x.nombre], cambio); setEstado(`Apoyo de ${x.nombre} aprobado. Se aplica con "Aplicar todos los aprobados".`);
-    } else {
-      if (!confirm(`¿Quitar el apoyo de cuota de ${x.nombre}?`)) return;
-      const { error } = await q.delete().eq('semana', SEM.semana).eq('nivel', x.nivel).eq('nombre', x.nombre);
-      if (error) return setEstado(error.message, true);
-      delete AJ_OPER[x.nivel + '|' + x.nombre]; setEstado(`Apoyo de ${x.nombre} quitado. Se refleja al aplicar los aprobados.`);
-    }
-    FILAS_OPER[FILAS_OPER.indexOf(x)] = calcOper(x.r); pintar();
-  });
+  tb.addEventListener('click', e => { if (e.target.closest('button[data-rev]')) abrirTab('apO'); });
   pintar();
   return d;
 }
@@ -1238,7 +1188,7 @@ async function pResumenOper() {
       pedirTrabajo('publicar', s);
     };
   }
-  barraApoyos(d, 'oper');
+  avisoApoyos(d, 'oper');
   return d;
 }
 
@@ -1257,6 +1207,191 @@ async function pLayoutOper() {
   return d;
 }
 
+
+/* ---------- Apoyos por revisar (Elías 2026-12-21) ----------
+   Una sola lista por sección: qué cambia, cuánto cobra hoy y cuánto cobraría. Aprobar guarda y aplica al pago en el mismo clic.
+   Usa el mismo cálculo que aplicarApoyosRapido (operCon / comisionDN) con la cuota con la que se paga. */
+const CAMPOS_AP = {
+  oper: { cuota_total: 'Cuota Total', cuota_temm: 'Cuota Temm', cuota_porta: 'Cuota Porta', cuota_pospago: 'Cuota Pospago' },
+  prom: { altas_nat: 'Naturales', cuota_total: 'Cuota Total', temm_nat: 'Naturales Temm', cuota_temm: 'Cuota Temm' },
+};
+const TAB_APOYOS = { oper: 'apO', prom: 'apP' }, TABLA_AP = { oper: 'com_ajustes_oper', prom: 'com_ajustes' };
+let PEND_AP = { oper: 0, prom: 0 }, AP_OCUPADO = false;
+const AP_SEL = new Map();      // lo elegido en pantalla y todavía sin guardar: "sección|semana|clave" -> { paga, quita:Set }
+const distinto = (a, b) => Math.abs(numA(a) - numA(b)) > 0.005;
+
+async function contarApoyos() {
+  if (!SEM || !es('admin', 'direccion')) return;
+  const s = SEM.semana, n = {};
+  for (const amb of ['oper', 'prom']) {
+    const { count, error } = await sb.from(TABLA_AP[amb]).select('semana', { count: 'exact', head: true }).eq('semana', s).eq('aprobado', false);
+    n[amb] = error ? 0 : count || 0;
+  }
+  if (SEM.semana === s) { PEND_AP = n; pintarTabs(); }
+}
+/* todo lo que se necesita para valuar apoyos de una sección, con lo publicado en la cuota de pago */
+async function ctxApoyos(amb) {
+  const m = pagaCon(amb), aj = await todo(TABLA_AP[amb], '*', { semana: SEM.semana });
+  let c;
+  if (amb === 'oper') {
+    const IDX = { original: idxOper(await cargar('operativos', 'original', true)), benber: idxOper(await cargar('operativos', 'benber', true)) }, prod = mezclaOper(), F = IDX[m];
+    const cal = (k, a) => operCon(F.get(k), m, prod, IDX, a);
+    c = { clave: a => a.nivel + '|' + a.nombre, claves: [...F.keys()], existe: k => F.has(k), hoy: k => numA(F.get(k).comision), con: (k, a) => cal(k, a).x.final,
+      real: k => { const r = cal(k, null).real; return Object.fromEntries(Object.entries(CAMPO_CUOTA).map(([x, campo]) => [campo, r[x]])); },
+      alcance: (k, a) => { const x = cal(k, a).x; return `Total ${pct(x.a_tot)} · Temm ${pct(x.a_temm)} · Porta ${pct(x.a_porta)} · Pospago ${pct(x.a_pos)} · candado ${x.candado === 'No Cumple' ? 'cerrado' : 'abierto'}`; },
+      titulo: k => [k.split('|')[1], NIVEL_TXT[k.split('|')[0]]], totalHoy: [...F.values()].reduce((s, o) => s + numA(o.comision), 0) };
+  } else {
+    const esq = (SEM.totales || {}).esquema;
+    if (!esq) throw new Error('Esta semana no tiene el esquema de comisiones publicado; hay que republicarla una vez desde el PC.');
+    const F = new Map((await cargar('tiendas', m, true)).map(t => [String(t.idpdv), t]));
+    const claves = [...new Set([...aj.map(a => String(a.idpdv)), ...[...F].filter(([, t]) => (t.datos || {}).AjusteManual).map(([k]) => k)])].filter(k => F.has(k));
+    let li = [];
+    if (DATOS['lineas|' + m]) li = await DATOS['lineas|' + m];
+    else if (claves.length) for (let i = 0; ; i += 1000) {      // solo las ventas de esas tiendas (la semana completa pesa 20 MB)
+      const { data, error } = await sb.from('com_lineas').select('id,idpdv,cadena,producto,estatus,monto,pvp,comision').eq('semana', SEM.semana).eq('cuota', m).in('idpdv', claves.map(Number)).order('id').range(i, i + 999);
+      if (error) throw new Error(error.message);
+      li.push(...data); if (data.length < 1000) break;
+    }
+    const L = new Map(claves.map(k => [k, []])); li.forEach(l => { const x = L.get(String(l.idpdv)); if (x) x.push(l); });
+    const real = k => { const d = F.get(k).datos || {}; return { altas_nat: numA(d.TotalNatReal ?? d.TotalNat), cuota_total: numA(d.TotalCuotaReal ?? d.TotalCuota), temm_nat: numA(d.TemmNatReal ?? d.TemmNat), cuota_temm: numA(d.TemmCuotaReal ?? d.TemmCuota) }; };
+    const alc = (k, a) => { const r = real(k), v = q => (a && a[q] != null ? Number(a[q]) : r[q]); return { nat: v('altas_nat'), cuota: v('cuota_total'), natTemm: v('temm_nat'), cuotaTemm: v('cuota_temm') }; };
+    c = { clave: a => String(a.idpdv), claves, existe: k => F.has(k), hoy: k => L.get(k).reduce((s, l) => s + numA(l.comision), 0), con: (k, a) => { const x = alc(k, a); return L.get(k).reduce((s, l) => s + comisionDN(l, x, esq).total, 0); },
+      real, alcance: (k, a) => { const x = alc(k, a); return `Total ${pct(x.cuota ? x.nat / x.cuota : 0)} · Temm ${pct(x.cuotaTemm ? x.natTemm / x.cuotaTemm : 0)}`; },
+      titulo: k => [F.get(k).tienda, `${k} · ${F.get(k).supervisor || ''}`], totalHoy: numA((SEM.totales || {}).comision_promotores) };
+  }
+  c.aj = aj; c.aprobados = () => new Map(aj.filter(a => a.aprobado).map(a => [c.clave(a), a]));
+  c.cambian = ap => c.claves.filter(k => distinto(c.con(k, ap.get(k)), c.hoy(k)));
+  c.total = (ap, solo = c.claves) => c.totalHoy + solo.reduce((s, k) => s + c.con(k, ap.get(k)) - c.hoy(k), 0);
+  return c;
+}
+const claveSel = (amb, k) => `${amb}|${SEM.semana}|${k}`;
+/* un renglón de la lista: el apoyo guardado + lo que se eligió en pantalla, y cuánto pagaría */
+function evaluarApoyo(c, amb, a) {
+  const k = c.clave(a), sel = AP_SEL.get(claveSel(amb, k)) || { paga: a.paga ?? null, quita: new Set() };
+  const ap = Object.assign({}, a, amb === 'oper' ? { paga: sel.paga } : {});
+  sel.quita.forEach(f => { ap[f] = null; });
+  const campos = Object.keys(CAMPOS_AP[amb]).filter(f => a[f] != null), vivos = campos.filter(f => ap[f] != null);
+  const x = { a, k, ap, sel, campos, vivos, existe: c.existe(k), nombre: a.nombre || k, cambio: sel.quita.size > 0 || (amb === 'oper' && sel.paga !== (a.paga ?? null)) };
+  const listo = !sinApoyos(amb) && new Date(a.aprobado_en || a.actualizado_en) <= fechaAplicado(amb);
+  x.estado = !a.aprobado ? 'Pendiente de aprobar' : listo ? 'Aplicado' : 'Aprobado, falta aplicar';
+  if (!x.existe) return x;
+  x.nombre = c.titulo(k)[0]; x.real = c.real(k); x.hoy = c.hoy(k); x.cob = c.con(k, ap); x.sin = c.con(k, null);
+  x.resta = vivos.map(f => [f, c.con(k, Object.assign({}, ap, { [f]: null }))]).filter(([, v]) => v > x.cob + 0.005).sort((p, q) => q[1] - p[1]);   // valores que le bajan el pago
+  return x;
+}
+async function decidirApoyos(amb, filas, accion) {
+  if (AP_OCUPADO) return;
+  AP_OCUPADO = true; document.querySelectorAll('#panels button').forEach(b => { b.disabled = true; });
+  let guardado = false, fin = '', err = false;
+  try {
+    setEstado('Revisando que nada haya cambiado...');
+    await totalesFrescos();
+    if (semCerrada()) throw new Error(`${SEM.semana} está en estado ${SEM.estado}: regrésala a previo para mover apoyos.`);
+    const { data: cola, error: e0 } = await sb.from('com_trabajos').select('id').eq('semana', SEM.semana).in('estado', ['pendiente', 'en_proceso']);
+    if (e0) throw new Error(e0.message);
+    if (cola.length) throw new Error(`El PC está calculando ${SEM.semana}. Espera a que termine y vuelve a intentarlo.`);
+    const c = await ctxApoyos(amb), ap = c.aprobados(), mios = new Set(filas.map(x => x.k));
+    for (const x of filas) {
+      const v = c.aj.find(a => c.clave(a) === x.k);
+      if (!v || v.actualizado_en !== x.a.actualizado_en || !!v.aprobado !== !!x.a.aprobado) throw new Error(`El apoyo de ${x.nombre} cambió mientras lo revisabas. Ya se muestra el actual.`);
+      if (accion === 'quitar') ap.delete(x.k); else ap.set(x.k, x.ap);
+    }
+    const antes = c.totalHoy, despues = c.total(ap), otros = c.cambian(ap).filter(k => !mios.has(k));
+    const quien = filas.length === 1 ? filas[0].nombre : `${entero(filas.length)} apoyos`;
+    if (accion === 'quitar' || otros.length || filas.length > 1 || despues < antes - 0.005) {
+      const pregunta = accion === 'quitar' ? `¿${filas[0].a.aprobado ? 'Quitar' : 'Rechazar'} el apoyo de ${quien}? Se borra; para volver a ponerlo hay que capturarlo otra vez.` : `¿Aprobar ${quien} y aplicar al pago?`;
+      const mas = otros.length ? `\n\nTambién cambia el pago de ${entero(otros.length)} más, por apoyos sin aprobar o movimientos sin aplicar:\n${otros.slice(0, 8).map(k => `${c.titulo(k)[0]}: ${dinero(c.hoy(k))} → ${dinero(c.con(k, ap.get(k)))}`).join('\n')}${otros.length > 8 ? '\n...' : ''}` : '';
+      if (!confirm(`${pregunta}\n\nPago de ${amb === 'oper' ? 'operativos' : 'promotores'}: ${dinero(antes)} → ${dinero(despues)}${mas}`)) { fin = 'Sin cambios.'; return; }
+    }
+    setEstado('Guardando...');
+    for (const x of filas) {
+      const t = sb.from(TABLA_AP[amb]), ahora = new Date().toISOString();
+      const cambio = Object.assign({ aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: ahora, actualizado_en: ahora }, amb === 'oper' ? { paga: x.ap.paga } : {}, Object.fromEntries([...x.sel.quita].map(f => [f, null])));
+      let q = (accion === 'quitar' ? t.delete() : t.update(cambio)).eq('semana', SEM.semana);
+      q = amb === 'oper' ? q.eq('nivel', x.a.nivel).eq('nombre', x.a.nombre) : q.eq('idpdv', x.a.idpdv);
+      const { data, error } = await (x.a.actualizado_en ? q.eq('actualizado_en', x.a.actualizado_en) : q).select('semana');
+      if (error) throw new Error(error.message);
+      if (!data || data.length !== 1) throw new Error(`No se guardó el apoyo de ${x.nombre}: alguien lo cambió o tu usuario no tiene permiso.`);
+      guardado = true; AP_SEL.delete(claveSel(amb, x.k));
+    }
+    await aplicarApoyosRapido(true, amb, true);
+    fin = `${accion === 'quitar' ? 'Apoyo quitado' : filas.length > 1 ? 'Apoyos aprobados y aplicados' : 'Aprobado y aplicado'}: ${quien}. ${amb === 'oper' ? 'Operativos' : 'Promotores'}: ${dinero(antes)} → ${dinero(despues)}.`;
+  } catch (e) {
+    DATOS = {}; err = true;      // lo que está en memoria pudo quedar a medias: se vuelve a bajar
+    fin = guardado ? `Se guardó, pero no terminó de aplicarse al pago: ${e.message}. Usa "Poner al día el pago".` : e.message;
+  } finally {
+    AP_OCUPADO = false;
+    await abrirTab(TAB_APOYOS[amb]); setEstado(fin, err);
+  }
+}
+async function pApoyos(amb) {
+  const c = await ctxApoyos(amb), O_ = amb === 'oper', admin = es('admin') && !semCerrada(), d = document.createElement('div');
+  PEND_AP[amb] = c.aj.filter(a => !a.aprobado).length; pintarTabs();
+  const pagos = O_ ? 'Operativos' : 'Promotores', cuotaTxt = O_ ? txtCuotaOper() : CUOTAS[pagaCon('prom')];
+  let F = [];
+  const opcion = (x, i, v, t) => { const n = c.con(x.k, Object.assign({}, x.ap, { paga: v })), on = x.sel.paga === v || (v === true && x.sel.paga === null && x.a.nivel === 'supervisor');
+    return `<button class="op${on ? ' on' : ''}" data-pg="${i}" data-v="${v}" aria-pressed="${on}"${admin ? '' : ' disabled'}>${t}<b>${dinero(n)}</b></button>`; };
+  const fila = (x, i) => {
+    const sub = x.existe ? c.titulo(x.k)[1] : 'no está en lo publicado de la semana';
+    const cab = `<td><b>${esc(x.nombre)}</b><div class="note">${esc(sub)}</div>${x.estado === 'Aprobado, falta aplicar' ? '<span class="badge b-az">Aprobado, falta aplicar</span>' : ''}</td>`;
+    const nota = `<td class="env">${esc(x.a.nota || '')}<div class="note">${esc(x.a.usuario || '')} · ${fecha(x.a.actualizado_en)}</div></td>`;
+    const quitar = admin ? `<button class="mini" data-q="${i}">${x.a.aprobado ? 'Quitar' : 'Rechazar'}</button>` : '';
+    if (!x.existe) return `<tr>${cab}<td colspan="${O_ ? 4 : 3}" class="note">No se puede calcular.</td>${nota}<td>${quitar}</td></tr>`;
+    const cambios = x.campos.map(f => { const q = x.sel.quita.has(f);
+      return `<div${q ? ' class="tachado"' : ''}>${CAMPOS_AP[amb][f]}: ${entero(x.real[f])} → <b>${entero(x.a[f])}</b>${q && admin ? ` <button class="mini" data-dev="${i}" data-f="${f}">Devolver</button>` : ''}</div>`; }).join('');
+    const avisos = x.resta.slice(0, 1).map(([f, v]) => `<div class="avisoAp">${CAMPOS_AP[amb][f]} ${entero(x.ap[f])} le quita ${dinero(v - x.cob)}: sin ese cambio cobraría ${dinero(v)}.${admin && x.vivos.length > 1 ? ` <button class="mini" data-sin="${i}" data-f="${f}">Quitar ese cambio</button>` : ''}</div>`).join('')
+      || (!distinto(x.cob, x.sin) ? '<div class="note ambar">El apoyo no le cambia el pago.</div>' : '');
+    const modos = O_ ? `<td><div class="ops">${x.a.paga == null && x.a.nivel !== 'supervisor' ? opcion(x, i, null, 'Pagar, Porta solo apoyo') : ''}${opcion(x, i, true, 'Pagar')}${opcion(x, i, false, 'Solo apoyo')}</div></td>` : '';
+    const verbo = !x.a.aprobado ? 'Aprobar' : x.cambio ? 'Guardar cambio' : x.estado !== 'Aplicado' ? 'Aplicar' : '';
+    return `<tr>${cab}<td class="env">${cambios}<div class="note">${c.alcance(x.k, x.ap)}</div>${avisos}</td>${modos}
+      <td class="num">${dinero(x.hoy)}</td><td class="num"><b class="${distinto(x.cob, x.hoy) ? (x.cob > x.hoy ? 'ok' : 'mal') : ''}">${dinero(x.cob)}</b></td>${nota}
+      <td>${admin && verbo ? `<button class="mini pri" data-ap="${i}"${x.vivos.length ? '' : ' disabled'}>${verbo}</button> ` : ''}${quitar}</td></tr>`;
+  };
+  const tablaAp = (l, vacio) => l.length ? `<div class="tablewrap" style="max-height:none"><table class="apoyos"><thead><tr><th>${O_ ? 'Puesto' : 'Tienda'}</th><th>Cambio</th>${O_ ? '<th>Cómo cuenta</th>' : ''}<th class="num">Cobra hoy</th><th class="num">Cobraría</th><th>Motivo</th><th></th></tr></thead><tbody>${l.map(x => fila(x, F.indexOf(x))).join('')}</tbody></table></div>` : `<p class="note">${vacio}</p>`;
+  const pintar = () => {
+    F = c.aj.map(a => evaluarApoyo(c, amb, a)).sort((p, q) => Number(p.a.aprobado) - Number(q.a.aprobado) || String(p.nombre).localeCompare(String(q.nombre), 'es'));
+    const rev = F.filter(x => x.estado !== 'Aplicado'), apl = F.filter(x => x.estado === 'Aplicado'), pend = rev.filter(x => x.existe && x.vivos.length);
+    const aprob = c.aprobados(), sinAprobar = new Set(c.aj.filter(a => !a.aprobado).map(c.clave));
+    const falta = c.cambian(aprob).filter(k => !sinAprobar.has(k));      // ya decidido y el pago todavía no lo refleja
+    const conPend = new Map(aprob); pend.forEach(x => conPend.set(x.k, x.ap));
+    const tFin = c.total(conPend);
+    const tarjeta = (l, v, s, k = '') => `<div class="card"><div class="lbl">${l}</div><div class="val ${k}">${v}</div><div class="sub">${s}</div></div>`;
+    $('#cards').innerHTML = tarjeta(`${pagos}: pago de hoy`, dinero(c.totalHoy), esc(cuotaTxt), 'nar') + tarjeta('Por revisar', entero(rev.length), `${entero(apl.length)} ya aplicados`, rev.length ? 'ambar' : 'ok')
+      + (rev.length ? tarjeta('Si apruebas todo', dinero(tFin), `${tFin >= c.totalHoy ? '+' : '-'}${dinero(Math.abs(tFin - c.totalHoy))}`) : '');
+    d.innerHTML = `<h3 style="margin-top:0">Por revisar</h3>
+      ${falta.length ? `<div class="toolbar"><span class="ambar"><b>El pago no está al día:</b> falta aplicar ${entero(falta.length)} ${falta.length === 1 ? 'cambio ya decidido' : 'cambios ya decididos'} (${dinero(c.totalHoy)} → ${dinero(c.total(aprob, falta))}).</span>${admin ? '<button class="mini pri" id="apDia">Poner al día el pago</button>' : ''}</div>` : ''}
+      ${tablaAp(rev, `No hay apoyos por revisar. Se capturan cambiando la cuota en ${O_ ? 'Desglose' : 'Alcance tiendas'}.`)}
+      ${admin && pend.length > 1 ? `<div class="toolbar" style="margin-top:10px"><button class="pri" id="apTodos">Aprobar los ${entero(pend.length)}</button></div>` : ''}
+      <h3>Ya aplicados</h3>${tablaAp(apl, 'Todavía no hay apoyos aplicados al pago.')}
+      <p class="note">${semCerrada() ? `Semana en estado ${esc(SEM.estado)}: los apoyos ya no se mueven.` : 'Aprobar aplica el pago de una vez.'}${O_ ? ' "Pagar": la cuota nueva también cuenta para la comisión. "Solo apoyo": solo abre el candado y se paga con la cuota normal.' : ''}</p>
+      ${admin && apl.length ? '<div class="toolbar"><span class="grow"></span><button class="mini" id="apNada">Quitar todos del pago</button></div>' : ''}`;
+    const b = q => d.querySelector(q), mover = con => { if (!AP_OCUPADO) aplicarApoyosRapido(con, amb).catch(e => { DATOS = {}; setEstado(e.message, true); }); };
+    if (b('#apDia')) b('#apDia').onclick = () => mover(true);
+    if (b('#apNada')) b('#apNada').onclick = () => mover(false);
+    if (b('#apTodos')) b('#apTodos').onclick = () => decidirApoyos(amb, pend, 'aprobar');
+  };
+  d.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.ap != null) return decidirApoyos(amb, [F[+b.dataset.ap]], 'aprobar');
+    if (b.dataset.q != null) return decidirApoyos(amb, [F[+b.dataset.q]], 'quitar');
+    const i = b.dataset.pg ?? b.dataset.sin ?? b.dataset.dev; if (i == null) return;
+    const x = F[+i], s = { paga: x.sel.paga, quita: new Set(x.sel.quita) };
+    if (b.dataset.pg != null) s.paga = { true: true, false: false }[b.dataset.v] ?? null;
+    if (b.dataset.sin != null) s.quita.add(b.dataset.f);
+    if (b.dataset.dev != null) s.quita.delete(b.dataset.f);
+    AP_SEL.set(claveSel(amb, x.k), s); pintar();
+  });
+  pintar();
+  return d;
+}
+/* aviso en los Resumen: lleva a la lista */
+function avisoApoyos(cont, amb) {
+  if (!es('admin', 'direccion')) return;
+  const n = PEND_AP[amb], p = document.createElement('div'); p.className = 'toolbar';
+  p.innerHTML = `${n ? `<span class="ambar"><b>${entero(n)} ${n === 1 ? 'apoyo' : 'apoyos'} por revisar.</b></span>` : ''}<button class="mini${n ? ' pri' : ''}">Ver apoyos</button>`;
+  p.querySelector('button').onclick = () => abrirTab(TAB_APOYOS[amb]);
+  cont.appendChild(p);
+}
 
 async function pNomina() {
   const pr = await cargar('promotores', pagaCon('prom')), op = await cargar('operativos', pagaCon('oper'));
@@ -1597,6 +1732,7 @@ async function elegirSemana(s) {
   $('#sub').textContent = `Semana ${SEM.semana} · ${SEM.rango}`;
   $('#cards').innerHTML = '';
   if (SEC !== 'pos') await abrirTab(PESTANAS.find(p => p.id === activa && p.sec === SEC && es(...p.roles)) ? activa : PESTANAS.find(p => p.sec === SEC).id);
+  PEND_AP = { oper: 0, prom: 0 }; contarApoyos().catch(() => {});
   precargarCuotas();
 }
 
