@@ -186,6 +186,103 @@ button.ck:hover{filter:brightness(.96);border-color:var(--navy)}
  .fil>div{flex:1 1 140px}
  .fun .nm{width:80px;font-size:12px}.fun .cv{margin-left:90px}
 }
+/* menú por grupos y plegable */
+.ng{margin-top:6px}
+.ngh{display:flex!important;justify-content:space-between;font:800 11px Roboto,sans-serif!important;letter-spacing:.09em;text-transform:uppercase;color:#9FB6DA!important;padding:8px 11px 4px!important}
+.ngh span{transition:transform .15s}
+.ng.cerr .ngh span{transform:rotate(-90deg)}
+.ng.cerr .ngi{display:none}
+.topbar .burger{display:inline-flex;align-items:center;justify-content:center}
+body.nmin .side{transform:translateX(-100%)}
+body.nmin .main{margin-left:0}
+.side,.main{transition:transform .2s,margin-left .2s}
+/* barra de filtros (fija arriba) */
+.fbar{position:sticky;top:54px;z-index:35;background:#fff;border-radius:0 0 var(--r) var(--r);box-shadow:var(--sh);padding:10px 14px 8px;margin:-20px -22px 16px;border-top:1px solid var(--linea2)}
+.fb-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fb-top .seg button{padding:5px 12px}
+.fb-rg{display:flex;gap:6px;align-items:center}.fb-rg input{width:auto;min-height:32px;padding:4px 8px}
+.fb-tg{display:none}
+.fb-tg .ic{width:16px;height:16px}
+.fb-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.fb-row>div{flex:1 1 150px;min-width:130px}
+.fb-row label{display:block;font-size:10.5px;color:var(--gris);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:1px}
+.fb-row select{min-height:34px;padding:4px 8px;font-size:13.5px}
+.fb-ch{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12.5px}
+.fb-ch .sp{flex:1}
+.fb-cut{color:var(--gris)}
+.fchip{display:inline-flex;align-items:center;gap:4px;background:#DCEBFD;color:#124B96;border-radius:99px;padding:2px 4px 2px 10px;font-weight:500}
+.fchip button{border:0;background:none;color:#124B96;font-size:16px;line-height:1;padding:0 5px;border-radius:99px}
+.fchip button:hover{background:#C3DBFA}
+.lnk{border:0;background:none;color:var(--azul);font-weight:700;text-decoration:underline;padding:2px 4px;font-size:12.5px}
+/* tarjetas con captura */
+.cap .ch{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.cap .cht{flex:1;min-width:0}
+.cap .cht .sub{margin:2px 0 4px}
+.capb{display:flex;gap:4px;flex:none}
+.ib{width:32px;height:32px;border-radius:9px;border:1.5px solid var(--linea);background:#fff;color:var(--navy2);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.ib:hover{border-color:var(--azul);color:var(--azul)}
+.ib .ic{width:16px;height:16px}
+.capbox{position:absolute;left:0;top:0;z-index:-10;background:#fff;padding:18px;width:max-content;min-width:760px;max-width:2400px}
+.capbox .card{box-shadow:none;border:1px solid var(--linea2);margin:0}
+.caph{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#0B2550,#123E7C);color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.caph img{height:28px}.caph b{display:block;font:800 17px 'Roboto Condensed',sans-serif}.caph span{font-size:12px;color:#C9D9F2}
+/* KPIs */
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.kg.kg5{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}
+.kg.kg4{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+.kt{background:#fff;border-radius:12px;border:1px solid var(--linea2);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0;position:relative;overflow:hidden}
+.kg5 .kt,.kg4 .kt{box-shadow:var(--sh);border:0}
+.kt::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:transparent}
+.kt.s-verde::before{background:#1E7A1E}.kt.s-amar::before{background:#D97706}.kt.s-nar::before{background:#F2790A}.kt.s-rojo::before{background:#DC2626}
+.kt .l{font-size:11px;color:var(--gris);text-transform:uppercase;letter-spacing:.05em;font-weight:700;display:flex;align-items:center;gap:5px}
+.kt .v{font:800 28px/1.1 'Roboto Condensed',sans-serif;color:var(--navy)}
+.kt .v small{font-size:17px;color:var(--gris);font-weight:700}
+.kt .d{font-size:12.5px;color:var(--gris)}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#E3EAF5;color:var(--navy2);font-size:10px;font-weight:800;cursor:help;text-transform:none}
+.cmt{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.cmt li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.4}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;margin-top:5px;background:#8A93A3}
+.dot.verde{background:#1E7A1E}.dot.amar{background:#D97706}.dot.nar{background:#F2790A}.dot.rojo{background:#DC2626}.dot.azul{background:#1B5FB8}
+.fun .fb{min-width:44px;max-width:100%}
+.dbar{position:relative;display:block;width:180px;height:12px;background:#F3F7FD;border-radius:99px;overflow:hidden}
+.dbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.dbar i.q{background:#CBD6E8}
+.defs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px;margin:0}
+.defs dt{font-weight:700;font-size:13.5px}.defs dd{margin:2px 0 0;color:var(--gris);font-size:13px}
+/* tablas: primera columna fija */
+table.dt.fc tbody td:first-child,table.dt.fc thead th:first-child,table.dt.fc tfoot td:first-child{position:sticky;left:0;z-index:1;box-shadow:1px 0 0 var(--linea)}
+table.dt.fc thead th:first-child{z-index:3}
+table.dt.fc tbody td:first-child{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+/* matriz de cobertura */
+.cm td.d,.cm th.d{padding:3px 2px;text-align:center;min-width:30px}
+.cm th.d button{padding:6px 2px;font-size:11px;line-height:1.1;text-align:center}
+.cc{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;border-radius:6px;font-size:11.5px;font-weight:700;padding:0 4px}
+.cc.cub{background:#D9F2E3;color:#0F5B2E}.cc.sin{background:#FBE1DF;color:#9B1F1A}.cc.vac{background:#E6EAF0;color:#55657D}.cc.pre{background:#F4F6FA;color:#8CA0BE;border:1px dashed #B3BFD3}
+.leg .cc{height:auto;padding:3px 10px;font-weight:500}
+/* ventas */
+.cchips{display:flex;gap:8px;flex-wrap:wrap}
+.cchip{display:flex;flex-direction:column;align-items:flex-start;gap:0;border:1.5px solid var(--linea);background:#fff;border-radius:12px;padding:7px 12px;font-size:12.5px;color:var(--navy);min-width:120px;text-align:left}
+.cchip b{font:800 22px/1.1 'Roboto Condensed',sans-serif}
+.cchip.verde b{color:#0F5B2E}.cchip.amar b{color:#8A5A00}.cchip.azul b{color:#124B96}.cchip.rojo b{color:#9B1F1A}.cchip.gris b{color:#3F4E63}
+.cchip[aria-pressed=true]{border-color:var(--navy2);background:#EAF2FD;box-shadow:inset 0 0 0 1px var(--navy2)}
+@media(max-width:1100px){.kg.kg5{grid-template-columns:repeat(3,minmax(0,1fr))}.kg.kg4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){
+ body.nmin .side{transform:translateX(-100%)}body.mo .side{transform:none}
+ .fbar{top:54px;margin:-14px -12px 14px;padding:8px 12px;border-radius:0}
+ .fb-tg{display:inline-flex}
+ .fb-row{display:none}body.fbo .fb-row{display:flex}
+ .fb-top .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ .fb-top .seg button{flex:none}
+ .fb-cut{width:100%}
+}
+@media(max-width:640px){
+ .kg,.kg.kg5,.kg.kg4{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .kt{padding:10px 11px}.kt .v{font-size:23px}.kt .d{font-size:11.5px}
+ .cchip{min-width:0;flex:1 1 40%}
+ .dbar{width:100px}
+ .fb-row>div{flex:1 1 44%;min-width:0}
+}
+@media(max-width:340px){.kg,.kg.kg5,.kg.kg4{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -238,11 +335,17 @@ const ESTV_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde','Válida sin V
 const tarifa=n=>n>=8?75:n>=4?50:n>=1?20:0;                    // flyer: 1-3 $20, 4-7 $50, 8+ $75
 const tramo=n=>n>=8?'8 o más':n>=4?'4 a 7':n>=1?'1 a 3':'Sin tramo';
 const penalPct=f=>f>=3?35:f===2?20:f===1?10:0;                 // 1 falta -10 %, 2 -20 %, 3+ -35 %
-const MODS=[['inicio','Inicio'],['hc','Plantilla'],['checks','Detalle de checks'],['ventas','Ventas y conciliación'],['comisiones','Comisiones'],['kpis','KPIs'],['incidencias','Incidencias'],['expediente','Expedientes'],['bajas','Bajas'],['nomina','Nómina'],['catalogos','Catálogos'],['usuarios','Usuarios y permisos']];
+// Menú: [vista, nombre, grupo, ¿se ve?]. El tablero (Operación) sale de bc_tablero; RRHH y Administración usan los módulos de siempre.
+const MODS=[['resumen','Resumen','Operación',()=>can('kpis')],['tkpis','Detalle','Operación',()=>can('kpis')],['tventas','Ventas','Operación',()=>can('kpis')],['thc','Plantilla','Operación',()=>can('kpis')],['pdv','Cobertura','Operación',()=>can('kpis')],
+ ['hc','Altas y fichas','RRHH',()=>can('datos_personales')||can('hc','crear')],['bajas','Bajas','RRHH',()=>can('bajas')],['expediente','Expedientes','RRHH',()=>can('expediente')],['incidencias','Incidencias','RRHH',()=>can('incidencias')],['comisiones','Comisiones','RRHH',()=>can('comisiones')],['nomina','Nómina','RRHH',()=>can('nomina')],
+ ['rent','Rentabilidad','Administración',()=>can('rentabilidad')],['usuarios','Usuarios y permisos','Administración',()=>can('usuarios','crear')],['catalogos','Parámetros','Administración',()=>can('catalogos','editar')],
+ ['inicio','Inicio','',()=>true]];
+const GRUPOS=['Operación','RRHH','Administración'];
+const mVis=k=>{const m=MODS.find(x=>x[0]===k);return!!(m&&m[3]())};
 const TODOS_MOD=['hc','checks','ventas','comisiones','kpis','incidencias','expediente','datos_personales','datos_bancarios','sueldos','bajas','nomina','catalogos','usuarios','rentabilidad'];
 const MOD_NOM={hc:'Plantilla',checks:'Checks',ventas:'Ventas',comisiones:'Comisiones',kpis:'KPIs',incidencias:'Incidencias',expediente:'Expediente',datos_personales:'Datos personales',datos_bancarios:'Datos bancarios',sueldos:'Sueldos',bajas:'Bajas',nomina:'Nómina',catalogos:'Catálogos',usuarios:'Usuarios',rentabilidad:'Rentabilidad'};
-const ROLES=['admin','direccion','nomina','rrhh','gerente','supervisor','promotor'];
-const ROL_NOM={admin:'Administrador',direccion:'Dirección',nomina:'Nómina',rrhh:'Recursos Humanos',gerente:'Gerente',supervisor:'Supervisor',promotor:'Promotor'};
+let ROLES=['admin','direccion','nomina','rrhh','gerente','supervisor','consulta','promotor'];
+const ROL_NOM={admin:'Administrador',direccion:'Dirección',nomina:'Nómina',rrhh:'Recursos Humanos',gerente:'Gerente',supervisor:'Supervisor',consulta:'Consulta general',promotor:'Promotor'};
 const IC={
  inicio:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
  hc:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -255,7 +358,17 @@ const IC={
  bajas:'<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/>',
  nomina:'<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>',
  catalogos:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
- usuarios:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+ usuarios:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+ resumen:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+ tkpis:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+ tventas:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
+ thc:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ pdv:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/>',
+ rent:'<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
+ filtro:'<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
+ copiar:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+ imagen:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+ menu:'<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>'
 };
 const svgI=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||''}</svg>`;
 
@@ -381,14 +494,15 @@ function comisionFila(c,sem,dias,ventas,incs,P,hoy){
 
 /* ===================== Demo (datos simulados deterministas, semilla fija) ===================== */
 const D={ready:false,col:[],tiendas:[],dias:[],checks:[],ventas:[],incs:[],cuotas:{},par:{...PAR0},docs:[],exp:[],bajas:[],motivos:[],dp:{},db:{},sue:{},lotes:{},permRol:[],permUsr:[],desglose:[],me:null,nid:1000,hoy:null};
-const DEMO_USR={admin:'u-admin',direccion:'u-direccion',nomina:'u-nomina',rrhh:'u-rrhh',gerente:'u-g1',supervisor:'u-s1',promotor:'u-p0'};
+const DEMO_USR={admin:'u-admin',direccion:'u-direccion',nomina:'u-nomina',rrhh:'u-rrhh',gerente:'u-g1',supervisor:'u-s1',consulta:'u-consulta',promotor:'u-p0'};
 const PERM_DEF={
   promotor:{hc:'v:propio',checks:'v:propio',ventas:'v:propio',comisiones:'v:propio'},
-  supervisor:{hc:'v:equipo',checks:'v:equipo',ventas:'v:equipo',comisiones:'v:equipo',kpis:'v:equipo',incidencias:'vc:equipo'},
-  gerente:{hc:'v:region',checks:'v:region',ventas:'v:region',comisiones:'v:region',kpis:'v:region',incidencias:'vc:region',bajas:'v:region',catalogos:'v:todo'},
-  rrhh:{hc:'vce:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'vce:todo',expediente:'vce:todo',datos_personales:'vce:todo',bajas:'vce:todo',catalogos:'v:todo',usuarios:'v:todo'},
-  nomina:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',incidencias:'ve:todo',expediente:'v:todo',datos_personales:'v:todo',datos_bancarios:'vce:todo',sueldos:'vce:todo',bajas:'v:todo',nomina:'vce:todo',catalogos:'v:todo'},
-  direccion:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'v:todo',bajas:'v:todo',nomina:'v:todo',catalogos:'v:todo',rentabilidad:'v:todo'},
+  supervisor:{hc:'v:equipo',checks:'v:equipo',ventas:'v:equipo',kpis:'v:equipo'},
+  gerente:{hc:'v:region',checks:'v:region',ventas:'v:region',kpis:'v:region',catalogos:'v:todo'},
+  rrhh:{hc:'vce:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'vce:todo',expediente:'vce:todo',datos_personales:'vce:todo',bajas:'vce:todo',nomina:'v:todo',catalogos:'v:todo'},
+  nomina:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'ve:todo',expediente:'v:todo',datos_personales:'v:todo',datos_bancarios:'vce:todo',sueldos:'vce:todo',bajas:'v:todo',nomina:'vce:todo',catalogos:'v:todo'},
+  direccion:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',kpis:'v:todo',catalogos:'v:todo',rentabilidad:'v:todo'},
+  consulta:{kpis:'v:todo',catalogos:'v:todo'},
   admin:Object.fromEntries(TODOS_MOD.map(m=>[m,'vceb:todo']))
 };
 function permObj(s){const[l,a]=s.split(':');return{ver:l.includes('v'),crear:l.includes('c'),editar:l.includes('e'),borrar:l.includes('b'),alcance:a}}
@@ -415,7 +529,7 @@ function demoInit(){
    C('u-rrhh','rrhh','Alejandra Cruz Vega','Analista RH','rrhh'),C('u-rrhh2','rrhh2','Daniel Estrada Pacheco','Auxiliar RH','rrhh'),
    C('u-g1','gerente','Héctor Villarreal Núñez','Gerente Regional','gerente',{region:'Norte'}),C('u-g2','gerente2','Mariana Flores Beltrán','Gerente Regional','gerente',{region:'Centro'}),
    C('u-s1','super','Marco Treviño Leal','Supervisor','supervisor',{region:'Norte',supervisor_id:'u-g1'}),C('u-s2','super2','Karla Domínguez Ríos','Supervisor','supervisor',{region:'Norte',supervisor_id:'u-g1'}),
-   C('u-s3','super3','Sergio Navarro Vega','Supervisor','supervisor',{region:'Centro',supervisor_id:'u-g2'}),C('u-s4','super4','Ileana Guerrero Pérez','Supervisor','supervisor',{region:'Occidente',supervisor_id:null})];
+   C('u-s3','super3','Sergio Navarro Vega','Supervisor','supervisor',{region:'Centro',supervisor_id:'u-g2'}),C('u-s4','super4','Ileana Guerrero Pérez','Supervisor','supervisor',{region:'Occidente',supervisor_id:null}),C('u-consulta','general','Consulta General Demo','Consulta','consulta')];
   D.col.forEach(c=>{if(!usados.has(c.nombre))usados.add(c.nombre)});
   const bajaDias={36:8,37:25,38:47,39:70,35:110};   // índices de promotores que causaron baja
   for(let i=0;i<40;i++){
@@ -741,7 +855,14 @@ const Demo={
   async permisosUsuario(){return D.permUsr.map(p=>({...p,nombre:(dcol(p.colaborador_id)||{}).nombre||''}))},
   async guardarPermisoUsuario(o){const x=D.permUsr.find(p=>p.colaborador_id===o.colaborador_id&&p.modulo===o.modulo);if(x)Object.assign(x,o);else D.permUsr.push({...o});if(D.me&&o.colaborador_id===D.me.id)S.perm=dperm()},
   async borrarPermisoUsuario(colab,modulo){D.permUsr=D.permUsr.filter(p=>!(p.colaborador_id===colab&&p.modulo===modulo));if(D.me&&colab===D.me.id)S.perm=dperm()},
-  async colabsLista(){return D.col.map(c=>({id:c.id,nombre:c.nombre,rol:c.rol}))}
+  async colabsLista(){return D.col.map(c=>({id:c.id,nombre:c.nombre,rol:c.rol}))},
+  async tablero(desde,hasta){await wait(250);return demoTablero(desde,hasta)},
+  async roles(){D.roles=D.roles||ROLES.map(r=>({rol:r,descripcion:ROL_NOM[r]}));return D.roles.map(r=>({...r}))},
+  async adminUsuarios(){return D.col.map(c=>({id:c.id,usuario:c.usuario,nombre:c.nombre,rol:c.rol,puesto:c.puesto,num_tienda:c.num_tienda,estatus:c.estatus,ultimo_acceso:null}))},
+  async adminCrearUsuario(o){if(D.col.some(c=>c.usuario===o.usuario))throw new Error('El usuario '+o.usuario+' ya existe');const id='u-n'+(D.nid++);D.col.push({id,usuario:o.usuario,nombre:o.nombre,puesto:o.puesto||ROL_NOM[o.rol],rol:o.rol,num_empleado:null,num_tienda:o.num_tienda||null,supervisor_id:o.supervisor||null,region:o.region||null,dia_descanso:o.dia_descanso||null,estatus:'Activo',fecha_ingreso:o.fecha_ingreso||hoyMx(),fecha_baja:null,foto_perfil:null,creado:hoyMx()});return id},
+  async adminClave(id,clave){if(String(clave).length<8)throw new Error('La contraseña debe tener al menos 8 caracteres')},
+  async adminRol(id,rol){const c=dcol(id);if(c)c.rol=rol},
+  async adminRolNuevo(rol,descripcion){await this.roles();rol=rol.trim().toLowerCase();if(!/^[a-z][a-z0-9_]{2,30}$/.test(rol))throw new Error('Nombre de rol inválido');if(!D.roles.some(r=>r.rol===rol))D.roles.push({rol,descripcion});else D.roles.find(r=>r.rol===rol).descripcion=descripcion}
 };
 
 /* ===================== Real (Supabase) ===================== */
@@ -884,7 +1005,14 @@ const Real={
   async permisosUsuario(){return(await this._r(this.sb.from('bc_permisos_usuario').select('colaborador_id,modulo,ver,crear,editar,borrar,alcance,colaborador:bc_colaboradores!colaborador_id(nombre)'))).map(p=>({...p,nombre:(p.colaborador||{}).nombre||''}))},
   async guardarPermisoUsuario(o){await this._r(this.sb.from('bc_permisos_usuario').upsert({colaborador_id:o.colaborador_id,modulo:o.modulo,ver:o.ver,crear:o.crear,editar:o.editar,borrar:o.borrar,alcance:o.alcance},{onConflict:'colaborador_id,modulo'}))},
   async borrarPermisoUsuario(colab,modulo){await this._r(this.sb.from('bc_permisos_usuario').delete().eq('colaborador_id',colab).eq('modulo',modulo))},
-  async colabsLista(){return this._colabs()}
+  async colabsLista(){return this._colabs()},
+  async tablero(desde,hasta){const{data,error}=await this.sb.rpc('bc_tablero',{desde,hasta});if(error)throw wrap(error);return data||{}},
+  async roles(){return this._r(this.sb.from('bc_roles').select('rol,descripcion').order('rol'))},
+  async adminUsuarios(){const{data,error}=await this.sb.rpc('bc_admin_usuarios');if(error)throw wrap(error);return data||[]},
+  async adminCrearUsuario(o){const{data,error}=await this.sb.rpc('bc_admin_crear_usuario',{p_usuario:o.usuario,p_nombre:o.nombre,p_rol:o.rol,p_clave:o.clave,p_puesto:o.puesto||null,p_num_tienda:o.num_tienda||null,p_region:o.region||null,p_supervisor:o.supervisor||null,p_dia_descanso:o.dia_descanso||null,p_fecha_ingreso:o.fecha_ingreso||null,p_num_bid:o.num_bid||null});if(error)throw wrap(error);return data},
+  async adminClave(id,clave){const{error}=await this.sb.rpc('bc_admin_clave',{p_id:id,p_clave:clave});if(error)throw wrap(error)},
+  async adminRol(id,rol){const{error}=await this.sb.rpc('bc_admin_rol',{p_id:id,p_rol:rol});if(error)throw wrap(error)},
+  async adminRolNuevo(rol,descripcion){const{error}=await this.sb.rpc('bc_admin_rol_nuevo',{p_rol:rol,p_descripcion:descripcion});if(error)throw wrap(error)}
 };
 
 /* ===================== Capa API: mismas funciones en Real y Demo ===================== */
@@ -894,7 +1022,8 @@ const GATE={colaboradores:'hc',datosPersonales:'datos_personales',guardarDatosPe
  checksSemana:'checks',checksDia:'checks',urlFoto:'checks',incidencias:'incidencias',colabsIncidencia:['incidencias','crear'],crearIncidencia:['incidencias','crear'],resolverIncidencia:['incidencias','editar'],
  ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',kpisTienda:'kpis',kpisPromotor:'kpis',cortesBi:'kpis',franjas:'kpis',franjasUltima:'kpis',ingresosBid:'kpis',rentabilidad:'rentabilidad',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
  nominaPrevia:'nomina',nominaCerrar:['nomina','crear'],tiendas:'catalogos',guardarTienda:['catalogos','editar'],cuotas:'catalogos',guardarCuota:['kpis','editar'],parametros:'catalogos',guardarParametro:['catalogos','editar'],
- permisosRol:'usuarios',guardarPermisoRol:['usuarios','editar'],permisosUsuario:'usuarios',guardarPermisoUsuario:['usuarios','editar'],borrarPermisoUsuario:['usuarios','editar'],colabsLista:'usuarios'};
+ permisosRol:'usuarios',guardarPermisoRol:['usuarios','editar'],permisosUsuario:'usuarios',guardarPermisoUsuario:['usuarios','editar'],borrarPermisoUsuario:['usuarios','editar'],colabsLista:'usuarios',
+ tablero:'kpis',roles:'usuarios',adminUsuarios:['usuarios','crear'],adminCrearUsuario:['usuarios','crear'],adminClave:['usuarios','crear'],adminRol:['usuarios','crear'],adminRolNuevo:['usuarios','crear']};
 const IMPL=DEMO?Demo:Real;
 const API=new Proxy(IMPL,{get(t,k){
   const f=t[k];if(typeof f!=='function')return f;
@@ -911,7 +1040,7 @@ const prim=n=>String(n||'').trim().split(/\s+/)[0]||'';
 function vLogin(err){
   $('#app').innerHTML=`<div class="login"><div class="login-l"><img class="logo" src="${LOGO}" alt="Black Mermaid Capital"><div><h1>Portal<br>Brades<b>card</b></h1><p>Recursos humanos, checks, ventas, nómina y KPIs de la operación Bradescard en un solo lugar.</p></div><img class="ry" src="${RY}" alt="Rhyno, la mascota"></div>
   <div class="login-r"><form id="lf" autocomplete="on"><h2>Entrar</h2><div class="mut">Usa tu usuario de oficina.</div>
-  ${DEMO?'<div class="msg info">Modo demo con datos simulados. Usuarios: admin, direccion, nomina, rrhh, gerente, supervisor y promotor. Contraseña: demo.</div>':''}
+  ${DEMO?'<div class="msg info">Modo demo con datos simulados. Usuarios: admin, direccion, nomina, rrhh, gerente, supervisor, consulta y promotor. Contraseña: demo.</div>':''}
   <label class="lb" for="lu">Usuario</label><div class="dom"><input id="lu" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required value="${DEMO?'admin':''}"><span>${esc(CFG.dominio)}</span></div>
   <label class="lb" for="lp">Contraseña</label><input id="lp" name="password" type="password" autocomplete="current-password" required value="${DEMO?'demo':''}">
   <div id="lerr" role="alert">${err?`<div class="msg err">${esc(err)}</div>`:''}</div>
@@ -930,34 +1059,40 @@ async function entrar(){
   }catch(e){vLogin(errTxt(e));return}
   if(S.rol==='promotor'){vPromotor();return}
   vShell();
-  const h=(location.hash||'').replace('#/','');go(MODS.some(m=>m[0]===h)&&(h==='inicio'||can(h))?h:'inicio');
+  const h=(location.hash||'').replace('#/','');go(mVis(h)?h:primera());
 }
-const demoBar=()=>DEMO?`<div class="demo-b"><span>Modo demo</span><label class="sr" for="drol">Rol de la demo</label><select id="drol" onchange="cambiaRol(this.value)">${['admin','direccion','nomina','rrhh','gerente','supervisor','promotor'].map(r=>`<option value="${r}" ${S.demoRol===r?'selected':''}>${ROL_NOM[r]}</option>`).join('')}</select></div>`:'';
+const primera=()=>(MODS.find(m=>m[2]&&m[3]())||['inicio'])[0];
+const demoBar=()=>DEMO?`<div class="demo-b"><span>Modo demo</span><label class="sr" for="drol">Rol de la demo</label><select id="drol" onchange="cambiaRol(this.value)">${['admin','direccion','nomina','rrhh','gerente','supervisor','consulta','promotor'].map(r=>`<option value="${r}" ${S.demoRol===r?'selected':''}>${ROL_NOM[r]}</option>`).join('')}</select></div>`:'';
 function vPromotor(){
   $('#app').innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;flex-direction:column;gap:14px"><div style="width:100%;max-width:440px;text-align:center" class="card"><img src="${RY}" alt="Rhyno" style="width:150px"><h2>Esta es la app de oficina</h2><p class="mut">Tu usuario es de promotor. Para registrar checks y ventas y ver tus comisiones usa la app Rhyno.</p><a class="btn blk" href="../rhyno/" style="text-decoration:none;min-height:44px">Ir a Rhyno</a><p><button class="btn sec sm" onclick="salir()">Salir</button></p></div>${demoBar()}</div>`;
 }
 async function cambiaRol(r){Demo.setRol(r);await entrar();if(r!=='promotor')toast('Rol: '+ROL_NOM[r])}
 async function salir(){await API.logout();S.res=null;S.perm={};location.hash='';vLogin()}
 function vShell(){
-  const vis=MODS.filter(m=>m[0]==='inicio'||can(m[0]));
+  const cerr=g=>{try{return localStorage.getItem('bc_ng_'+g)==='1'}catch(e){return false}};
+  const nav=GRUPOS.map(g=>{const it=MODS.filter(m=>m[2]===g&&m[3]());if(!it.length)return'';
+    return `<div class="ng${cerr(g)?' cerr':''}" data-g="${g}"><button class="ngh" aria-expanded="${!cerr(g)}" onclick="ngTg('${g}')">${g}<span aria-hidden="true">▾</span></button><div class="ngi">${it.map(([k,n])=>`<button data-m="${k}" onclick="go('${k}')">${svgI(k)}<span>${n}</span></button>`).join('')}</div></div>`}).join('');
+  try{document.body.classList.toggle('nmin',localStorage.getItem('bc_nmin')==='1')}catch(e){}
   $('#app').innerHTML=`<aside class="side" id="side" aria-label="Menú principal"><div class="brand"><img src="${LOGO}" alt="Black Mermaid Capital"><div><b>Portal <i>Bradescard</i></b><small>Oficina</small></div></div>
-  <nav class="nav" id="nav">${vis.map(([k,n])=>`<button data-m="${k}" onclick="go('${k}')">${svgI(k)}<span>${n}</span></button>`).join('')}</nav>
+  <nav class="nav" id="nav">${nav||`<button data-m="inicio" onclick="go('inicio')">${svgI('inicio')}<span>Inicio</span></button>`}</nav>
   <div class="side-ry"><img src="${RY}" alt=""></div><div class="side-ft">${esc(ROL_NOM[S.rol]||S.rol)}</div></aside><div class="overlay" onclick="menu(false)"></div>
-  <div class="main"><header class="topbar"><button class="burger" aria-label="Abrir menú" onclick="menu(true)">${svgI('catalogos')}</button><h1 id="ttl"></h1><span class="sp"></span>${demoBar()}<div class="who"><b>${esc(S.me.nombre||'')}</b><span class="mut">${esc(ROL_NOM[S.rol]||S.rol)}</span></div><button class="btn sec sm" onclick="salir()">Salir</button></header>
+  <div class="main"><header class="topbar"><button class="burger" aria-label="Mostrar u ocultar el menú" onclick="menuTg()">${svgI('menu')}</button><h1 id="ttl"></h1><span class="sp"></span>${demoBar()}<div class="who"><b>${esc(S.me.nombre||'')}</b><span class="mut">${esc(ROL_NOM[S.rol]||S.rol)}</span></div><button class="btn sec sm" onclick="salir()">Salir</button></header>
   <main class="content" id="view" tabindex="-1"></main></div>`;
 }
 const menu=o=>document.body.classList.toggle('mo',o);
+function menuTg(){const B=document.body.classList;if(matchMedia('(max-width:900px)').matches){B.toggle('nmin',false);menu(!B.contains('mo'))}else{const v=B.toggle('nmin');try{localStorage.setItem('bc_nmin',v?'1':'')}catch(e){}}}
+function ngTg(g){const el=$(`.ng[data-g="${g}"]`);if(!el)return;const c=el.classList.toggle('cerr');$('.ngh',el).setAttribute('aria-expanded',!c);try{localStorage.setItem('bc_ng_'+g,c?'1':'')}catch(e){}}
 async function go(mod){
-  if(mod!=='inicio'&&!can(mod))mod='inicio';
-  menu(false);S.mod=mod;history.replaceState(null,'','#/'+mod);
-  $$('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.m===mod?'page':'false'));
+  if(!mVis(mod))mod=primera();
+  menu(false);document.body.classList.toggle('fbo',false);S.mod=mod;S.post=null;history.replaceState(null,'','#/'+mod);
+  $$('#nav button[data-m]').forEach(b=>b.setAttribute('aria-current',b.dataset.m===mod?'page':'false'));
   const t=MODS.find(m=>m[0]===mod);$('#ttl').textContent=t?t[1]:'';document.title=(t?t[1]+' · ':'')+'Portal Bradescard';
   const my=++TOK;$('#view').innerHTML=spinner();
   try{const h=await VIEWS[mod]();if(my!==TOK)return;$('#view').innerHTML=h;drawAll();if(S.post){const f=S.post;S.post=null;f()}window.scrollTo(0,0)}
   catch(e){if(my!==TOK)return;$('#view').innerHTML=errCard(errTxt(e))}
 }
 const redraw=()=>go(S.mod);
-addEventListener('hashchange',()=>{const h=location.hash.replace('#/','');if(S.res&&S.rol!=='promotor'&&h!==S.mod&&MODS.some(m=>m[0]===h))go(h)});
+addEventListener('hashchange',()=>{const h=location.hash.replace('#/','');if(S.res&&S.rol!=='promotor'&&h!==S.mod&&mVis(h))go(h)});
 
 /* ===================== Inicio ===================== */
 VIEWS.inicio=async()=>{
@@ -1321,6 +1456,7 @@ function kbDraw(){
     <details class="card"><summary><b>Cómo se calculan</b></summary><p class="sub" style="margin-top:8px">TXH: trámites por hora; las horas son los días con al menos un trámite × 8. AMD: activación el mismo día de la solicitud, solo PLCC y Visa, meta 95 %, medida hasta el corte de activaciones (T-2). Conversión: trámites / tickets, meta 4 % GCC y 7 % Promoda. Alcance: activaciones / meta prorrateada al día. Grupos: 1 mala conversión, 2 regular, 3 excelente. Los trámites tienen corte T-1 y las activaciones T-2.</p><p class="sub">Semáforo de TXH (por promotor): umbrales oficiales de Bradescard según la cadena y los días de antigüedad (hasta la fecha final del filtro menos la fecha de ingreso). GCC: 0-30 días, bueno desde 1.49 y regular desde 1.25; 31-89 días, 1.82 y 1.50; 90 o más, 2.00 y 1.82. Promoda: 0-30 días, 0.60 y 0.31; 31-89 días, 0.80 y 0.51; 90 o más, 0.80 y 0.60. Por debajo del regular es oportunidad (rojo). Sin fecha de ingreso no hay color.</p><p class="sub">PLCC rechazado en los archivos significa que la solicitud no pasó a Visa; el trámite es válido y cuenta para TXH y conversión.</p></details>`);
   drawAll();
 }
+VIEWS.rent=async()=>{const hoy=hoyMx();M.kt='rent';M.rt={mes:addDays(hoy,-1).slice(0,7),req:0,d:null,vista:'mes',ok:false,par:{},s:null};S.post=rtCarga;return `<div id="kpf"></div><div id="kpb">${spinner()}</div>`};
 /* --- Pestaña Rentabilidad: bc_rentabilidad(p_mes), un objeto con el estado de resultados del mes --- */
 const rtF0=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:0,maximumFractionDigits:0}),rtF2=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2,maximumFractionDigits:2});
 const rtM0=v=>v==null||!isFinite(v)?'—':rtF0.format(v);
@@ -1658,16 +1794,53 @@ function catParam(p){
 /* ===================== Usuarios y permisos ===================== */
 const ALC={todo:'todo',region:'región',equipo:'equipo',propio:'propio'};
 const permTxt=p=>!p||!p.ver?'—':['V',p.crear&&'C',p.editar&&'E',p.borrar&&'B'].filter(Boolean).join(' ')+' · '+ALC[p.alcance];
-VIEWS.usuarios=async()=>{M.us={tab:'roles'};S.post=usDraw;return `<div class="msg info">El alta de usuarios por ahora se hace con el script <b>bc_alta.py</b> (carpeta admin). Desde el portal se necesitará una Edge Function con la llave de servicio.</div><div class="card"><div class="seg" id="ust" role="group" aria-label="Sección"></div><div id="usb" style="margin-top:12px"></div></div>`};
+VIEWS.usuarios=async()=>{M.us={tab:'cuentas'};S.post=usDraw;return `<div class="card"><div class="seg" id="ust" role="group" aria-label="Sección"></div><div id="usb" style="margin-top:12px"></div></div>`};
+async function usRoles(){try{(await API.roles()).forEach(r=>{if(!ROLES.includes(r.rol))ROLES.splice(ROLES.indexOf('promotor'),0,r.rol);if(!ROL_NOM[r.rol])ROL_NOM[r.rol]=r.descripcion||r.rol})}catch(e){}}
+const genClave=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',v=crypto.getRandomValues(new Uint32Array(10));let c='';for(let i=0;i<10;i++)c+=a[v[i]%a.length];return /\d/.test(c)&&/[A-Z]/.test(c)&&/[a-z]/.test(c)?c:genClave()};
+const claveField=(id)=>`<label class="lb" for="${id}">Contraseña</label><div class="dom"><input id="${id}" required minlength="8" autocomplete="new-password" spellcheck="false" value="${genClave()}"><button type="button" class="btn sec sm" style="border-radius:0 9px 9px 0;min-height:38px" onclick="this.previousElementSibling.value=genClave()">Generar</button></div>`;
+function claveUnaVez(t,usr,clave){modal(`<h2>${esc(t)}</h2><p>Copia la contraseña ahora: no se vuelve a mostrar ni se guarda en el portal.</p><dl class="kv"><dt>Usuario</dt><dd>${esc(usr)}</dd><dt>Contraseña</dt><dd><code style="font-size:16px">${esc(clave)}</code></dd></dl><div class="acts"><button class="btn sec" onclick="navigator.clipboard&&navigator.clipboard.writeText(${esc(JSON.stringify(clave))}).then(()=>toast('Contraseña copiada'))">Copiar contraseña</button><button class="btn" data-close>Listo</button></div>`,{label:t})}
+async function usNuevo(){
+  let ts=[];try{ts=await API.tiendas()}catch(e){}
+  const jef=(M.us.u||[]).filter(u=>['supervisor','gerente'].includes(u.rol)&&u.estatus==='Activo');
+  const bk=modal(`<h2>Nuevo usuario</h2><div class="mut">Entra con usuario${esc(CFG.dominio)} y la contraseña que le des.</div><form id="unf" autocomplete="off">
+   <div class="grid g2" style="margin:0"><div>${field('Usuario','un_u','text','','required pattern="[a-z0-9][a-z0-9._\\-]{2,40}" autocapitalize="off" spellcheck="false" placeholder="nombre.apellido"')}</div><div>${field('Nombre completo','un_n','text','','required')}</div>
+   <div>${selField('Rol','un_r',ROLES.filter(r=>r!=='admin').map(r=>[r,ROL_NOM[r]||r]),'consulta')}</div><div>${claveField('un_c')}</div>
+   <div>${field('Puesto','un_p','text','','')}</div><div>${selField('Tienda (promotores)','un_t',[['','Sin tienda']].concat(ts.map(t=>[t.num_tienda,t.nombre+' ('+t.num_tienda+')'])),'')}</div>
+   <div>${field('Región','un_g','text','','')}</div><div>${selField('Jefe directo','un_s',[['','Sin jefe']].concat(jef.map(j=>[j.id,j.nombre])),'')}</div>
+   <div>${selField('Día de descanso','un_d',[['','—']].concat([1,2,3,4,5,6,7].map(d=>[d,DIAS_L[d]])),'')}</div><div>${field('Fecha de ingreso','un_f','date',hoyMx(),'')}</div>
+   <div>${field('BID Bradescard','un_b','text','','inputmode="numeric"')}</div></div>
+   <div id="unerr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Crear usuario</button></div></form>`,{label:'Nuevo usuario'});
+  $('#unf',bk).onsubmit=async e=>{e.preventDefault();const v=id=>$('#'+id,bk).value.trim(),o={usuario:v('un_u').toLowerCase(),nombre:v('un_n'),rol:v('un_r'),clave:v('un_c'),puesto:v('un_p'),num_tienda:v('un_t'),region:v('un_g'),supervisor:v('un_s'),dia_descanso:v('un_d')?+v('un_d'):null,fecha_ingreso:v('un_f'),num_bid:v('un_b')};
+    if(o.clave.length<8){$('#unerr',bk).innerHTML='<div class="msg err">La contraseña debe tener al menos 8 caracteres.</div>';return}
+    try{await API.adminCrearUsuario(o);closeModal(bk);claveUnaVez('Usuario creado',o.usuario+CFG.dominio,o.clave);usDraw()}catch(x){$('#unerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
+function usClave(id){
+  const u=(M.us.u||[]).find(x=>x.id===id)||{};
+  const bk=modal(`<h2>Cambiar contraseña</h2><div class="mut">${esc(u.nombre||'')} · ${esc(u.usuario||'')}</div><form id="ucf">${claveField('uc_c')}<div id="ucerr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`,{label:'Cambiar contraseña'});
+  $('#ucf',bk).onsubmit=async e=>{e.preventDefault();const c=$('#uc_c',bk).value.trim();try{await API.adminClave(id,c);closeModal(bk);claveUnaVez('Contraseña cambiada',(u.usuario||'')+CFG.dominio,c)}catch(x){$('#ucerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
+function usRol(id){
+  const u=(M.us.u||[]).find(x=>x.id===id)||{};
+  const bk=modal(`<h2>Cambiar rol</h2><div class="mut">${esc(u.nombre||'')}</div><form id="urf">${selField('Rol','ur_r',ROLES.map(r=>[r,ROL_NOM[r]||r]),u.rol)}<div id="urerr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`,{label:'Cambiar rol'});
+  $('#urf',bk).onsubmit=async e=>{e.preventDefault();try{await API.adminRol(id,$('#ur_r',bk).value);closeModal(bk);toast('Rol cambiado');usDraw()}catch(x){$('#urerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
+function rolNuevo(){
+  const bk=modal(`<h2>Nuevo rol</h2><div class="mut">Después dale permisos en la matriz por rol.</div><form id="rnf">${field('Clave del rol','rn_r','text','','required pattern="[a-z][a-z0-9_]{2,30}" placeholder="ejemplo: analista"')}${field('Nombre visible','rn_d','text','','required')}<div id="rnerr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Crear rol</button></div></form>`,{label:'Nuevo rol'});
+  $('#rnf',bk).onsubmit=async e=>{e.preventDefault();const r=$('#rn_r',bk).value.trim().toLowerCase(),d=$('#rn_d',bk).value.trim();try{await API.adminRolNuevo(r,d);ROL_NOM[r]=d;await usRoles();closeModal(bk);toast('Rol creado');M.us.tab='roles';usDraw()}catch(x){$('#rnerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
 async function usDraw(){
   const m=M.us,ed=can('usuarios','editar');
-  setHtml('ust',[['roles','Matriz por rol'],['usuarios','Excepciones por usuario']].map(([k,t])=>`<button aria-pressed="${m.tab===k}" onclick="M.us.tab='${k}';usDraw()">${t}</button>`).join(''));
+  setHtml('ust',[['cuentas','Usuarios'],['roles','Matriz por rol'],['usuarios','Excepciones por usuario']].map(([k,t])=>`<button aria-pressed="${m.tab===k}" onclick="M.us.tab='${k}';usDraw()">${t}</button>`).join(''));
   setHtml('usb',spinner());
   try{
-    if(m.tab==='roles'){
+    await usRoles();
+    if(m.tab==='cuentas'){
+      m.u=await API.adminUsuarios();
+      setHtml('usb',`<div class="tools"><button class="btn" onclick="usNuevo()">Nuevo usuario</button><span class="sp"></span><span class="mut">${m.u.filter(u=>u.estatus==='Activo').length} activos</span></div>`+tbl('us0',[{h:'Nombre',t:1,v:r=>r.nombre},{h:'Usuario',t:1,v:r=>r.usuario},{h:'Rol',t:1,v:r=>ROL_NOM[r.rol]||r.rol},{h:'Puesto',t:1,v:r=>r.puesto||''},{h:'Tienda',t:1,v:r=>r.num_tienda||''},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>estPill(r.estatus)},{h:'Último acceso',t:1,v:r=>r.ultimo_acceso||'',r:r=>r.ultimo_acceso?fCorta(mxDate(r.ultimo_acceso))+' '+hhmm(r.ultimo_acceso):'—'},{h:'Acciones',t:1,v:()=>'',r:r=>r.rol==='admin'?'<span class="mut">—</span>':`<button class="btn sec sm" onclick="usRol('${r.id}')">Rol</button> <button class="btn sec sm" onclick="usClave('${r.id}')">Contraseña</button>`}],m.u,{sort:0,file:'usuarios',cls:'fc'}));
+    }else if(m.tab==='roles'){
       m.pr=await API.permisosRol();const g=(r,mo)=>m.pr.find(p=>p.rol===r&&p.modulo===mo);
       const rows=TODOS_MOD.map(mo=>({mo}));
-      setHtml('usb',`<p class="sub">V ver, C crear, E editar, B borrar · alcance: todo, región, equipo o propio.${ed?' Toca una celda para cambiarla.':' Solo el administrador cambia permisos.'}</p>`+tbl('us1',[{h:'Módulo',t:1,v:r=>MOD_NOM[r.mo]}].concat(ROLES.map(ro=>({h:ROL_NOM[ro],t:1,v:r=>permTxt(g(ro,r.mo)),r:r=>ed?`<button class="btn sec sm" style="min-height:28px;font-weight:500" onclick="permEdit('${ro}','${r.mo}')" aria-label="Editar ${MOD_NOM[r.mo]} de ${ROL_NOM[ro]}">${esc(permTxt(g(ro,r.mo)))}</button>`:esc(permTxt(g(ro,r.mo)))}))),rows,{sort:-1,file:'permisos_por_rol'}));
+      setHtml('usb',`<div class="tools"><p class="sub" style="margin:0;flex:1">V ver, C crear, E editar, B borrar · alcance: todo, región, equipo o propio.${ed?' Toca una celda para cambiarla.':' Solo el administrador cambia permisos.'}</p>${ed?'<button class="btn sec sm" onclick="rolNuevo()">Nuevo rol</button>':''}</div>`+tbl('us1',[{h:'Módulo',t:1,v:r=>MOD_NOM[r.mo]}].concat(ROLES.map(ro=>({h:ROL_NOM[ro],t:1,v:r=>permTxt(g(ro,r.mo)),r:r=>ed?`<button class="btn sec sm" style="min-height:28px;font-weight:500" onclick="permEdit('${ro}','${r.mo}')" aria-label="Editar ${MOD_NOM[r.mo]} de ${ROL_NOM[ro]}">${esc(permTxt(g(ro,r.mo)))}</button>`:esc(permTxt(g(ro,r.mo)))}))),rows,{sort:-1,file:'permisos_por_rol'}));
     }else{
       m.pu=await API.permisosUsuario();
       setHtml('usb',`<p class="sub">Si existe una excepción, manda sobre el permiso del rol de esa persona.</p>${ed?'<div class="tools"><button class="btn" onclick="permUsrNueva()">Agregar excepción</button></div>':''}`+tbl('us2',[{h:'Colaborador',t:1,v:r=>r.nombre},{h:'Módulo',t:1,v:r=>MOD_NOM[r.modulo]},{h:'Permisos',t:1,v:r=>permTxt(r)},{h:'Alcance',t:1,v:r=>ALC[r.alcance]}].concat(ed?[{h:'Acciones',t:1,v:()=>'',r:r=>`<button class="btn sm sec" onclick="permUsrQuitar('${r.colaborador_id}','${r.modulo}')">Quitar</button>`}]:[]),m.pu,{sort:0,file:'excepciones_usuario'}));
@@ -1688,6 +1861,313 @@ async function permUsrNueva(){
   $('#puf',bk).onsubmit=async e=>{e.preventDefault();try{await API.guardarPermisoUsuario({colaborador_id:$('#puc',bk).value,modulo:$('#pum',bk).value,...permLee(bk)});closeModal(bk);toast('Excepción guardada');usDraw()}catch(x){$('#puerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
 }
 async function permUsrQuitar(colab,mod){if(!await confirmar('Quitar excepción','La persona vuelve a usar los permisos de su rol.','Quitar'))return;try{await API.borrarPermisoUsuario(colab,mod);toast('Excepción quitada');usDraw()}catch(e){toast(errTxt(e))}}
+
+/* ===================== Tablero: Resumen, KPIs, Ventas, HC y PDV's (una sola llamada: bc_tablero) ===================== */
+const CATS=[['alta','Alta (con compra)','verde'],['sincompra','Aprobada sin compra','amar'],['porconf','Aprobada, por confirmar compra','azul'],['novisa','No pasó a Visa','gris'],['rech','Rechazada','rojo'],['otro','En proceso','gris']];
+const CAT_NOM=Object.fromEntries(CATS.map(c=>[c[0],c[1]])),CAT_CLS=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
+function tbCat(t,corteA){
+  const e=String(t.estatus||'').toUpperCase(),p=String(t.producto||'').toUpperCase();
+  if(t.activada)return 'alta';
+  if(t.aprobado)return corteA&&t.fecha<=corteA?'sincompra':'porconf';
+  if(e.includes('RECHAZ'))return p==='PLCC'?'novisa':'rech';
+  return 'otro';
+}
+const semNv=v=>v==null?['Sin dato','gris']:v<60?['Crítico','rojo']:v<75?['Regular','nar']:v<90?['Atención','amar']:['Bien','verde'];
+const dRange=(a,b)=>{const o=[];if(!a||!b)return o;for(let d=a;d<=b;d=addDays(d,1))o.push(d);return o};
+const finMes=s=>{const y=+s.slice(0,4),m=+s.slice(5,7);return s.slice(0,8)+pad(new Date(Date.UTC(y,m,0)).getUTCDate())};
+const dDif=(a,b)=>Math.round((Date.UTC(+b.slice(0,4),+b.slice(5,7)-1,+b.slice(8,10))-Date.UTC(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)))/864e5);
+const esp6=n=>n-Math.floor(n/7);   // días esperados: 6 por semana
+const TBDEF=[
+ ['Trámites correctos','Solicitudes válidas que Bradescard registra. Incluye las que no pasaron a Visa.'],
+ ['No pasó a Visa','La solicitud se quedó en tarjeta departamental (PLCC). Es un trámite válido, no un error.'],
+ ['Aprobadas','Tarjetas Visa aprobadas. % aprobación = aprobadas ÷ trámites correctos.'],
+ ['Altas','Tarjeta aprobada que ya tuvo su primera compra. Es lo que Bradescard paga.'],
+ ['Aprobada sin compra','Se aprobó pero no tuvo compra (no hubo alta). Es una venta que se puede rescatar.'],
+ ['AMD','Alta el mismo día: aprobadas con compra el mismo día de la solicitud ÷ aprobadas. Meta 95%. La compra se sabe dos días después.'],
+ ['TXH','Trámites por hora: trámites correctos ÷ (días con trámite × 8 horas). El semáforo depende de la cadena y la antigüedad del promotor.'],
+ ['Conversión','Trámites correctos ÷ tickets de la tienda en el periodo. Meta 4% en GCC y 7% en Promoda.'],
+ ['Cuota provisional','1 tarjeta aprobada por promotor por día que le toca trabajar (sin su día de descanso). Una tienda con 2 promotores tiene cuota de 2 al día.'],
+ ['Alcance','Aprobadas ÷ cuota. Rojo menos de 60%, naranja 60 a 75%, ámbar 75 a 90%, verde 90% o más.'],
+ ['Cobertura','Días con al menos un trámite ÷ días esperados (6 por semana). Por ahora se mide así; luego se sumarán los checks.'],
+ ['Asistencia','Días del promotor con al menos un trámite ÷ días que le tocaba trabajar.'],
+ ['Vacante','Tienda sin promotor activo asignado.']];
+const tbTip=(t,k)=>{const d=TBDEF.find(x=>x[0]===k);return d?`<span class="tip" tabindex="0" title="${esc(d[1])}" aria-label="${esc(k+': '+d[1])}">?</span>`:''};
+
+/* --- Cálculo puro: datos de bc_tablero + filtros → todo lo agregado (se prueba con node) --- */
+function TB_calc(D,f,hoy){
+  hoy=hoy||hoyMx();
+  const C=D.cortes||{},P=D.parametros||{},HR=+P.horas_txh||8,corteT=C.tramites||null,corteA=C.activaciones||null;
+  const metaAmd=+P.meta_amd_pct||95,metaConv=c=>String(c||'').toUpperCase()==='GCC'?+P.meta_conv_gcc_pct||4:+P.meta_conv_promoda_pct||7;
+  const nrtAll=(D.nrt||[]).filter(n=>!corteT||n.fecha>corteT);
+  const ultimo=[corteT].concat(nrtAll.map(n=>n.fecha)).filter(Boolean).sort().pop()||null;
+  const fin=[f.hasta,hoy].concat(ultimo?[ultimo]:[]).sort()[0];
+  const dias=fin>=f.desde?dRange(f.desde,fin):[];
+  const TI=(D.tiendas||[]).map(t=>({...t})),TM=Object.fromEntries(TI.map(t=>[t.num_tienda,t]));
+  const PE=D.personas||[],PM=Object.fromEntries(PE.map(p=>[p.id,p])),BID={};
+  PE.forEach(p=>{if(p.num_soc)BID[p.num_soc]=p.id});PE.forEach(p=>{if(p.num_bid)BID[p.num_bid]=p.id});
+  const pid=x=>x.promotor_id||BID[x.num_bid]||'bid:'+(x.num_bid||'?');
+  const nom=k=>PM[k]?PM[k].nombre:'BID '+String(k).slice(4)+' sin alta';
+  // historial de tienda por persona (para repartir cuota y cobertura cuando cambia de tienda)
+  const H={};(D.tramites||[]).concat(nrtAll).forEach(x=>{const k=pid(x);(H[k]=H[k]||[]).push([x.fecha,x.num_tienda])});
+  Object.values(H).forEach(a=>a.sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0));
+  const tDia=(k,d)=>{const a=H[k],p=PM[k];if(!a)return p&&p.num_tienda;if(d>a[a.length-1][0])return(p&&p.num_tienda)||a[a.length-1][1];let r=null;for(const x of a){if(x[0]<=d)r=x[1];else break}return r||a[0][1]};
+  const labDia=(p,d)=>{if(p.rol!=='promotor'||!p.fecha_ingreso||d<p.fecha_ingreso||(p.fecha_baja&&d>=p.fecha_baja)||isoDow(d)===(+p.dia_descanso||7))return null;
+    const t=tDia(p.id,d),ti=TM[t];if(!ti||(ti.fecha_apertura&&d<ti.fecha_apertura))return null;return t};
+  // hechos
+  const TR=(D.tramites||[]).filter(t=>t.fecha>=f.desde&&t.fecha<=fin).map(t=>({...t,pid:pid(t),cat:tbCat(t,corteA)}));
+  const NR=nrtAll.filter(n=>n.fecha>=f.desde&&n.fecha<=fin).map(n=>({...n,pid:pid(n)}));
+  const LAB=[];PE.forEach(p=>dias.forEach(d=>{const t=labDia(p,d);if(t)LAB.push({pid:p.id,fecha:d,num_tienda:t})}));
+  // situación de tienda (sin filtros de persona)
+  const actT={};PE.filter(p=>p.rol==='promotor'&&p.estatus==='Activo'&&p.num_tienda).forEach(p=>(actT[p.num_tienda]=actT[p.num_tienda]||[]).push(p));
+  const cubT={};TR.forEach(x=>(cubT[x.num_tienda]=cubT[x.num_tienda]||new Set()).add(x.fecha));NR.forEach(x=>{if(+x.correctos>0||+x.tramites>0)(cubT[x.num_tienda]=cubT[x.num_tienda]||new Set()).add(x.fecha)});
+  TI.forEach(t=>{t.proms=(actT[t.num_tienda]||[]).map(p=>p.nombre);t.sit=t.proms.length?'Con promotor':'Vacante';
+    const n=dias.filter(d=>!t.fecha_apertura||d>=t.fecha_apertura).length;t.esp=esp6(n);t.cub=(cubT[t.num_tienda]||new Set()).size;
+    t.cob=t.esp?Math.min(100,t.cub/t.esp*100):null;t.cobCat=t.cob==null?'':t.cob>=90?'completa':t.cub>0?'parcial':'sin';
+    t.ticketsDia=t.tickets_mes&&t.bi_corte?t.tickets_mes/+t.bi_corte.slice(8,10):null;t.tickets=t.ticketsDia!=null?t.ticketsDia*dias.length:null});
+  // filtros
+  const okT=t=>t&&(!f.estado||t.estado===f.estado)&&(!f.cadena||t.cadena===f.cadena)&&(!f.sit||t.sit===f.sit)&&(!f.cob||t.cobCat===f.cob)&&(!f.tienda||t.num_tienda===f.tienda);
+  const okX=x=>okT(TM[x.num_tienda])&&(!f.prom||x.pid===f.prom);
+  const tr=TR.filter(okX),nr=NR.filter(okX),lab=LAB.filter(okX),tis=TI.filter(okT);
+  // agregados genéricos
+  const z=()=>({corr:0,apr:0,alta:0,sincompra:0,porconf:0,novisa:0,rech:0,otro:0,amdN:0,amdD:0,cuota:0,pre:0,preApr:0,dias:new Set(),diasT:new Set()});
+  const addT=(o,x)=>{o.corr++;o[x.cat]++;if(x.aprobado)o.apr++;if(x.aprobado&&corteA&&x.fecha<=corteA){o.amdD++;if(x.amd)o.amdN++}o.dias.add(x.fecha);o.diasT.add(x.fecha+'|'+x.num_tienda)};
+  const addN=(o,n)=>{const c=+n.correctos||0,a=+n.aprobados||0,r=+n.rechazados||0;o.corr+=c;o.apr+=a;o.porconf+=a;o.novisa+=r;o.otro+=Math.max(0,c-a-r);o.pre+=c;o.preApr+=a;if(c>0||+n.tramites>0){o.dias.add(n.fecha);o.diasT.add(n.fecha+'|'+n.num_tienda)}};
+  const fin_=o=>Object.assign(o,{alc:pct(o.apr,o.cuota),amd:pct(o.amdN,o.amdD),aprPct:pct(o.apr,o.corr),txh:o.dias.size?o.corr/(o.dias.size*HR):null,nd:o.dias.size});
+  const grp=(kf)=>{const m=new Map(),g=k=>{if(!m.has(k))m.set(k,z());return m.get(k)};tr.forEach(x=>addT(g(kf(x)),x));nr.forEach(x=>addN(g(kf(x)),x));lab.forEach(x=>g(kf(x)).cuota++);m.forEach(fin_);return m};
+  const tot=fin_(z());tr.forEach(x=>addT(tot,x));nr.forEach(x=>addN(tot,x));tot.cuota=lab.length;fin_(tot);
+  // por tienda
+  const gT=grp(x=>x.num_tienda);
+  const porTienda=tis.map(t=>{const o=gT.get(t.num_tienda)||fin_(z());const conv=t.tickets?o.corr/t.tickets*100:null;
+    return{...t,...o,conv,metaConv:metaConv(t.cadena),txhT:o.dias.size?o.corr/(o.dias.size*HR*Math.max(1,(actT[t.num_tienda]||[]).length)):null}});
+  tot.tick=sumBy(porTienda.filter(t=>t.tickets),t=>t.tickets);tot.corrTick=sumBy(porTienda.filter(t=>t.tickets),t=>t.corr);tot.conv=tot.tick?tot.corrTick/tot.tick*100:null;
+  tot.esp=sumBy(tis,t=>t.esp);tot.cub=sumBy(tis,t=>t.cub);tot.cob=tot.esp?Math.min(100,tot.cub/tot.esp*100):null;
+  // por promotor (cualquiera con cuota o trámites)
+  const gP=grp(x=>x.pid),labP={};lab.forEach(x=>labP[x.pid]=(labP[x.pid]||0)+1);
+  const porProm=[...gP.keys()].map(k=>{const o=gP.get(k),p=PM[k]||{},t=TM[p.num_tienda]||TM[tDia(k,fin)]||{},ant=p.fecha_ingreso?Math.max(0,dDif(p.fecha_ingreso,fin||hoy)):null;
+    return{...o,pid:k,nombre:nom(k),rol:p.rol||'sin alta',estatus:p.estatus||'',num_tienda:p.num_tienda||tDia(k,fin)||'',tienda:t.nombre||'',cadena:t.cadena||'',estado:t.estado||'',fecha_ingreso:p.fecha_ingreso||null,fecha_baja:p.fecha_baja||null,ant,
+      lab:labP[k]||0,asis:pct(o.dias.size,labP[k]||0),nivel:txhNivel(t.cadena,ant,o.txh),porDia:labP[k]?o.apr/labP[k]:null}});
+  // por día
+  const gD=grp(x=>x.fecha),porDia=dias.map(d=>{const o=gD.get(d)||fin_(z());return{...o,fecha:d,tiendas:new Set([...o.diasT].map(s=>s.split('|')[1])).size,pre:corteT&&d>corteT}});
+  // matriz de cobertura
+  const labTD={};lab.forEach(x=>{const k=x.num_tienda+'|'+x.fecha;labTD[k]=(labTD[k]||0)+1});
+  const corrTD={};tr.forEach(x=>{const k=x.num_tienda+'|'+x.fecha;corrTD[k]=(corrTD[k]||0)+1});nr.forEach(x=>{const k=x.num_tienda+'|'+x.fecha;corrTD[k]=(corrTD[k]||0)+(+x.correctos||0)});
+  const matriz=tis.map(t=>({t,cel:dias.map(d=>{const k=t.num_tienda+'|'+d,n=corrTD[k]||0;return{d,n,lab:labTD[k]||0,st:t.fecha_apertura&&d<t.fecha_apertura?'pre':n>0?'cub':(labTD[k]||0)?'sin':'vac'}})}));
+  // tienda vs promotor
+  const gTP=grp(x=>x.num_tienda+'|'+x.pid);
+  const tvp=[...gTP.entries()].filter(([,o])=>o.corr||o.cuota).map(([k,o])=>{const[t,p]=k.split('|'),ds=[...o.dias].sort();return{...o,num_tienda:t,tienda:(TM[t]||{}).nombre||t,pid:p,nombre:nom(p),primera:ds[0]||null,ultima:ds[ds.length-1]||null}});
+  // HC
+  const proms=PE.filter(p=>p.rol==='promotor'&&(!f.prom||p.id===f.prom)&&(!p.num_tienda||okT(TM[p.num_tienda])||(!f.tienda&&!f.estado&&!f.cadena&&!f.sit&&!f.cob)));
+  const act=proms.filter(p=>p.estatus==='Activo'),bajasPer=proms.filter(p=>p.estatus==='Baja'&&p.fecha_baja>=f.desde&&p.fecha_baja<=f.hasta),bajasTot=proms.filter(p=>p.estatus==='Baja');
+  // mes: cuota completa y ritmo requerido
+  let mes=null;
+  if(f.desde===f.hasta.slice(0,8)+'01'&&fin){const fm=finMes(f.hasta),rest=fin<fm?dRange(addDays(fin,1),fm):[];
+    const cq=lab.length+PE.filter(p=>!f.prom||p.id===f.prom).reduce((s,p)=>s+rest.filter(d=>{const t=labDia(p,d);return t&&okT(TM[t])}).length,0);
+    const falt=Math.max(0,cq-tot.apr),dr=rest.filter(d=>isoDow(d)!==7).length;mes={cuota:cq,falt,dr,ritmo:dr?falt/dr:null}}
+  // preliminar del día
+  const preDias=uniq(nr.map(n=>n.fecha)).sort(),preF=preDias[preDias.length-1]||null;
+  const porHora=preF?[...nr.filter(n=>n.fecha===preF).reduce((m,n)=>{const o=m.get(n.hora)||{hora:n.hora,tramites:0,correctos:0,aprobados:0,rechazados:0};o.tramites+=+n.tramites||0;o.correctos+=+n.correctos||0;o.aprobados+=+n.aprobados||0;o.rechazados+=+n.rechazados||0;m.set(n.hora,o);return m},new Map()).values()].sort((a,b)=>a.hora-b.hora):[];
+  const R={f,fin,dias,corteT,corteA,C,P,metaAmd,metaConv,HR,tot,porTienda,porProm,porDia,matriz,tvp,tr,nr,tis,act,bajasPer,bajasTot,proms,mes,preF,porHora,PM,TM,nom,
+    con:tis.filter(t=>t.sit==='Con promotor').length,vac:tis.filter(t=>t.sit==='Vacante')};
+  R.coms=tbComentarios(R);
+  return R;
+}
+function tbComentarios(R){
+  const t=R.tot,o=[],ico=v=>semNv(v)[1];
+  if(!R.dias.length){o.push(['gris','Todavía no hay información para este periodo. El dato oficial llega a la mañana siguiente y el preliminar durante el día.']);return o}
+  if(t.cuota)o.push([ico(t.alc),`${t.apr===1?'Va 1 tarjeta aprobada':'Van '+n0(t.apr)+' tarjetas aprobadas'} de ${n0(t.cuota)} de cuota a la fecha (${P1(t.alc)}).`]);
+  else o.push(['gris',`No hay cuota en el periodo: ninguna tienda filtrada tiene promotor activo esos días. Aprobadas: ${n0(t.apr)}.`]);
+  if(R.mes&&R.mes.falt&&R.mes.dr)o.push(['azul',`Para llegar a la cuota del mes (${n0(R.mes.cuota)}) faltan ${n0(R.mes.falt)} aprobadas: ${n1(R.mes.ritmo)} por día en los ${R.mes.dr} días que quedan.`]);
+  if(R.tis.length)o.push([R.vac.length?'rojo':'verde',R.vac.length?`${R.vac.length} de ${R.tis.length} tiendas ${R.vac.length===1?'está vacante':'están vacantes'} (${R.vac.slice(0,4).map(x=>x.nombre).join(', ')}${R.vac.length>4?'…':''}).`:`Las ${R.tis.length} tiendas tienen promotor.`]);
+  if(t.cob!=null)o.push([ico(t.cob),`Cobertura ${P1(t.cob)}: ${n0(t.cub)} de ${n0(t.esp)} días-tienda con al menos un trámite.`]);
+  if(t.amd!=null){const d=t.amd-R.metaAmd;o.push([d>=0?'verde':d>=-10?'amar':'rojo',`AMD ${P1(t.amd)}${d>=0?', en la meta de '+R.metaAmd+'%':`, ${n1(-d)} puntos abajo de la meta de ${R.metaAmd}%`}.`])}
+  if(t.sincompra)o.push(['amar',t.sincompra===1?'1 tarjeta aprobada no tuvo compra; es un alta que se puede rescatar.':`${n0(t.sincompra)} tarjetas aprobadas no tuvieron compra; son altas que se pueden rescatar.`]);
+  const bajo=R.porTienda.filter(x=>x.conv!=null&&x.conv<x.metaConv);if(R.porTienda.some(x=>x.conv!=null))o.push([bajo.length?'nar':'verde',bajo.length?`${bajo.length} tienda${bajo.length>1?'s están':' está'} abajo de su meta de conversión (${bajo.slice(0,3).map(x=>x.nombre).join(', ')}).`:'Todas las tiendas con tickets están en su meta de conversión.']);
+  const top=R.porTienda.slice().sort((a,b)=>b.apr-a.apr)[0];if(top&&R.porTienda.length>1&&t.apr>=5&&top.apr/t.apr>=.4)o.push(['azul',`${top.nombre} concentra ${P1(top.apr/t.apr*100)} de las aprobadas.`]);
+  const op=R.porProm.filter(p=>p.nivel&&p.nivel.cls==='rojo'&&p.estatus==='Activo');if(op.length)o.push(['nar',`TXH en oportunidad: ${op.map(p=>String(p.nombre).split(/\s+/).slice(0,2).join(' ')+' ('+n2(p.txh)+')').join(', ')}.`]);
+  if(R.preF){const h=R.porHora;o.push(['gris',`${R.preF===hoyMx()?'Hoy':fDia(R.preF)}, preliminar: ${n0(sumBy(h,x=>x.correctos))} trámites correctos y ${n0(sumBy(h,x=>x.aprobados))} ${sumBy(h,x=>x.aprobados)===1?'aprobada':'aprobadas'}${R.C.nrt_actualizado&&R.C.nrt_fecha===R.preF?' hasta las '+R.C.nrt_actualizado.slice(11,16):''}.`])}
+  return o;
+}
+
+/* --- Filtros globales --- */
+const TBF0={per:'mes',desde:'',hasta:'',estado:'',cadena:'',sit:'',cob:'',tienda:'',prom:''};
+const TB_PER=[['hoy','Hoy'],['ayer','Ayer'],['sem','Semana'],['mes','Mes'],['mesant','Mes anterior'],['rango','Rango']];
+function tbF(){if(!M.f){try{M.f={...TBF0,...JSON.parse(localStorage.getItem('bc_tbf')||'{}')}}catch(e){M.f={...TBF0}}}return M.f}
+function tbFechas(){const h=hoyMx(),f=tbF();switch(f.per){case 'hoy':return[h,h];case 'ayer':{const a=addDays(h,-1);return[a,a]}case 'sem':return[mondayOf(h),h];
+  case 'mesant':{const p=addDays(h.slice(0,8)+'01',-1);return[p.slice(0,8)+'01',p]}case 'rango':{const a=f.desde||h.slice(0,8)+'01',b=f.hasta||h;return a<=b?[a,b]:[b,a]}default:return[h.slice(0,8)+'01',h]}}
+const tbSave=()=>{try{localStorage.setItem('bc_tbf',JSON.stringify(M.f))}catch(e){}};
+const tbSet=(k,v)=>{tbF()[k]=v;if(k==='per'&&v==='rango'){const[a,b]=tbFechas();M.f.desde=M.f.desde||a;M.f.hasta=M.f.hasta||b}tbSave();tbGo()};
+const tbClear=()=>{const f=tbF();['estado','cadena','sit','cob','tienda','prom'].forEach(k=>f[k]='');tbSave();tbGo()};
+const TB_FN={estado:'Estado',cadena:'Cadena',sit:'Situación',cob:'Cobertura',tienda:'Tienda',prom:'Promotor'};
+const COB_NOM={completa:'Completa (90% o más)',parcial:'Parcial',sin:'Sin trámites'};
+function tbBar(R){
+  const f=tbF(),d=M.tbc.d,ti=d.tiendas||[],pe=(d.personas||[]).filter(p=>p.rol==='promotor').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  const o=(arr)=>arr.map(([v,t])=>[v,t]);
+  const sel=(k,opts)=>`<div><label for="tf_${k}">${TB_FN[k]}</label><select id="tf_${k}" onchange="tbSet('${k}',this.value)"><option value="">Todos</option>${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(f[k])?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
+  const val=k=>k==='tienda'?((ti.find(t=>t.num_tienda===f.tienda)||{}).nombre||f.tienda):k==='prom'?((pe.find(p=>p.id===f.prom)||{}).nombre||'—'):k==='cob'?COB_NOM[f.cob]:f[k];
+  const act=Object.keys(TB_FN).filter(k=>f[k]);
+  return `<div class="fb-top"><div class="seg" role="group" aria-label="Periodo">${TB_PER.map(([k,t])=>`<button aria-pressed="${f.per===k}" onclick="tbSet('per','${k}')">${t}</button>`).join('')}</div>
+   ${f.per==='rango'?`<div class="fb-rg"><label class="sr" for="tf_d">Desde</label><input type="date" id="tf_d" value="${esc(R.f.desde)}" onchange="if(this.value)tbSet('desde',this.value)"><span>a</span><label class="sr" for="tf_h">Hasta</label><input type="date" id="tf_h" value="${esc(R.f.hasta)}" onchange="if(this.value)tbSet('hasta',this.value)"></div>`:''}
+   <button class="btn sec sm fb-tg" onclick="document.body.classList.toggle('fbo')" aria-controls="fbrow">${svgI('filtro')}Filtros${act.length?` (${act.length})`:''}</button></div>
+  <div class="fb-row" id="fbrow">${sel('estado',uniq(ti.map(t=>t.estado).filter(Boolean)).sort().map(x=>[x,x]))}${sel('cadena',uniq(ti.map(t=>t.cadena).filter(Boolean)).sort().map(x=>[x,x]))}${sel('sit',[['Con promotor','Con promotor'],['Vacante','Vacante']])}${sel('cob',Object.entries(COB_NOM))}${sel('tienda',ti.map(t=>[t.num_tienda,t.nombre+' ('+t.num_tienda+')']))}${sel('prom',pe.map(p=>[p.id,p.nombre+(p.estatus==='Baja'?' (baja)':'')]))}</div>
+  <div class="fb-ch">${act.map(k=>`<span class="fchip">${TB_FN[k]}: ${esc(val(k))}<button onclick="tbSet('${k}','')" aria-label="Quitar filtro ${TB_FN[k]}">×</button></span>`).join('')}${act.length?'<button class="lnk" onclick="tbClear()">Quitar filtros</button>':''}<span class="sp"></span><span class="fb-cut">${tbCorte(R)}</span></div>`;
+}
+function tbCorte(R){
+  const C=R.C,x=[`<b>${R.f.desde===R.f.hasta?fCorta(R.f.desde):fRango(R.f.desde,R.f.hasta)}</b>`];
+  if(C.tramites)x.push('Trámites al '+fDia(C.tramites));if(C.activaciones)x.push('Compras al '+fDia(C.activaciones));
+  if(R.preF)x.push(`${R.preF===hoyMx()?'Hoy':fDia(R.preF)} preliminar${C.nrt_actualizado&&C.nrt_fecha===R.preF?' hasta '+C.nrt_actualizado.slice(11,16):''}`);
+  return x.join(' · ');
+}
+async function tbGo(){
+  const[a,b]=tbFechas(),k=a+'|'+b,mod=S.mod,my=TOK;
+  if(!M.tbc||M.tbc.k!==k||Date.now()-M.tbc.t>5*60e3){setHtml('tbv',spinner('Cargando datos…'));
+    try{const d=await API.tablero(a,b);if(my!==TOK)return;M.tbc={k,d,t:Date.now()}}catch(e){if(my===TOK)setHtml('tbv',errCard(errTxt(e)));return}}
+  const R=M.R=TB_calc(M.tbc.d,{...tbF(),desde:a,hasta:b});R.perTxt=(TB_PER.find(p=>p[0]===M.f.per)||['',''])[1]+' · '+(a===b?fCorta(a):fRango(a,b));
+  setHtml('fbar',tbBar(R));
+  try{setHtml('tbv',TBV[mod](R));drawAll();if(S.post){const fn=S.post;S.post=null;fn()}}catch(e){console.error(e);setHtml('tbv',errCard(errTxt(e)))}
+}
+const tbVista=()=>{S.post=tbGo;return `<div id="fbar" class="fbar"></div><div id="tbv">${spinner()}</div>`};
+['resumen','tkpis','tventas','thc','pdv'].forEach(k=>VIEWS[k]=async()=>tbVista());
+
+/* --- Piezas visuales --- */
+const tbSec=(id,tit,body,o={})=>`<section class="card cap${o.cls?' '+o.cls:''}" id="${id}"><div class="ch"><div class="cht"><h3>${tit}</h3>${o.sub?`<p class="sub">${o.sub}</p>`:''}</div><div class="capb">${o.tools||''}<button class="ib" onclick="capt('${id}',1)" aria-label="Copiar imagen de ${esc(String(tit).replace(/<[^>]+>/g,''))}" title="Copiar imagen">${svgI('copiar')}</button><button class="ib" onclick="capt('${id}',0)" aria-label="Descargar imagen de ${esc(String(tit).replace(/<[^>]+>/g,''))}" title="Descargar imagen">${svgI('imagen')}</button></div></div>${body}</section>`;
+const kt=(l,v,d,o={})=>`<div class="kt${o.c?' s-'+o.c:''}"><span class="l">${l}${o.k?tbTip(l,o.k):''}</span><span class="v">${v}</span><span class="d">${d||''}</span></div>`;
+const alcCel=v=>v==null?'<span class="mut">—</span>':`<span class="prog"><span class="bar" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${scol(v)}"></i></span>${pill(P1(v),semNv(v)[1])}</span>`;
+const pctCel=(v,meta)=>v==null?'—':meta==null?P1(v):pill(P1(v),v>=meta?'verde':v>=meta*.8?'amar':'rojo');
+const txhCel=r=>r.txh==null?'—':r.nivel?`<span class="pill ${r.nivel.cls}" title="${esc(`${r.nivel.etq}: verde desde ${n2(r.nivel.verde)}, ámbar desde ${n2(r.nivel.ambar)} (${r.cadena}, ${r.ant} días)`)}">${n2(r.txh)}</span>`:n2(r.txh);
+const sitPill=s=>pill(s,s==='Vacante'?'rojo':'verde');
+const tbSeg=(v,opts,fn,lbl)=>`<div class="seg" role="group" aria-label="${lbl}">${opts.map(([k,t])=>`<button aria-pressed="${v===k}" onclick="${fn}('${k}')">${t}</button>`).join('')}</div>`;
+const tbRe=()=>{if(M.R){const R=M.R;setHtml('tbv',TBV[S.mod](R));drawAll()}};
+const TBV={};
+
+/* Resumen */
+TBV.resumen=R=>{
+  const t=R.tot,[nv,c]=semNv(t.alc),meta=R.metaAmd;
+  const emb=[['Trámites correctos',t.corr,'#1B5FB8'],['Aprobadas',t.apr,'#3A8DEB'],['Altas (con compra)',t.alta,'#1E7A1E']];
+  const hoy=R.preF?`<div class="tw"><table class="dt fc"><thead><tr><th class="t"><button>Hora</button></th><th><button>Trámites</button></th><th><button>Correctos</button></th><th><button>Aprobadas</button></th></tr></thead><tbody>${R.porHora.map(h=>`<tr><td class="t">${pad(h.hora)}:00</td><td>${h.tramites}</td><td>${h.correctos}</td><td>${h.aprobados}</td></tr>`).join('')}</tbody><tfoot><tr><td class="t">Total</td><td>${sumBy(R.porHora,x=>x.tramites)}</td><td>${sumBy(R.porHora,x=>x.correctos)}</td><td>${sumBy(R.porHora,x=>x.aprobados)}</td></tr></tfoot></table></div>`:'<div class="empty">Sin datos preliminares en el periodo. La información por hora llega durante el día.</div>';
+  return tbSec('s_com','¿Cómo vamos?',`<ul class="cmt">${R.coms.map(([k,x])=>`<li><i class="dot ${k}" aria-hidden="true"></i><span>${esc(x)}</span></li>`).join('')}</ul>`,{sub:esc(R.perTxt)})
+  +`<section class="card cap" id="s_kpi"><div class="ch"><div class="cht"><h3>Indicadores principales</h3></div><div class="capb"><button class="ib" onclick="capt('s_kpi',1)" aria-label="Copiar imagen de indicadores" title="Copiar imagen">${svgI('copiar')}</button><button class="ib" onclick="capt('s_kpi',0)" aria-label="Descargar imagen de indicadores" title="Descargar imagen">${svgI('imagen')}</button></div></div><div class="kg">
+   ${kt('Aprobadas vs cuota',`${n0(t.apr)} <small>/ ${n0(t.cuota)}</small>`,`Alcance ${P1(t.alc)} · ${nv}`,{c,k:'Alcance'})}
+   ${kt('Altas',n0(t.alta),`${n0(t.sincompra)} sin compra · ${n0(t.porconf)} por confirmar`,{k:'Altas'})}
+   ${kt('Trámites correctos',n0(t.corr),`${n0(t.novisa)} no pasaron a Visa · ${n0(t.rech)} rechazadas`,{k:'Trámites correctos'})}
+   ${kt('% aprobación',P1(t.aprPct),`${n0(t.apr)} aprobadas de ${n0(t.corr)}`,{k:'Aprobadas'})}
+   ${kt('AMD',P1(t.amd),`Meta ${meta}% · ${n0(t.amdN)} de ${n0(t.amdD)} aprobadas`,{c:t.amd==null?'':t.amd>=meta?'verde':t.amd>=meta-10?'amar':'rojo',k:'AMD'})}
+   ${kt('Conversión',P1(t.conv),t.tick?`${n0(t.corrTick)} trámites / ${n0(t.tick)} tickets`:'Sin tickets en el periodo',{k:'Conversión'})}
+   ${kt('Cobertura',P1(t.cob),`${n0(t.cub)} de ${n0(t.esp)} días-tienda con trámite`,{c:t.cob==null?'':semNv(t.cob)[1],k:'Cobertura'})}
+   ${kt('Promotores activos',n0(R.act.length),`${n0(R.bajasPer.length)} ${R.bajasPer.length===1?'baja':'bajas'} en el periodo · ${n0(R.bajasTot.length)} en total`)}
+   ${kt('Tiendas con promotor',`${n0(R.con)} <small>/ ${n0(R.tis.length)}</small>`,`${n0(R.vac.length)} vacantes`,{c:R.vac.length?'rojo':'verde',k:'Vacante'})}
+  </div></section>
+  <div class="grid g2">${tbSec('s_emb','Embudo del periodo',`<div class="fun">${emb.map(([l,v,col])=>`<div class="row"><span class="nm">${l}</span><span class="fb" style="width:${t.corr?Math.max(8,v/t.corr*100):8}%;background:${col}">${n0(v)}</span></div>`).join('')}<div class="mut" style="margin-top:6px;font-size:12.5px">${P1(t.aprPct)} de los trámites se aprueban y ${P1(pct(t.alta,t.apr))} de las aprobadas ya tienen compra.</div></div>`)}
+  ${tbSec('s_hoy',R.preF?`${R.preF===hoyMx()?'Hoy':fDia(R.preF)} por hora (preliminar)`:'Hoy por hora',hoy,{sub:'Información preliminar; el dato oficial llega a la mañana siguiente.'})}</div>
+  ${tbSec('s_tie','Alcance por tienda',tbl('tr_tie',[{h:'Tienda',t:1,v:r=>r.nombre},{h:'Situación',t:1,v:r=>r.sit,r:r=>sitPill(r.sit)},{h:'Cuota',v:r=>r.cuota},{h:'Aprobadas',v:r=>r.apr},{h:'Alcance',v:r=>r.alc,r:r=>alcCel(r.alc)},{h:'Altas',v:r=>r.alta},{h:'Cobertura',v:r=>r.cob,r:r=>pctCel(r.cob,90)}],R.porTienda,{sort:4,dir:-1,file:'alcance_tienda',cls:'fc'}))}
+  ${tbDefs()}`;
+};
+const tbDefs=()=>tbSec('s_def','¿Qué significa cada indicador?',`<dl class="defs">${TBDEF.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`,{cls:'defs-c'});
+
+/* KPIs */
+const KV=[['tienda','Por tienda'],['prom','Por promotor'],['dia','Por día']];
+const kvSet=k=>{M.kv=k;tbRe()};
+TBV.tkpis=R=>{
+  const v=KV.some(x=>x[0]===M.kv)?M.kv:(M.kv='tienda'),t=R.tot,[nv,c]=semNv(t.alc);
+  const top=`<div class="kg kg5">${kt('Alcance',P1(t.alc),`${n0(t.apr)} aprobadas / ${n0(t.cuota)} cuota · ${nv}`,{c,k:'Alcance'})}${kt('AMD',P1(t.amd),`Meta ${R.metaAmd}%`,{c:t.amd==null?'':t.amd>=R.metaAmd?'verde':t.amd>=R.metaAmd-10?'amar':'rojo',k:'AMD'})}${kt('TXH',n2(t.txh),`${n0(t.corr)} trámites en ${n0(t.nd)} días`,{k:'TXH'})}${kt('Conversión',P1(t.conv),t.tick?`${n0(t.tick)} tickets`:'Sin tickets',{k:'Conversión'})}${kt('Cobertura',P1(t.cob),`${n0(t.cub)} de ${n0(t.esp)} días-tienda`,{c:t.cob==null?'':semNv(t.cob)[1],k:'Cobertura'})}</div>`;
+  let body='';
+  if(v==='tienda')body=tbSec('k_t','KPIs por tienda',tbl('tk_t',[{h:'Tienda',t:1,v:r=>r.nombre},{h:'Núm.',t:1,v:r=>r.num_tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Estado',t:1,v:r=>r.estado},{h:'Situación',t:1,v:r=>r.sit,r:r=>sitPill(r.sit)},{h:'Promotores',t:1,v:r=>r.proms.join(', ')},{h:'Cuota',v:r=>r.cuota},{h:'Aprobadas',v:r=>r.apr},{h:'Alcance',v:r=>r.alc,r:r=>alcCel(r.alc)},{h:'Altas',v:r=>r.alta},{h:'AMD',v:r=>r.amd,r:r=>pctCel(r.amd,R.metaAmd)},{h:'TXH',v:r=>r.txhT,r:r=>n2(r.txhT)},{h:'Conversión',v:r=>r.conv,r:r=>r.conv==null?'<span class="mut">sin tickets</span>':pctCel(r.conv,r.metaConv)},{h:'Cobertura',v:r=>r.cob,r:r=>pctCel(r.cob,90)},{h:'Correctos',v:r=>r.corr},{h:'No pasó a Visa',v:r=>r.novisa},{h:'Rechazadas',v:r=>r.rech}],R.porTienda,{sort:8,dir:-1,file:'kpis_tienda',cls:'fc'}),{sub:'TXH de tienda = trámites ÷ (días con trámite × 8 h × promotores asignados).'});
+  else if(v==='prom')body=tbSec('k_p','KPIs por promotor',tbl('tk_p',[{h:'Promotor',t:1,v:r=>r.nombre},{h:'Tienda',t:1,v:r=>r.tienda||r.num_tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Estatus',t:1,v:r=>r.estatus||r.rol,r:r=>r.estatus?estPill(r.estatus):pill(r.rol,'nar')},{h:'Antigüedad (días)',v:r=>r.ant},{h:'Días laborables',v:r=>r.lab},{h:'Días con trámite',v:r=>r.nd},{h:'Asistencia',v:r=>r.asis,r:r=>pctCel(r.asis,90)},{h:'Cuota',v:r=>r.cuota},{h:'Aprobadas',v:r=>r.apr},{h:'Alcance',v:r=>r.alc,r:r=>alcCel(r.alc)},{h:'Altas',v:r=>r.alta},{h:'AMD',v:r=>r.amd,r:r=>pctCel(r.amd,R.metaAmd)},{h:'TXH',v:r=>r.txh,r:txhCel},{h:'Correctos',v:r=>r.corr}],R.porProm,{sort:9,dir:-1,file:'kpis_promotor',cls:'fc'}),{sub:'Asistencia: por ahora se mide con al menos un trámite al día. Solo los promotores tienen cuota.'});
+  else if(v==='dia'){const mx=Math.max(1,...R.porDia.map(d=>Math.max(d.apr,d.cuota)));
+    body=tbSec('k_d','Tendencia por día',`<div class="tw"><table class="dt fc"><thead><tr><th class="t"><button>Día</button></th><th class="t"><button>Aprobadas vs cuota</button></th><th><button>Cuota</button></th><th><button>Aprobadas</button></th><th><button>Alcance</button></th><th><button>Correctos</button></th><th><button>Altas</button></th><th><button>Tiendas con trámite</button></th></tr></thead><tbody>${R.porDia.map(d=>`<tr><td class="t">${DIAS_C[isoDow(d.fecha)]} ${fDia(d.fecha)}${d.pre?' <span class="pill gris">prelim.</span>':''}</td><td class="t"><span class="dbar"><i style="width:${d.cuota/mx*100}%" class="q"></i><i style="width:${d.apr/mx*100}%;background:${scol(d.alc)}"></i></span></td><td>${d.cuota}</td><td>${d.apr}</td><td>${d.cuota?pill(P1(d.alc),semNv(d.alc)[1]):'—'}</td><td>${d.corr}</td><td>${d.pre?'—':d.alta}</td><td>${d.tiendas}</td></tr>`).join('')||`<tr><td colspan="8"><div class="empty">Sin días en el periodo.</div></td></tr>`}</tbody></table></div>`,{sub:'La barra gris es la cuota del día; la de color, las aprobadas.'})}
+  return top+`<div class="card" style="padding:10px 14px">${tbSeg(v,KV,'kvSet','Vista del detalle')}</div>`+body+tbDefs();
+};
+
+/* Ventas y conciliación */
+const vcSet=(k,v)=>{M.vc=M.vc||{cat:'',prod:''};M.vc[k]=M.vc[k]===v?'':v;tbRe()};
+TBV.tventas=R=>{
+  const m=M.vc||(M.vc={cat:'',prod:'',tab:'tr'}),cnt=k=>R.tr.filter(x=>x.cat===k&&(!m.prod||String(x.producto).toUpperCase()===m.prod)).length;
+  const tabs=can('ventas')?`<div class="card" style="padding:10px 14px">${tbSeg(m.tab||'tr',[['tr','Trámites Bradescard'],['app','Captura en Rhyno']],"(k=>{M.vc.tab=k;tbRe()})",'Fuente')}</div>`:'';
+  if(m.tab==='app'&&can('ventas')){setTimeout(()=>subVista('ventas','vapp'),0);return tabs+'<div id="vapp">'+spinner()+'</div>'}
+  const rows=R.tr.filter(x=>(!m.cat||x.cat===m.cat)&&(!m.prod||String(x.producto).toUpperCase()===m.prod));
+  const prods=uniq(R.tr.map(x=>String(x.producto||'').toUpperCase()).filter(Boolean)).sort();
+  const pre=R.nr.length?tbSec('v_pre','Días preliminares (sin detalle por caso)',tbl('tv_pre',[{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Hora',v:r=>r.hora,r:r=>pad(r.hora)+':00'},{h:'Tienda',t:1,v:r=>(R.TM[r.num_tienda]||{}).nombre||r.num_tienda},{h:'Promotor',t:1,v:r=>R.nom(r.pid)},{h:'Trámites',v:r=>+r.tramites},{h:'Correctos',v:r=>+r.correctos},{h:'Aprobadas',v:r=>+r.aprobados},{h:'No pasó a Visa o rechazadas',v:r=>+r.rechazados},{h:'En proceso',v:r=>+r.en_proceso}],R.nr,{sort:1,file:'preliminar_por_hora',cls:'fc'}),{sub:'El reporte por hora no trae el número de caso; el detalle llega a la mañana siguiente.'}):'';
+  return tabs+tbSec('v_res','Qué pasó con cada trámite',`<div class="cchips">${CATS.map(([k,t,cl])=>{const n=cnt(k);return n||m.cat===k?`<button class="cchip ${cl}" aria-pressed="${m.cat===k}" onclick="vcSet('cat','${k}')"><b>${n0(n)}</b>${t}</button>`:''}).join('')}</div>
+    <div class="fil" style="margin:10px 0 0">${fsel('Producto','vc_p',[['','Todos']].concat(prods.map(p=>[p,prodTxt(p)])),m.prod,"vcSet('prod',this.value||M.vc.prod)")}</div>`,{sub:`${n0(R.tr.length)} trámites con detalle oficial${R.corteT?' al '+fDia(R.corteT):''}. Toca una categoría para filtrar la tabla.`})
+  +tbSec('v_det','Detalle de trámites',tbl('tv_det',[{h:'Caso',t:1,v:r=>r.caso},{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Hora',v:r=>r.hora,r:r=>r.hora==null?'—':pad(r.hora)+':00'},{h:'Tienda',t:1,v:r=>(R.TM[r.num_tienda]||{}).nombre||r.num_tienda},{h:'Promotor',t:1,v:r=>R.nom(r.pid)},{h:'Producto',t:1,v:r=>prodTxt(r.producto)},{h:'Estatus Bradescard',t:1,v:r=>r.estatus},{h:'Qué pasó',t:1,v:r=>CAT_NOM[r.cat],r:r=>pill(CAT_NOM[r.cat],CAT_CLS[r.cat])},{h:'Compra',t:1,v:r=>r.fecha_activacion||'',r:r=>r.fecha_activacion?fCorta(String(r.fecha_activacion).slice(0,10)):'—'},{h:'AMD',t:1,v:r=>r.aprobado?(r.amd?'Sí':'No'):'',r:r=>r.aprobado?(r.amd?pill('Sí','verde'):'No'):'—'},{h:'Embozado',t:1,v:r=>r.fecha_embozado||'',r:r=>r.fecha_embozado?fCorta(String(r.fecha_embozado).slice(0,10)):'—'}],rows,{sort:1,dir:-1,file:'tramites',cls:'fc'}),{sub:m.cat?'Filtrado: '+CAT_NOM[m.cat]:''})+pre;
+};
+async function subVista(k,id){const my=TOK;try{const h=await VIEWS[k]();if(my!==TOK)return;setHtml(id,h);drawAll();if(S.post){const f=S.post;S.post=null;f()}}catch(e){if(my===TOK)setHtml(id,errCard(errTxt(e)))}}
+
+/* HC */
+const hcvSet=k=>{M.hcv=k;tbRe()};
+TBV.thc=R=>{
+  const v=M.hcv||(M.hcv='act'),PP=Object.fromEntries(R.porProm.map(p=>[p.pid,p]));
+  const tabs=[['act','Activos'],['baja','Bajas'],['todos','Todos']].concat(can('checks')?[['checks','Checks']]:[]);
+  const head=`<div class="kg kg4">${kt('Promotores activos',n0(R.act.length),'Con estatus activo hoy')}${kt('Bajas del periodo',n0(R.bajasPer.length),esc(R.perTxt.split(' · ')[1]||''))}${kt('Bajas totales',n0(R.bajasTot.length),'Desde el arranque')}${kt('Rotación',P1(pct(R.bajasPer.length,R.act.length+R.bajasPer.length)),'Bajas del periodo ÷ (activos + bajas)')}</div><div class="card" style="padding:10px 14px">${tbSeg(v,tabs,'hcvSet','Vista de plantilla')}</div>`;
+  if(v==='checks'){setTimeout(()=>subVista('checks','hcck'),0);return head+'<div id="hcck">'+spinner()+'</div>'}
+  const rows=R.proms.filter(p=>v==='todos'||(v==='act'?p.estatus==='Activo':p.estatus==='Baja')).map(p=>{const k=PP[p.id]||{},t=R.TM[p.num_tienda]||{},ref=p.fecha_baja&&p.fecha_baja<R.fin?p.fecha_baja:R.fin||hoyMx();return{...p,...k,nombre:p.nombre,tienda:t.nombre||p.num_tienda||'—',estado:t.estado||p.region||'',cadena:t.cadena||'',ant:p.fecha_ingreso?Math.max(0,dDif(p.fecha_ingreso,ref)):null}});
+  rows.forEach(r=>{if(r.txh!=null)r.nivel=txhNivel(r.cadena,r.ant,r.txh)});
+  return head+tbSec('h_t',v==='baja'?'Bajas':v==='act'?'Promotores activos':'Promotores',tbl('th_t',[{h:'Nombre',t:1,v:r=>r.nombre},{h:'Tienda',t:1,v:r=>r.tienda},{h:'Estado',t:1,v:r=>r.estado},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>estPill(r.estatus)},{h:'Ingreso',t:1,v:r=>r.fecha_ingreso,r:r=>fCorta(r.fecha_ingreso)},{h:'Antigüedad (días)',v:r=>r.ant},{h:'Baja',t:1,v:r=>r.fecha_baja||'',r:r=>r.fecha_baja?fCorta(r.fecha_baja):'—'},{h:'Días laborables',v:r=>r.lab||0},{h:'Días con trámite',v:r=>r.nd||0},{h:'Asistencia',v:r=>r.asis,r:r=>pctCel(r.asis,90)},{h:'Correctos',v:r=>r.corr||0},{h:'Aprobadas',v:r=>r.apr||0},{h:'Altas',v:r=>r.alta||0},{h:'Aprobadas por día',v:r=>r.porDia,r:r=>r.porDia==null?'—':n2(r.porDia)},{h:'TXH',v:r=>r.txh,r:txhCel}],rows,{sort:0,file:'hc_promotores',cls:'fc'}),{sub:'Productividad del periodo filtrado. Aprobadas por día = aprobadas ÷ días laborables (la cuota es 1).'});
+};
+
+/* Cobertura (tiendas, promotores, vacantes) */
+const PV=[['tienda','Por tienda'],['dia','Por día'],['tvp','Tienda vs promotor'],['vac','Vacantes']];
+const pvSet=k=>{M.pv=k;tbRe()};
+TBV.pdv=R=>{
+  const v=PV.some(x=>x[0]===M.pv)?M.pv:(M.pv='tienda'),t=R.tot,ed=can('catalogos','editar'),porT=R.porTienda,est=uniq(porT.map(x=>x.estado)).filter(Boolean),vac=porT.filter(x=>x.sit==='Vacante');
+  const top=`<div class="kg kg4">${kt('Puntos de venta',n0(porT.length),est.length+' estados · '+uniq(porT.map(x=>x.cadena)).length+' cadenas')}${kt('Con promotor',n0(R.con),'Al menos un promotor activo asignado')}${kt('Vacantes',n0(vac.length),vac.slice(0,3).map(x=>x.nombre).join(', '),{c:vac.length?'rojo':'verde',k:'Vacante'})}${kt('Cobertura',P1(t.cob),`${n0(t.cub)} de ${n0(t.esp)} días-tienda con trámite`,{c:t.cob==null?'':semNv(t.cob)[1],k:'Cobertura'})}</div><div class="card" style="padding:10px 14px">${tbSeg(v,PV,'pvSet','Vista de cobertura')}</div>`;
+  let body='';
+  if(v==='dia'){const ST={cub:['cub','Con trámite'],sin:['sin','Promotor programado sin trámite'],vac:['vac','Sin promotor ese día (descanso o vacante)'],pre:['pre','Antes de abrir']};
+    body=tbSec('k_c','Cobertura por tienda y día',`<div class="leg">${Object.values(ST).map(([k,t])=>`<span class="cc ${k}">${t}</span>`).join('')}</div><div class="tw"><table class="dt fc cm"><thead><tr><th class="t"><button>Tienda</button></th><th><button>Cobertura</button></th>${R.dias.map(d=>`<th class="d"><button>${DIAS_C[isoDow(d)].slice(0,2)}<br>${+d.slice(8)}</button></th>`).join('')}</tr></thead><tbody>${R.matriz.map(m=>`<tr><td class="t">${esc(m.t.nombre)}</td><td>${pctCel(m.t.cob,90)}</td>${m.cel.map(c=>`<td class="d"><span class="cc ${c.st}" title="${esc(`${fCorta(c.d)}: ${ST[c.st][1]}${c.n?' · '+c.n+' trámites':''}${c.lab?' · '+c.lab+' promotor(es) programado(s)':''}`)}">${c.n||''}</span></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${R.dias.length+2}"><div class="empty">Sin tiendas.</div></td></tr>`}</tbody></table></div>`,{sub:'Un día está cubierto si la tienda tuvo al menos un trámite. Se esperan 6 días por semana. En rojo, días con promotor programado que no tuvieron trámites.'})}
+  else if(v==='tvp')body=tbSec('k_x','Tienda vs promotor',tbl('tk_x',[{h:'Tienda',t:1,v:r=>r.tienda},{h:'Promotor',t:1,v:r=>r.nombre},{h:'Días con trámite',v:r=>r.nd},{h:'Días programados',v:r=>r.cuota},{h:'Correctos',v:r=>r.corr},{h:'Aprobadas',v:r=>r.apr},{h:'Altas',v:r=>r.alta},{h:'Primer trámite',t:1,v:r=>r.primera,r:r=>r.primera?fCorta(r.primera):'—'},{h:'Último trámite',t:1,v:r=>r.ultima,r:r=>r.ultima?fCorta(r.ultima):'—'}],R.tvp,{sort:0,file:'tienda_vs_promotor',cls:'fc'}),{sub:'Quién cubrió cada tienda en el periodo. Días programados = días que le tocaba trabajar ahí.'});
+  else if(v==='vac')body=tbSec('p_v','Tiendas vacantes',tbl('tp_v',[{h:'Tienda',t:1,v:r=>r.nombre},{h:'Núm.',t:1,v:r=>r.num_tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Estado',t:1,v:r=>r.estado},{h:'Plaza',t:1,v:r=>r.plaza},{h:'Correctos',v:r=>r.corr},{h:'Aprobadas',v:r=>r.apr},{h:'Días con trámite',v:r=>r.cub},{h:'Cobertura',v:r=>r.cob,r:r=>pctCel(r.cob,90)},{h:'Tickets al corte',v:r=>r.tickets_mes}],vac,{sort:0,file:'tiendas_vacantes',cls:'fc'}),{sub:'Tiendas sin promotor activo asignado hoy. Si tienen trámites, los hizo un supervisor o un promotor de apoyo.'});
+  else body=tbSec('p_t','Cobertura por tienda',tbl('tp_t',[{h:'Tienda',t:1,v:r=>r.nombre},{h:'Núm.',t:1,v:r=>r.num_tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Estado',t:1,v:r=>r.estado},{h:'Plaza',t:1,v:r=>r.plaza},{h:'Situación',t:1,v:r=>r.sit,r:r=>sitPill(r.sit)},{h:'Promotores',t:1,v:r=>r.proms.join(', ')},{h:'Cuota diaria',v:r=>r.proms.length},{h:'Apertura',t:1,v:r=>r.fecha_apertura||'',r:r=>r.fecha_apertura?fCorta(r.fecha_apertura):'—'},{h:'Grupo BI',t:1,v:r=>r.grupo||''},{h:'Tickets al corte',v:r=>r.tickets_mes},{h:'Cobertura',v:r=>r.cob,r:r=>pctCel(r.cob,90)},{h:'Días con trámite',v:r=>r.cub},{h:'Días esperados',v:r=>r.esp},{h:'Coordenadas',t:1,v:r=>r.lat!=null&&r.lng!=null?'Sí':'No',r:r=>r.lat!=null&&r.lng!=null?pill('Sí','verde'):pill('Faltan','rojo')},{h:'Activa',t:1,v:r=>r.activa===false?'No':'Sí'}],porT,{sort:0,file:'pdvs',cls:'fc',onRow:ed?r=>pdvEdit(r.num_tienda):null}),{sub:ed?'Toca una tienda para editar sus datos.':'Cuota diaria = promotores activos asignados (1 tarjeta aprobada por promotor al día).'});
+  return top+body+tbDefs();
+};
+async function pdvEdit(n){try{const t=(await API.tiendas()).find(x=>x.num_tienda===n);if(t){catTienda(t);M.tbc=null}}catch(e){toast(errTxt(e))}}
+
+/* --- Copiar o descargar como imagen (html2canvas bajo demanda) --- */
+let H2C=null;
+const h2c=()=>H2C||(H2C=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';s.crossOrigin='anonymous';s.onload=()=>ok(window.html2canvas);s.onerror=()=>{H2C=null;ko(new Error('No se pudo cargar el generador de imágenes. Revisa tu internet.'))};document.head.appendChild(s)}));
+async function capt(id,copiar){
+  const el=document.getElementById(id);if(!el)return;toast('Generando imagen…');
+  let box;
+  try{
+    const h=await h2c();box=document.createElement('div');box.className='capbox';
+    box.innerHTML=`<div class="caph"><img src="${LOGO}" alt=""><div><b>Portal Bradescard</b><span>${esc(M.R&&M.R.perTxt||'')} · generado ${esc(fCorta(hoyMx()))}</span></div></div>`;
+    const cl=el.cloneNode(true);cl.removeAttribute('id');cl.querySelectorAll('.capb,.tools,.lnk').forEach(x=>x.remove());cl.querySelectorAll('.tw').forEach(x=>{x.style.maxHeight='none';x.style.overflow='visible'});cl.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+    box.appendChild(cl);document.body.appendChild(box);
+    const c=await h(box,{backgroundColor:'#ffffff',scale:2,logging:false,useCORS:true,windowWidth:Math.max(box.scrollWidth,1000)});
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+    const nm=((el.querySelector('h3')||{}).textContent||id).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'')+'_'+hoyMx()+'.png';
+    if(copiar&&navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Imagen copiada. Pégala en WhatsApp o en un correo.');return}catch(e){}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);
+    toast(copiar?'Este navegador no deja copiar imágenes; se descargó.':'Imagen descargada');
+  }catch(e){toast(errTxt(e))}finally{if(box)box.remove()}
+}
+
+/* --- Demo del tablero: datos ficticios y deterministas --- */
+function demoTablero(desde,hasta){
+  const hoy=hoyMx(),ayer=addDays(hoy,-1),antier=addDays(hoy,-2),ini=addDays(hoy,-75);
+  let s=7;const rnd=()=>{s=(s*16807)%2147483647;return(s-1)/2147483646};
+  const T=[['901','Demo Centro','GCC','Ciudad Demo 1','Estado Demo 1',3800],['902','Demo Norte','GCC','Ciudad Demo 1','Estado Demo 1',2900],['903','Demo Plaza','Promoda','Ciudad Demo 2','Estado Demo 1',1600],['904','Demo Sur','Promoda','Ciudad Demo 3','Estado Demo 2',1400],
+    ['905','Demo Oriente','GCC','Ciudad Demo 3','Estado Demo 2',3100],['906','Demo Poniente','Promoda','Ciudad Demo 4','Estado Demo 2',1200],['907','Demo Galerías','GCC','Ciudad Demo 4','Estado Demo 3',0],['908','Demo Express','Promoda','Ciudad Demo 5','Estado Demo 3',900]];
+  const tiendas=T.map(([n,nm,c,pl,es,tk],i)=>({num_tienda:n,nombre:nm,cadena:c,plaza:pl,estado:es,fecha_apertura:addDays(hoy,-70+i*4),activa:true,lat:i===7?null:19.4+i/50,lng:-99.1-i/50,grupo:null,bi_corte:ayer,tickets_mes:tk?Math.round(tk*+ayer.slice(8)/30):null,bi_tramites_totales:null,bi_tramites_correctos:null}));
+  const P=(id,nm,rol,t,ing,dd,o)=>Object.assign({id,nombre:nm,rol,puesto:rol==='promotor'?'Promotor':'Supervisor',num_tienda:t,region:null,estatus:'Activo',fecha_ingreso:ing,fecha_baja:null,dia_descanso:dd,num_bid:'9000000'+id.slice(-2),num_soc:null,supervisor:'Supervisor Demo'},o||{});
+  const personas=[P('d-p01','Promotor A Demo','promotor','901',addDays(hoy,-68),2),P('d-p02','Promotor B Demo','promotor','902',addDays(hoy,-60),3),P('d-p03','Promotor C Demo','promotor','903',addDays(hoy,-40),4),
+    P('d-p04','Promotor D Demo','promotor','905',addDays(hoy,-20),1),P('d-p05','Promotor E Demo','promotor','901',addDays(hoy,-12),6),
+    P('d-p06','Promotor F Demo','promotor','904',addDays(hoy,-55),5,{estatus:'Baja',fecha_baja:addDays(hoy,-9)}),P('d-p07','Promotor G Demo','promotor','906',addDays(hoy,-50),null,{estatus:'Baja',fecha_baja:addDays(hoy,-30)}),
+    P('d-s01','Supervisor Demo','supervisor',null,addDays(hoy,-75),7,{supervisor:null})];
+  personas.forEach(p=>p.num_bid='9000000'+String(personas.indexOf(p)+11));
+  const tramites=[],nrt=[];let caso=50000;
+  const tD=(p,d)=>p.id==='d-p03'&&d<addDays(hoy,-25)?'904':p.num_tienda;   // C cambió de tienda
+  for(let d=ini;d<=ayer;d=addDays(d,1)){personas.forEach((p,pi)=>{
+    if(p.rol!=='promotor'||d<p.fecha_ingreso||(p.fecha_baja&&d>=p.fecha_baja)||isoDow(d)===(p.dia_descanso||7))return;
+    const t=tD(p,d),cad=(tiendas.find(x=>x.num_tienda===t)||{}).cadena,n=Math.floor(rnd()*(cad==='GCC'?9:5)+(rnd()<.12?-9:0));
+    for(let i=0;i<Math.max(0,n);i++){const r=rnd(),prod=r<.74?'PLCC':r<.97?'VISA':'PP',apr=prod!=='PLCC'&&rnd()<.88,act=apr&&d<=antier&&rnd()<.72;
+      tramites.push({caso:String(caso++),fecha:d,hora:11+Math.floor(rnd()*10),num_tienda:t,num_bid:p.num_bid,promotor_id:p.id,producto:prod,estatus:apr?'APROBADO':'RECHAZADO',aprobado:apr,activada:act,amd:act&&rnd()<.93,fecha_activacion:act?d:null,fecha_embozado:apr?addDays(d,1):null})}});
+    if(rnd()<.3)tramites.push({caso:String(caso++),fecha:d,hora:15,num_tienda:'902',num_bid:'900000099',promotor_id:null,producto:'PLCC',estatus:'RECHAZADO',aprobado:false,activada:false,amd:false,fecha_activacion:null,fecha_embozado:null})}
+  const hh=Math.min(21,+new Date().toLocaleString('en-US',{timeZone:TZ,hour:'numeric',hourCycle:'h23'}));
+  personas.filter(p=>p.rol==='promotor'&&p.estatus==='Activo'&&isoDow(hoy)!==(p.dia_descanso||7)).forEach(p=>{for(let h=11;h<=hh;h++){const c=rnd()<.45?1+Math.floor(rnd()*2):0;if(c)nrt.push({fecha:hoy,hora:h,num_tienda:p.num_tienda,num_bid:p.num_bid,promotor_id:p.id,nombre:p.nombre,tramites:c,correctos:c,aprobados:rnd()<.3?1:0,rechazados:0,en_proceso:0,cancelados:0,embozados:0})}});
+  nrt.forEach(n=>n.rechazados=Math.max(0,n.correctos-n.aprobados));
+  return{generado:hoy+'T'+pad(hh)+':05:00',cortes:{tramites:ayer,activaciones:antier,nrt_fecha:hoy,nrt_actualizado:hoy+'T'+pad(hh)+':05',nrt_cierre:false},
+    parametros:{horas_txh:8,meta_amd_pct:95,meta_conv_gcc_pct:4,meta_conv_promoda_pct:7},tiendas,personas,
+    tramites:tramites.filter(t=>t.fecha>=desde&&t.fecha<=hasta),nrt:nrt.filter(n=>n.fecha>=desde&&n.fecha<=hasta)};
+}
 
 /* ===================== Arranque ===================== */
 (async function boot(){
