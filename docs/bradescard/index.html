@@ -200,7 +200,7 @@ body.nmin .main{margin-left:0}
 .fbar{position:sticky;top:54px;z-index:35;background:#fff;border-radius:0 0 var(--r) var(--r);box-shadow:var(--sh);padding:10px 14px 8px;margin:-20px -22px 16px;border-top:1px solid var(--linea2)}
 .fb-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .fb-top .seg button{padding:5px 12px}
-.fb-rg{display:flex;gap:6px;align-items:center}.fb-rg input{width:auto;min-height:32px;padding:4px 8px}
+.fb-rg{display:flex;gap:6px;align-items:center}.fb-rg input,.fb-rg select{width:auto;min-height:32px;padding:4px 8px}
 .fb-tg{display:none}
 .fb-tg .ic{width:16px;height:16px}
 .fb-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
@@ -1989,11 +1989,19 @@ function tbComentarios(R){
 }
 
 /* --- Filtros globales --- */
-const TBF0={per:'mes',desde:'',hasta:'',estado:'',cadena:'',sit:'',cob:'',tienda:'',prom:''};
-const TB_PER=[['hoy','Hoy'],['ayer','Ayer'],['sem','Semana'],['mes','Mes'],['mesant','Mes anterior'],['rango','Rango']];
-function tbF(){if(!M.f){try{M.f={...TBF0,...JSON.parse(localStorage.getItem('bc_tbf')||'{}')}}catch(e){M.f={...TBF0}}}return M.f}
-function tbFechas(){const h=hoyMx(),f=tbF();switch(f.per){case 'hoy':return[h,h];case 'ayer':{const a=addDays(h,-1);return[a,a]}case 'sem':return[mondayOf(h),h];
-  case 'mesant':{const p=addDays(h.slice(0,8)+'01',-1);return[p.slice(0,8)+'01',p]}case 'rango':{const a=f.desde||h.slice(0,8)+'01',b=f.hasta||h;return a<=b?[a,b]:[b,a]}default:return[h.slice(0,8)+'01',h]}}
+const TBF0={per:'mes',sem:'',mes:'',desde:'',hasta:'',estado:'',cadena:'',sit:'',cob:'',tienda:'',prom:''};
+const TB_PER=[['hoy','Hoy'],['sem','Semana'],['mes','Mes'],['rango','Rango']];
+const TB_INICIO='2026-12-01';   /* primer mes con datos de Bradescard: de aquí salen las semanas y meses elegibles */
+const MES_N=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const semIso=d=>{const j=addDays(d,3-(isoDow(d)-1)),y=j.slice(0,4);return[y,Math.floor(dDif(y+'-01-01',j)/7)+1]};
+const tbSemanas=()=>{const o=[],h=hoyMx();for(let l=mondayOf(h);l>=mondayOf(TB_INICIO);l=addDays(l,-7)){const[y,n]=semIso(l);o.push([l,`Semana ${n}${y!==h.slice(0,4)?' de '+y:''} · ${fRango(l,addDays(l,6))}`])}return o};
+const tbMeses=()=>{const o=[],h=hoyMx();for(let m=h.slice(0,7);m>=TB_INICIO.slice(0,7);m=addDays(m+'-01',-1).slice(0,7))o.push([m,MES_N[+m.slice(5)-1]+' '+m.slice(0,4)]);return o};
+function tbF(){if(!M.f){try{M.f={...TBF0,...JSON.parse(localStorage.getItem('bc_tbf')||'{}')}}catch(e){M.f={...TBF0}}if(!TB_PER.some(x=>x[0]===M.f.per))M.f.per='mes'}return M.f}
+function tbFechas(){const h=hoyMx(),f=tbF(),mn=(a,b)=>a<b?a:b;switch(f.per){case 'hoy':return[h,h];
+  case 'sem':{const l=f.sem&&f.sem<=h?mondayOf(f.sem):mondayOf(h);return[l,mn(addDays(l,6),h)]}
+  case 'rango':{const a=f.desde||h.slice(0,8)+'01',b=f.hasta||h;return a<=b?[a,b]:[b,a]}
+  default:{const m=f.mes&&f.mes<=h.slice(0,7)?f.mes:h.slice(0,7);return[m+'-01',mn(finMes(m+'-01'),h)]}}}
+function tbPerTxt(a,b){const f=tbF();if(f.per==='sem'){const[y,n]=semIso(a);return 'Semana '+n+' · '+(a===b?fCorta(a):fRango(a,b))}if(f.per==='mes')return MES_N[+a.slice(5,7)-1]+' '+a.slice(0,4)+' · '+(a===b?fCorta(a):fRango(a,b));return(TB_PER.find(p=>p[0]===f.per)||['',''])[1]+' · '+(a===b?fCorta(a):fRango(a,b))}
 const tbSave=()=>{try{localStorage.setItem('bc_tbf',JSON.stringify(M.f))}catch(e){}};
 const tbSet=(k,v)=>{tbF()[k]=v;if(k==='per'&&v==='rango'){const[a,b]=tbFechas();M.f.desde=M.f.desde||a;M.f.hasta=M.f.hasta||b}tbSave();tbGo()};
 const tbClear=()=>{const f=tbF();['estado','cadena','sit','cob','tienda','prom'].forEach(k=>f[k]='');tbSave();tbGo()};
@@ -2006,6 +2014,8 @@ function tbBar(R){
   const val=k=>k==='tienda'?((ti.find(t=>t.num_tienda===f.tienda)||{}).nombre||f.tienda):k==='prom'?((pe.find(p=>p.id===f.prom)||{}).nombre||'—'):k==='cob'?COB_NOM[f.cob]:f[k];
   const act=Object.keys(TB_FN).filter(k=>f[k]);
   return `<div class="fb-top"><div class="seg" role="group" aria-label="Periodo">${TB_PER.map(([k,t])=>`<button aria-pressed="${f.per===k}" onclick="tbSet('per','${k}')">${t}</button>`).join('')}</div>
+   ${f.per==='sem'?`<div class="fb-rg"><label class="sr" for="tf_sem">Semana</label><select id="tf_sem" onchange="tbSet('sem',this.value)">${tbSemanas().map(([v,t])=>`<option value="${v}" ${v===R.f.desde?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`:''}
+   ${f.per==='mes'?`<div class="fb-rg"><label class="sr" for="tf_mes">Mes</label><select id="tf_mes" onchange="tbSet('mes',this.value)">${tbMeses().map(([v,t])=>`<option value="${v}" ${v===R.f.desde.slice(0,7)?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`:''}
    ${f.per==='rango'?`<div class="fb-rg"><label class="sr" for="tf_d">Desde</label><input type="date" id="tf_d" value="${esc(R.f.desde)}" onchange="if(this.value)tbSet('desde',this.value)"><span>a</span><label class="sr" for="tf_h">Hasta</label><input type="date" id="tf_h" value="${esc(R.f.hasta)}" onchange="if(this.value)tbSet('hasta',this.value)"></div>`:''}
    <button class="btn sec sm fb-tg" onclick="document.body.classList.toggle('fbo')" aria-controls="fbrow">${svgI('filtro')}Filtros${act.length?` (${act.length})`:''}</button></div>
   <div class="fb-row" id="fbrow">${sel('estado',uniq(ti.map(t=>t.estado).filter(Boolean)).sort().map(x=>[x,x]))}${sel('cadena',uniq(ti.map(t=>t.cadena).filter(Boolean)).sort().map(x=>[x,x]))}${sel('sit',[['Con promotor','Con promotor'],['Vacante','Vacante']])}${sel('cob',Object.entries(COB_NOM))}${sel('tienda',ti.map(t=>[t.num_tienda,t.nombre+' ('+t.num_tienda+')']))}${sel('prom',pe.map(p=>[p.id,p.nombre+(p.estatus==='Baja'?' (baja)':'')]))}</div>
@@ -2021,7 +2031,7 @@ async function tbGo(){
   const[a,b]=tbFechas(),k=a+'|'+b,mod=S.mod,my=TOK;
   if(!M.tbc||M.tbc.k!==k||Date.now()-M.tbc.t>5*60e3){setHtml('tbv',spinner('Cargando datos…'));
     try{const d=await API.tablero(a,b);if(my!==TOK)return;M.tbc={k,d,t:Date.now()}}catch(e){if(my===TOK)setHtml('tbv',errCard(errTxt(e)));return}}
-  const R=M.R=TB_calc(M.tbc.d,{...tbF(),desde:a,hasta:b});R.perTxt=(TB_PER.find(p=>p[0]===M.f.per)||['',''])[1]+' · '+(a===b?fCorta(a):fRango(a,b));
+  const R=M.R=TB_calc(M.tbc.d,{...tbF(),desde:a,hasta:b});R.perTxt=tbPerTxt(a,b);
   setHtml('fbar',tbBar(R));
   try{setHtml('tbv',TBV[mod](R));drawAll();if(S.post){const fn=S.post;S.post=null;fn()}}catch(e){console.error(e);setHtml('tbv',errCard(errTxt(e)))}
 }
