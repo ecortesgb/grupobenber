@@ -186,7 +186,7 @@ const PESTANAS = [
   { id: 'nomina', sec: 'dif', t: 'Nómina', roles: ['admin', 'direccion', 'nomina'], fn: pNomina },
   { id: 'resO', sec: 'oper', t: 'Resumen', roles: TODOS, fn: pResumenOper },
   { id: 'operativos', sec: 'oper', t: 'Desglose', roles: TODOS, fn: pOperativos },
-  { id: 'apO', sec: 'oper', t: 'Revisar y apoyar', roles: ['admin', 'direccion'], fn: pRevisarOper },
+  { id: 'apO', sec: 'oper', t: 'Apoyos', roles: ['admin', 'direccion'], fn: pRevisarOper },
   { id: 'layoutO', sec: 'oper', t: 'Layout', roles: TODOS, fn: pLayoutOper },
   { id: 'posRes', sec: 'pos', t: 'Resumen', roles: TODOS, fn: pPosResumen },
   { id: 'posD', sec: 'pos', t: 'Desglose promotores', roles: TODOS, fn: pPosDesglose },
@@ -1006,7 +1006,7 @@ async function pOperativos() {
       <select id="fGer"><option value="">Gerente: todos</option>${opts(gerentes, FILTRO_OPER.g)}</select>
       <select id="fNom"><option value="">Nombre: todos</option></select>
       <button id="opXls">Descargar desglose</button><span class="info" id="opInfo"></span></div>
-    <p class="note">${admin ? 'Cambia la cuota en la celda y el alcance, el candado y la comisión se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y se aprueba en Revisar y apoyar, donde se elige si paga o solo apoya.' : 'Desglose de operativos con la cuota elegida.'} Un apoyo solo cambia ese puesto: no pasa a su gerente.</p>
+    <p class="note">${admin ? 'Cambia la cuota en la celda y el alcance, el candado y la comisión se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y se aprueba en Apoyos, donde se elige si paga o solo apoya.' : 'Desglose de operativos con la cuota elegida.'} Un apoyo solo cambia ese puesto: no pasa a su gerente.</p>
     <div class="tablewrap alta"><table id="tOper"><thead>${encOper()}</thead><tbody></tbody></table></div>`;
   const tb = d.querySelector('#tOper tbody');
   const pintar = () => {
@@ -1055,7 +1055,7 @@ async function pOperativos() {
     if (error) return setEstado(error.message, true);
     AJ_OPER[x.nivel + '|' + x.nombre] = fila;
     FILAS_OPER[+inp.closest('tr').dataset.i] = calcOper(x.r); pintar();
-    setEstado(`Apoyo de ${x.nombre} guardado: falta aprobarlo en Revisar y apoyar.`); contarApoyos().catch(() => {});
+    setEstado(`Apoyo de ${x.nombre} guardado: falta aprobarlo en Apoyos.`); contarApoyos().catch(() => {});
   });
   tb.addEventListener('click', e => { if (e.target.closest('button[data-rev]')) abrirTab('apO'); });
   pintar();
@@ -1248,9 +1248,8 @@ function evaluarApoyo(c, amb, a) {
   const k = c.clave(a), sel = AP_SEL.get(claveSel(amb, k)) || { paga: a.paga ?? null, quita: new Set() };
   const ap = Object.assign({}, a, amb === 'oper' ? { paga: sel.paga } : {});
   sel.quita.forEach(f => { ap[f] = null; });
-  if (amb === 'oper' && sel.abre) Object.assign(ap, sel.abre);
-  const campos = Object.keys(CAMPOS_AP[amb]).filter(f => a[f] != null || ap[f] != null), vivos = campos.filter(f => ap[f] != null);
-  const x = { a, k, ap, sel, campos, vivos, existe: c.existe(k), nombre: a.nombre || k, cambio: sel.quita.size > 0 || !!sel.abre || (amb === 'oper' && sel.paga !== (a.paga ?? null)) };
+  const campos = Object.keys(CAMPOS_AP[amb]).filter(f => a[f] != null), vivos = campos.filter(f => ap[f] != null);
+  const x = { a, k, ap, sel, campos, vivos, existe: c.existe(k), nombre: a.nombre || k, cambio: sel.quita.size > 0 || (amb === 'oper' && sel.paga !== (a.paga ?? null)) };
   const listo = !sinApoyos(amb) && new Date(a.aprobado_en || a.actualizado_en) <= fechaAplicado(amb);
   x.estado = !a.aprobado ? 'Pendiente de aprobar' : listo ? 'Aplicado' : 'Aprobado, falta aplicar';
   if (!x.existe) return x;
@@ -1258,7 +1257,7 @@ function evaluarApoyo(c, amb, a) {
   x.resta = vivos.map(f => [f, c.con(k, Object.assign({}, ap, { [f]: null }))]).filter(([, v]) => v > x.cob + 0.005).sort((p, q) => q[1] - p[1]);   // valores que le bajan el pago
   return x;
 }
-async function decidirApoyos(amb, filas, accion, prod = null) {      // prod: cuota de pago por producto por guardar (solo operativos)
+async function decidirApoyos(amb, filas, accion) {
   if (AP_OCUPADO) return;
   AP_OCUPADO = true; document.querySelectorAll('#panels button').forEach(b => { b.disabled = true; });
   let guardado = false, fin = '', err = false;
@@ -1269,34 +1268,23 @@ async function decidirApoyos(amb, filas, accion, prod = null) {      // prod: cu
     const { data: cola, error: e0 } = await sb.from('com_trabajos').select('id').eq('semana', SEM.semana).in('estado', ['pendiente', 'en_proceso']);
     if (e0) throw new Error(e0.message);
     if (cola.length) throw new Error(`El PC está calculando ${SEM.semana}. Espera a que termine y vuelve a intentarlo.`);
-    if (prod && mismaMezcla(prod, mezclaOper())) prod = null;
-    const c = await ctxApoyos(amb, prod), ap = c.aprobados(), mios = new Set(filas.map(x => x.k));
+    const c = await ctxApoyos(amb), ap = c.aprobados(), mios = new Set(filas.map(x => x.k));
     for (const x of filas) {
       const v = c.aj.find(a => c.clave(a) === x.k);
-      if (x.nuevo) { if (v) throw new Error(`${x.nombre} ya tiene un apoyo capturado. Ya se muestra el actual.`); ap.set(x.k, x.ap); continue; }
       if (!v || v.actualizado_en !== x.a.actualizado_en || !!v.aprobado !== !!x.a.aprobado) throw new Error(`El apoyo de ${x.nombre} cambió mientras lo revisabas. Ya se muestra el actual.`);
       if (accion === 'quitar') ap.delete(x.k); else ap.set(x.k, x.ap);
     }
     const antes = c.totalHoy, despues = c.total(ap), otros = c.cambian(ap).filter(k => !mios.has(k));
     const quien = filas.length === 1 ? filas[0].nombre : `${entero(filas.length)} apoyos`;
-    if (accion === 'quitar' || otros.length || prod || filas.length > 1 || despues < antes - 0.005) {
-      const pregunta = accion === 'quitar' ? `¿${filas[0].a.aprobado ? 'Quitar' : 'Rechazar'} el apoyo de ${quien}? Se borra; para volver a ponerlo hay que capturarlo otra vez.` : `${filas.length ? `¿Aprobar ${quien} y aplicar al pago?` : '¿Cambiar la cuota de pago de operativos?'}${prod ? `\n\nCuota de pago: ${txtCuotaOper()} → ${txtCuotaOper(prod)}` : ''}`;
-      const mas = otros.length ? `\n\nTambién cambia el pago de ${entero(otros.length)} más, por ${prod ? 'la cuota de pago, ' : ''}apoyos sin aprobar o movimientos sin aplicar:\n${otros.slice(0, 8).map(k => `${c.titulo(k)[0]}: ${dinero(c.hoy(k))} → ${dinero(c.con(k, ap.get(k)))}`).join('\n')}${otros.length > 8 ? '\n...' : ''}` : '';
+    if (accion === 'quitar' || otros.length || filas.length > 1 || despues < antes - 0.005) {
+      const pregunta = accion === 'quitar' ? `¿${filas[0].a.aprobado ? 'Quitar' : 'Rechazar'} el apoyo de ${quien}? Se borra; para volver a ponerlo hay que capturarlo otra vez.` : `¿Aprobar ${quien} y aplicar al pago?`;
+      const mas = otros.length ? `\n\nTambién cambia el pago de ${entero(otros.length)} más, por apoyos sin aprobar o movimientos sin aplicar:\n${otros.slice(0, 8).map(k => `${c.titulo(k)[0]}: ${dinero(c.hoy(k))} → ${dinero(c.con(k, ap.get(k)))}`).join('\n')}${otros.length > 8 ? '\n...' : ''}` : '';
       if (!confirm(`${pregunta}\n\nPago de ${amb === 'oper' ? 'operativos' : 'promotores'}: ${dinero(antes)} → ${dinero(despues)}${mas}`)) { fin = 'Sin cambios.'; return; }
     }
     setEstado('Guardando...');
-    if (prod) { await aplicarMezclaOper(prod); guardado = true; }
     for (const x of filas) {
-      if (x.nuevo) {
-        const ahora = new Date().toISOString();
-        const { data, error } = await sb.from('com_ajustes_oper').insert(Object.assign({ semana: SEM.semana, nivel: x.a.nivel, nombre: x.a.nombre }, Object.fromEntries(Object.keys(CAMPOS_AP.oper).map(f => [f, x.ap[f] ?? null])),
-          { paga: x.ap.paga ?? null, nota: x.a.nota, usuario: YO.nombre || '', aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: ahora, actualizado_en: ahora })).select('semana');
-        if (error) throw new Error(error.message);
-        if (!data || data.length !== 1) throw new Error(`No se guardó el apoyo de ${x.nombre}: tu usuario no tiene permiso.`);
-        guardado = true; AP_SEL.delete(claveSel(amb, x.k)); continue;
-      }
       const t = sb.from(TABLA_AP[amb]), ahora = new Date().toISOString();
-      const cambio = Object.assign({ aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: ahora, actualizado_en: ahora }, amb === 'oper' ? { paga: x.ap.paga } : {}, Object.fromEntries([...x.sel.quita].map(f => [f, null])), amb === 'oper' ? x.sel.abre || {} : {});
+      const cambio = Object.assign({ aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: ahora, actualizado_en: ahora }, amb === 'oper' ? { paga: x.ap.paga } : {}, Object.fromEntries([...x.sel.quita].map(f => [f, null])));
       let q = (accion === 'quitar' ? t.delete() : t.update(cambio)).eq('semana', SEM.semana);
       q = amb === 'oper' ? q.eq('nivel', x.a.nivel).eq('nombre', x.a.nombre) : q.eq('idpdv', x.a.idpdv);
       const { data, error } = await (x.a.actualizado_en ? q.eq('actualizado_en', x.a.actualizado_en) : q).select('semana');
@@ -1305,9 +1293,7 @@ async function decidirApoyos(amb, filas, accion, prod = null) {      // prod: cu
       guardado = true; AP_SEL.delete(claveSel(amb, x.k));
     }
     await aplicarApoyosRapido(true, amb, true);
-    if (REV) { REV.prod = null; REV.pick.clear(); REV.cu.clear(); REV.lib.clear(); }
-    if (!filas.length) fin = `Cuota de pago guardada: ${txtCuotaOper()}. Operativos: ${dinero(antes)} → ${dinero(despues)}.`;
-    else fin = `${accion === 'quitar' ? 'Apoyo quitado' : filas.length > 1 ? 'Apoyos aprobados y aplicados' : 'Aprobado y aplicado'}: ${quien}. ${amb === 'oper' ? 'Operativos' : 'Promotores'}: ${dinero(antes)} → ${dinero(despues)}.`;
+    fin = `${accion === 'quitar' ? 'Apoyo quitado' : filas.length > 1 ? 'Apoyos aprobados y aplicados' : 'Aprobado y aplicado'}: ${quien}. ${amb === 'oper' ? 'Operativos' : 'Promotores'}: ${dinero(antes)} → ${dinero(despues)}.`;
   } catch (e) {
     DATOS = {}; err = true;      // lo que está en memoria pudo quedar a medias: se vuelve a bajar
     fin = guardado ? `Se guardó, pero no terminó de aplicarse al pago: ${e.message}. Usa "Poner al día el pago".` : e.message;
@@ -1380,158 +1366,240 @@ async function pApoyos(amb) {
 function avisoApoyos(cont, amb) {
   if (!es('admin', 'direccion')) return;
   const n = PEND_AP[amb], p = document.createElement('div'); p.className = 'toolbar';
-  p.innerHTML = `${n ? `<span class="ambar"><b>${entero(n)} ${n === 1 ? 'apoyo' : 'apoyos'} por revisar.</b></span>` : ''}<button class="${amb === 'oper' ? 'pri' : 'mini'}">${amb === 'oper' ? 'Revisar y apoyar' : 'Ver apoyos'}</button>`;
+  p.innerHTML = `${n ? `<span class="ambar"><b>${entero(n)} ${n === 1 ? 'apoyo' : 'apoyos'} por revisar.</b></span>` : ''}<button class="${amb === 'oper' ? 'pri' : 'mini'}">${amb === 'oper' ? 'Apoyos' : 'Ver apoyos'}</button>`;
   p.querySelector('button').onclick = () => abrirTab(TAB_APOYOS[amb]);
   cont.appendChild(p);
 }
 
-/* ---------- Operativos: revisar y apoyar en una sola pantalla (Elías 2026-12-21) ----------
-   Cuota de pago por producto, apoyos capturados y sugeridos con casilla, y un solo botón al final que guarda y aplica todo.
-   Nada se guarda hasta ese botón: mientras tanto son montos calculados. */
-let REV = null;      // { sem, prod (cuota elegida), margen (puntos), pick:Map(clave -> bool), cu:Map(clave -> {campo: cuota}) }
-const estadoRev = () => { if (!REV || REV.sem !== SEM.semana) REV = { sem: SEM.semana, prod: null, margen: 2, pick: new Map(), cu: new Map(), lib: new Map(), candado: true }; return REV; };
+/* ---------- Operativos: apoyos (Elías 2026-12-21) ----------
+   1) Por decidir: una propuesta completa por persona, se aprueba o se declina y la cuenta total va subiendo.
+   2) Todos los puestos. Alcance y monto: un alcance editable por producto; la cuota se ajusta sola para llegar a ese alcance.
+      Alcances por producto: naturales, cuota, alcance y gap, ya con los cambios de arriba.
+   Todo es borrador (st.b) hasta "Guardar y aplicar al pago" (guardarOper). */
+const REVS = {};
+const estadoRev = () => {
+  const s = SEM.semana;
+  if (!REVS[s]) { let dec = []; try { dec = JSON.parse(localStorage.getItem('gb_com_dec_' + s) || '[]'); } catch (e) { }
+    REVS[s] = { prod: null, margen: 2, ver: '', tabla: 'monto', b: new Map(), dec: new Set(dec), lib: new Map(), modo: new Map(), vistos: new Set() }; }
+  return REVS[s];      // b: clave -> apoyo que quedará (null = sin apoyo)
+};
+window.addEventListener('beforeunload', e => { if (Object.values(REVS).some(r => r.b.size || r.prod)) { e.preventDefault(); e.returnValue = ''; } });
 const mismaMezcla = (a, b) => Object.keys(PROD_OPER).every(p => a[p] === b[p]);
-const cuotaPara = (nat, meta) => { let q = Math.floor(nat / meta + 1e-9); while (q > 0 && nat / q < meta) q--; return q; };   // la cuota más alta con la que llega a la meta
-/* "Liberar comisión": la cuota de Porta o Pospago que deja el alcance en 80% o apenas arriba (es entera), para abrir el candado */
-const LIBERA = { porta: ['nat_porta', 'cuota_porta'], pos: ['alt_pos', 'cuota_pospago'] };
-const cuotaLibera = (b, p) => cuotaPara(b[LIBERA[p][0]], 0.8);      // 0 = sin ventas: ninguna cuota lo abre
-/* puestos sin apoyo que quedan cerca de su primer nivel de pago, o que ya llegan y solo les falta abrir el candado */
-function sugerirApoyos(c, margen, lib = new Map()) {      // lib: clave -> 'porta' | 'pos' elegido para liberar
-  const con = new Set(c.aj.map(c.clave)), cerca = [], candado = [], sinVenta = [], m = margen / 100 + 1e-9;
-  for (const k of c.claves) {
-    const [nivel, nombre] = k.split('|');
-    if (!nombre || nombre === 'null' || con.has(k)) continue;
-    const b = c.calc(k, null).x, e = ESC_OPER[nivel], a = { nivel, nombre, paga: null }, porque = [];
-    for (const [p, esc_, campo] of [['tot', e.general, 'cuota_total'], ['temm', e.temm, 'cuota_temm'], ['porta', e.porta, 'cuota_porta']]) {
-      const meta = esc_[esc_.length - 1][0], al = b['a_' + p], q = cuotaPara(b['nat_' + p], meta);
-      if (b['nat_' + p] > 0 && al < meta && al >= meta - m && q > 0) { a[campo] = q; porque.push(`${PROD_TXT[p]} en ${pct(al)}: cobra desde ${pct(meta)}`); }
-    }
-    const subeCuota = porque.length > 0;
-    let lejos = false;
-    if (c.calc(k, Object.assign({}, a, { paga: true })).x.candado === 'No Cumple') {
-      const ops = Object.keys(LIBERA).filter(p => cuotaLibera(b, p)).sort((x, y) => b['a_' + y] - b['a_' + x]);
-      if (!ops.length) {                      // sin ventas de Porta ni Pospago no hay cuota que lo abra
-        if (subeCuota || b.a_tot >= e.general[e.general.length - 1][0] || b.a_temm >= e.temm[e.temm.length - 1][0]) sinVenta.push(nombre);
-        continue;
-      }
-      const p = ops.includes(lib.get(k)) ? lib.get(k) : ops[0], campo = LIBERA[p][1], q = cuotaLibera(b, p);
-      a[campo] = a[campo] != null ? Math.min(a[campo], q) : q; lejos = b['a_' + ops[0]] < 0.8 - m;
-      a.libera = p;
-      porque.push(`candado cerrado: ${PROD_TXT[p]} en ${pct(b['a_' + p])}, abre con 80%`);
-    }
-    if (!porque.length) continue;
-    a.paga = !subeCuota ? false : nivel !== 'supervisor' && a.cuota_porta != null ? null : true;      // si solo abre el candado, no hace falta que la cuota pague
-    if (c.con(k, a) <= c.con(k, null) + 0.005) continue;
-    a.nota = porque.join(' · '); a.usuario = 'Sugerido';
-    (lejos ? candado : cerca).push(a);
+const cuotaPara = (nat, meta) => { let q = Math.floor(nat / meta + 1e-9); while (q > 0 && nat / q < meta - 1e-9) q--; return q; };   // la cuota más alta con la que llega a esa meta
+const CAMPO_P = { tot: 'cuota_total', temm: 'cuota_temm', porta: 'cuota_porta', pos: 'cuota_pospago' };
+const NAT_P = { tot: 'nat_tot', temm: 'nat_temm', porta: 'nat_porta', pos: 'alt_pos' }, MONTO_P = { tot: 'gen', temm: 'tem', porta: 'por' };
+const metaP = (nivel, p) => { const e = ESC_OPER[nivel] || ESC_OPER.gerente, l = { tot: e.general, temm: e.temm, porta: e.porta }[p]; return l ? l[l.length - 1][0] : 0.8; };
+const vacioAp = a => !a || !Object.values(CAMPO_P).some(f => a[f] != null);
+const igualAp = (a, b) => (vacioAp(a) && vacioAp(b)) || (!vacioAp(a) && !vacioAp(b) && Object.values(CAMPO_P).every(f => (a[f] ?? null) === (b[f] ?? null)) && (a.paga ?? null) === (b.paga ?? null));
+/* Total o Temm con cuota nueva: paga. Porta o Pospago al 80%: solo liberan. En gerente y subdirector, Porta no paga salvo que se elija. */
+const modoAuto = (nivel, a, portaPaga) => (a.cuota_total != null || a.cuota_temm != null || (portaPaga && a.cuota_porta != null) ? (nivel !== 'supervisor' && a.cuota_porta != null ? null : true) : false);
+/* deja solo las cuotas que ayudan: una cuota igual o mayor a la normal le baja el alcance */
+const soloAyuda = (c, k, a) => { const r = c.real(k), o = Object.assign({}, a); Object.values(CAMPO_P).forEach(f => { if (o[f] != null && Number(o[f]) >= r[f]) o[f] = null; }); return o; };
+/* propuesta completa de una persona: lo capturado o lo que le falta para su primer nivel, más lo que haga falta para abrir el candado */
+function proponer(c, k, st, a0) {
+  const [nivel, nombre] = k.split('|'), b = c.calc(k, null).x, m = st.margen / 100 + 1e-9, r = { ap: a0 ? soloAyuda(c, k, a0) : { nivel, nombre }, falta: [], ops: [], sinVenta: false };
+  let portaPaga = false;
+  if (!a0) for (const p of ['tot', 'temm', 'porta']) {
+    const meta = metaP(nivel, p), al = b['a_' + p], n = b[NAT_P[p]], q = cuotaPara(n, meta);
+    if (n > 0 && q > 0 && al < meta && al >= meta - m) { r.ap[CAMPO_P[p]] = q; r.falta.push(`Le ${(meta - al) * 100 < 1.05 && (meta - al) * 100 > 0.95 ? 'falta 1.0 punto' : `faltan ${((meta - al) * 100).toFixed(1)} puntos`} en ${PROD_TXT[p]}`); if (p === 'porta') portaPaga = true; }
   }
-  const orden = l => l.sort((x, y) => c.con(c.clave(y), y) - c.con(c.clave(x), x) || x.nombre.localeCompare(y.nombre, 'es'));
-  const llave = a => { const x = c.calc(c.clave(a), null).x; return Math.max(x.a_porta, x.a_pos); };
-  return { cerca: orden(cerca), sinVenta, candado: candado.sort((x, y) => llave(y) - llave(x)) };      // primero los que están más cerca de abrirlo
+  if (c.calc(k, r.ap).x.candado === 'No Cumple') {
+    r.ops = ['porta', 'pos'].filter(p => cuotaPara(b[NAT_P[p]], 0.8) > 0).sort((x, y) => b['a_' + y] - b['a_' + x]);
+    if (r.ops.length) { const p = r.ops.includes(st.lib.get(k)) ? st.lib.get(k) : r.ops[0]; r.usa = p; r.ap[CAMPO_P[p]] = cuotaPara(b[NAT_P[p]], 0.8); r.falta.push(`Le falta ${PROD_TXT[p]} para liberar la comisión`); }
+    else { r.sinVenta = true; r.falta.push('No vendió Porta ni Pospago: no se puede liberar'); }
+  }
+  r.ap.paga = st.modo.has(k) ? st.modo.get(k) : a0 && a0.paga != null ? a0.paga : modoAuto(nivel, r.ap, portaPaga);
+  if (vacioAp(r.ap)) r.ap = null;
+  return r;
 }
 async function pRevisarOper() {
   const st = estadoRev(), admin = es('admin') && !semCerrada(), d = document.createElement('div');
   if (st.prod && mismaMezcla(st.prod, mezclaOper())) st.prod = null;
-  let c = await ctxApoyos('oper', st.prod || undefined), F = [];
-  PEND_AP.oper = c.aj.filter(a => !a.aprobado).length; pintarTabs();
-  const NIV = [['supervisor', 'Supervisores'], ['gerente', 'Gerentes'], ['subdirector', 'Subdirectores']];
-  const elegido = x => st.pick.get(x.k) ?? !x.nuevo;            // lo capturado entra marcado; lo sugerido lo marcas tú
-  const armar = (a, nuevo) => {
-    const k = c.clave(a), v = nuevo ? st.cu.get(k) : null, x = evaluarApoyo(c, 'oper', v ? Object.assign({}, a, v) : a);
-    return Object.assign(x, { nuevo, grupo: nuevo ? '' : x.estado === 'Aplicado' ? 'apl' : 'rev' });
+  let c = await ctxApoyos('oper', st.prod || undefined), K, FILA;
+  const NIV = [['supervisor', 'Supervisores'], ['gerente', 'Gerentes'], ['subdirector', 'Subdirectores']], orden = NIV.map(n => n[0]);
+  const listar = () => {
+    FILA = new Map(c.aj.map(a => [c.clave(a), a])); PEND_AP.oper = c.aj.filter(a => !a.aprobado).length;
+    K = c.claves.filter(k => { const n = k.split('|')[1]; return n && n !== 'null'; }).sort((x, y) => orden.indexOf(x.split('|')[0]) - orden.indexOf(y.split('|')[0]) || x.localeCompare(y, 'es'));
   };
+  listar(); pintarTabs();
+  const actual = k => { const a = FILA.get(k); return a && a.aprobado ? a : null; }, pend = k => { const a = FILA.get(k); return a && !a.aprobado ? a : null; };
+  const final = k => (st.b.has(k) ? st.b.get(k) : actual(k));
+  const guardaDec = () => { try { localStorage.setItem('gb_com_dec_' + SEM.semana, JSON.stringify([...st.dec])); } catch (e) { } };
+  const poner = (k, ap) => {      // deja el borrador; si queda igual a lo que ya está aprobado, no es cambio
+    if (vacioAp(ap)) ap = null;
+    if (!pend(k) && igualAp(ap, actual(k))) st.b.delete(k); else st.b.set(k, ap);
+    st.dec.delete(k); guardaDec();
+  };
+  const decisiones = () => K.map(k => {
+    const a = actual(k), p = pend(k), [nivel] = k.split('|'), antes = c.con(k, a), b = c.calc(k, null).x;
+    const cerca = ['tot', 'temm', 'porta'].some(x => b['a_' + x] < metaP(nivel, x) && b['a_' + x] >= metaP(nivel, x) - st.margen / 100 - 1e-9);
+    const r = proponer(c, k, st, p || a), cob = c.con(k, r.ap);
+    let tipo;
+    if (p) tipo = 'capturado';
+    else if (cob <= antes + 0.005) return null;
+    else tipo = a ? 'corrige' : cerca ? 'cerca' : 'candado';
+    if (!admin && tipo !== 'capturado') return null;
+    return Object.assign(r, { k, tipo, antes, cob, cercania: Math.max(b.a_porta, b.a_pos) });
+  }).filter(Boolean).sort((x, y) => ['corrige', 'capturado', 'cerca', 'candado'].indexOf(x.tipo) - ['corrige', 'capturado', 'cerca', 'candado'].indexOf(y.tipo) || y.cercania - x.cercania);
+  const modos = nivel => [...(nivel !== 'supervisor' ? [['null', 'Pagar, Porta solo libera']] : []), ['true', 'Pagar'], ['false', 'Solo apoyo']];
+  const modoDe = (nivel, ap) => (ap.paga == null ? (nivel === 'supervisor' ? 'true' : 'null') : String(ap.paga));
+  const conSigno = v => (v >= 0 ? '+' : '-') + dinero(Math.abs(v));
+  const foco = () => { const a = document.activeElement; return a && d.contains(a) && a.dataset.id; };
   const pintar = () => {
-    const sg = admin ? sugerirApoyos(c, st.margen, st.lib) : { cerca: [], candado: [], sinVenta: [] };
-    F = [...c.aj.map(a => armar(a, false)).sort((p, q) => String(p.nombre).localeCompare(String(q.nombre), 'es')),
-      ...sg.cerca.map(a => Object.assign(armar(a, true), { grupo: 'cerca' })), ...sg.candado.map(a => Object.assign(armar(a, true), { grupo: 'candado' }))];
-    const de = g => F.filter(x => x.grupo === g), marcados = F.filter(x => x.grupo !== 'apl' && x.existe && x.vivos.length && elegido(x));
-    const aprob = c.aprobados(), fin = new Map(aprob); marcados.forEach(x => fin.set(x.k, x.ap));
-    const sinAprobar = new Set(c.aj.filter(a => !a.aprobado).map(c.clave)), falta = st.prod ? [] : c.cambian(aprob).filter(k => !sinAprobar.has(k));
-    const hay = marcados.length || st.prod;
-    const monto = k => (hay ? c.con(k, fin.get(k)) : c.hoy(k));
-    // totales por puesto: hoy -> con lo elegido
-    const cards = NIV.map(([n, t]) => { const ks = c.claves.filter(k => k.startsWith(n + '|')); return [t, ks.reduce((s, k) => s + c.hoy(k), 0), ks.reduce((s, k) => s + monto(k), 0), ks.filter(k => c.hoy(k) > 0).length, ks.filter(k => monto(k) > 0).length]; });
-    const suma = i => cards.reduce((s, x) => s + x[i], 0), hoy = suma(1), despues = suma(2);
-    $('#cards').innerHTML = [...cards, ['Total operativos', hoy, despues, suma(3), suma(4)]].map(([t, h, f, n, m], i) => `<div class="card${i === 3 ? ' tot' : ''}"><div class="lbl">${t}</div><div class="val ${distinto(h, f) ? (f > h ? 'ok' : 'mal') : i === 3 ? 'nar' : ''}">${dinero(f)}</div>
-      <div class="sub">${distinto(h, f) ? `Hoy ${dinero(h)} · ${f > h ? '+' : '-'}${dinero(Math.abs(f - h))}` : 'Sin cambio'} · cobran ${entero(m)}${m !== n ? ` (hoy ${entero(n)})` : ''}</div></div>`).join('');
-    const opcion = (x, i, v, t) => { const on = x.sel.paga === v || (v === true && x.sel.paga === null && x.a.nivel === 'supervisor');
-      return `<button class="op${on ? ' on' : ''}" data-pg="${i}" data-v="${v}" aria-pressed="${on}"${admin ? '' : ' disabled'}>${t}<b>${dinero(c.con(x.k, Object.assign({}, x.ap, { paga: v })))}</b></button>`; };
-    const fila = x => {
-      const i = F.indexOf(x), apl = x.grupo === 'apl';
-      const casilla = `<td>${!apl && admin && x.existe ? `<input type="checkbox" data-pick="${i}" aria-label="Elegir a ${esc(x.nombre)}"${elegido(x) ? ' checked' : ''}${x.vivos.length ? '' : ' disabled'}>` : ''}</td>`;
-      const cab = `<td><b>${esc(x.nombre)}</b><div class="note">${NIVEL_TXT[x.a.nivel]}</div>${x.estado === 'Aprobado, falta aplicar' ? '<span class="badge b-az">Aprobado, falta aplicar</span>' : ''}</td>`;
-      const quitar = admin && !x.nuevo ? `<button class="mini" data-q="${i}">${x.a.aprobado ? 'Quitar' : 'Rechazar'}</button>` : '';
-      if (!x.existe) return `<tr>${casilla}${cab}<td colspan="4" class="note">No está en lo publicado de la semana.</td><td>${quitar}</td></tr>`;
-      const cambios = x.campos.map(f => { const q = x.sel.quita.has(f);
-        return `<div${q ? ' class="tachado"' : ''}>${CAMPOS_AP.oper[f]}: ${entero(x.real[f])} → ${x.nuevo ? `<input type="number" min="1" step="1" data-cu="${i}" data-f="${f}" value="${x.a[f]}" aria-label="${CAMPOS_AP.oper[f]} de ${esc(x.nombre)}">` : `<b>${entero(x.ap[f] ?? x.a[f])}</b>`}${q && admin ? ` <button class="mini" data-dev="${i}" data-f="${f}">Devolver</button>` : ''}</div>`; }).join('');
-      const avisos = x.resta.slice(0, 1).map(([f, v]) => `<div class="avisoAp">${CAMPOS_AP.oper[f]} ${entero(x.ap[f])} le quita ${dinero(v - x.cob)}: sin ese cambio cobraría ${dinero(v)}.${admin && !x.nuevo && x.vivos.length > 1 ? ` <button class="mini" data-sin="${i}" data-f="${f}">Quitar ese cambio</button>` : ''}</div>`).join('')
-        || (!distinto(x.cob, x.sin) ? '<div class="note ambar">El apoyo no le cambia el pago.</div>' : '');
-      // botones para liberar: en sugeridos con candado cerrado y en capturados que lo siguen teniendo cerrado
-      const b0 = c.calc(x.k, null).x, previo = x.nuevo ? null : Object.assign({}, x.ap, Object.fromEntries(Object.keys(x.sel.abre || {}).map(f => [f, x.sel.quita.has(f) ? null : x.a[f] ?? null])));
-      const usa = x.nuevo ? x.a.libera : Object.keys(LIBERA).find(p => (x.sel.abre || {})[LIBERA[p][1]] != null);
-      const libera = admin && (x.nuevo ? usa : c.calc(x.k, previo).x.candado === 'No Cumple') ? `<div class="libera"><span>Liberar comisión con</span>${Object.keys(LIBERA).map(p => { const q = cuotaLibera(b0, p);
-        return `<button class="mini${usa === p ? ' on' : ''}" data-lib="${i}" data-p="${p}" aria-pressed="${usa === p}"${q ? '' : ' disabled'}>${PROD_TXT[p]}${q ? ` ${entero(x.real[LIBERA[p][1]])} → ${entero(q)}` : ': sin ventas'}</button>`; }).join('')}</div>` : '';
-      const nota = x.nuevo ? `<div class="note">${esc(x.a.nota)}</div>` : `<div class="note">${esc(x.a.nota || '')} · ${esc(x.a.usuario || '')} · ${fecha(x.a.actualizado_en)}</div>`;
-      const modos = `<div class="ops">${x.a.paga == null && x.a.nivel !== 'supervisor' ? opcion(x, i, null, 'Pagar, Porta solo apoyo') : ''}${opcion(x, i, true, 'Pagar')}${opcion(x, i, false, 'Solo apoyo')}</div>`;
-      const verbo = apl && x.cambio && admin ? `<button class="mini pri" data-ap="${i}"${x.vivos.length ? '' : ' disabled'}>Guardar cambio</button> ` : '';
-      return `<tr class="${!apl && elegido(x) ? 'elegida' : ''}">${casilla}${cab}<td class="env">${nota}${libera}${cambios}<div class="note">Queda: ${c.alcance(x.k, x.ap)}</div>${avisos}</td><td>${modos}</td>
-        <td class="num">${dinero(x.hoy)}</td><td class="num"><b class="${distinto(x.cob, x.hoy) ? (x.cob > x.hoy ? 'ok' : 'mal') : ''}">${dinero(x.cob)}</b></td><td>${verbo}${quitar}</td></tr>`;
+    const id = foco(), hoyDe = n => c.claves.filter(k => k.startsWith(n + '|')).reduce((s, k) => s + c.hoy(k), 0), quedaDe = n => c.claves.filter(k => k.startsWith(n + '|')).reduce((s, k) => s + c.con(k, final(k)), 0);
+    const cob = (n, f) => c.claves.filter(k => k.startsWith(n + '|') && f(k) > 0.005).length;
+    const cards = NIV.map(([n, t]) => [t, hoyDe(n), quedaDe(n), cob(n, c.hoy), cob(n, k => c.con(k, final(k)))]), suma = i => cards.reduce((s, x) => s + x[i], 0), hoy = suma(1), queda = suma(2);
+    $('#cards').innerHTML = [...cards, ['Total operativos', hoy, queda, suma(3), suma(4)]].map(([t, h, f, n, m], i) => `<div class="card${i === 3 ? ' tot' : ''}"><div class="lbl">${t}</div><div class="val ${distinto(h, f) ? (f > h ? 'ok' : 'mal') : i === 3 ? 'nar' : ''}">${dinero(f)}</div>
+      <div class="sub">${distinto(h, f) ? `Hoy ${dinero(h)} · ${conSigno(f - h)}` : 'Sin cambio'} · cobran ${entero(m)}${m !== n ? ` (hoy ${entero(n)})` : ''}</div></div>`).join('');
+    /* 1) por decidir */
+    const dec = decisiones(), linea = (k, ap) => { const n = c.calc(k, null).x, x = c.calc(k, ap).x, r = c.real(k);
+      return Object.keys(CAMPO_P).filter(p => ap && ap[CAMPO_P[p]] != null).map(p => `<div class="lin"><b>${PROD_TXT[p]}</b><span>${entero(n[NAT_P[p]])} de ${entero(r[CAMPO_P[p]])}</span><span>${pct(n['a_' + p])} → <b>${pct(x['a_' + p])}</b></span><span>cuota ${entero(r[CAMPO_P[p]])} → <b>${entero(ap[CAMPO_P[p]])}</b></span></div>`).join(''); };
+    const filaDec = x => {
+      const i = K.indexOf(x.k), [nivel, nombre] = x.k.split('|'), hecho = st.b.has(x.k), ap = hecho ? st.b.get(x.k) : x.ap, declinado = hecho ? pend(x.k) && !ap : st.dec.has(x.k);
+      const aprobado = hecho && !declinado, cob = c.con(x.k, declinado ? actual(x.k) : ap), si = queda - c.con(x.k, final(x.k)) + cob;
+      const mo = !declinado && ap ? modos(nivel).map(([v, t]) => [v, t, c.con(x.k, Object.assign({}, ap, { paga: { true: true, false: false }[v] ?? null }))]) : [];
+      const difiere = mo.some(q => distinto(q[2], mo[0][2])), v0 = c.calc(x.k, actual(x.k)).x, v1 = ap ? c.calc(x.k, ap).x : null;
+      const que = { corrige: 'El apoyo que ya tiene le baja el pago', capturado: `Lo capturó ${esc((pend(x.k) || {}).usuario || '')}`, cerca: '', candado: '' }[x.tipo];
+      const opera = !admin ? '' : hecho || declinado ? `<span class="badge ${declinado ? 'b-gr' : 'b-ok'}">${declinado ? 'Declinado' : 'Aprobado'}</span><button class="mini" data-des="${i}" data-id="des${i}">Deshacer</button>`
+        : `<button class="pri" data-ok="${i}" data-id="ok${i}"${x.cob <= x.antes + 0.005 && !x.ap ? ' disabled' : ''}>Aprobar</button><button data-no="${i}" data-id="no${i}">Declinar</button>`;
+      return `<div class="dec${aprobado ? ' si' : declinado ? ' no' : ''}"><div><b>${esc(nombre)}</b><div class="note">${NIVEL_TXT[nivel]}${que ? ` · ${que}` : ''}</div></div>
+        <div>${x.falta.length ? `<div class="falta">${esc(x.falta.join('. '))}.</div>` : ''}${x.tipo === 'corrige' && !ap ? '<div class="lin"><b>Quitar su apoyo</b></div>' : linea(x.k, ap)}
+          ${x.tipo !== 'corrige' && x.tipo !== 'capturado' ? '' : Object.keys(CAMPO_P).filter(p => { const o = FILA.get(x.k)[CAMPO_P[p]]; return o != null && Number(o) > c.real(x.k)[CAMPO_P[p]]; }).map(p => `<div class="note">Se quita la cuota ${PROD_TXT[p]} de ${entero(FILA.get(x.k)[CAMPO_P[p]])}: es más alta que la normal (${entero(c.real(x.k)[CAMPO_P[p]])}).</div>`).join('')}
+          ${admin && !hecho && !declinado && x.ops.length > 1 ? `<button class="mini" data-lib="${i}" data-p="${x.ops.find(p => p !== x.usa)}">Mejor liberar con ${PROD_TXT[x.ops.find(p => p !== x.usa)]}</button>` : ''}
+          ${difiere && !declinado ? `<div class="modo">${mo.map(([v, t, q]) => `<button class="mini${modoDe(nivel, ap) === v ? ' on' : ''}" data-modo="${i}" data-v="${v}"${admin ? '' : ' disabled'}>${t} ${dinero(q)}</button>`).join('')}</div>` : ''}
+          ${v1 && !declinado && nivel === 'supervisor' && ap.cuota_porta != null && v1.por > v0.por ? `<div class="note ambar">Con esa cuota Porta queda en ${pct(v1.a_porta)} y también le paga Porta ${dinero(v1.por)}.</div>` : ''}</div>
+        <div class="num"><span class="tit">Cobra hoy</span>${dinero(c.hoy(x.k))}</div><div class="num"><span class="tit">${aprobado || declinado ? 'Queda' : 'Cobraría'}</span><b class="grande ${cob > c.hoy(x.k) + 0.005 ? 'ok' : cob < c.hoy(x.k) - 0.005 ? 'mal' : ''}">${dinero(cob)}</b></div>
+        <div class="num"><span class="tit">${aprobado || declinado ? 'Cuenta total' : 'Total quedaría'}</span><b>${dinero(aprobado || declinado ? queda : si)}</b></div><div class="acc">${opera}</div></div>`;
     };
-    const tablaAp = (l, vacio) => l.length ? `<div class="tablewrap" style="max-height:none"><table class="apoyos"><thead><tr><th></th><th>Puesto</th><th>Cambio</th><th>Cómo cuenta</th><th class="num">Cobra hoy</th><th class="num">Cobraría</th><th></th></tr></thead><tbody>${l.map(fila).join('')}</tbody></table></div>` : `<p class="note">${vacio}</p>`;
-    const prod = st.prod || mezclaOper(), rev = de('rev'), cerca = de('cerca'), cand = de('candado');
-    const prodBtn = p => `<div class="cuotaProd"><span>${PROD_TXT[p]}</span><div class="par">${['original', 'benber'].map(m => `<button data-prod="${p}" data-m="${m}" class="${prod[p] === m ? 'on' : ''}" aria-pressed="${prod[p] === m}"${admin ? '' : ' disabled'}>${CORTO_CU[m]}</button>`).join('')}</div></div>`;
-    d.innerHTML = `<h3 style="margin-top:0">Cuota con la que se paga</h3>
-      <div class="cuotas">${Object.keys(PROD_OPER).map(prodBtn).join('')}</div>
-      ${st.prod ? `<p class="note"><b class="ambar">Cambio sin guardar.</b> Hoy se paga con ${esc(txtCuotaOper())}. <button class="mini" data-volver="1">Regresar a esa</button></p>` : ''}
-      ${falta.length ? `<div class="toolbar"><span class="ambar"><b>El pago no está al día:</b> falta aplicar ${entero(falta.length)} ${falta.length === 1 ? 'cambio ya decidido' : 'cambios ya decididos'} (${dinero(c.totalHoy)} → ${dinero(c.total(aprob, falta))}).</span>${admin ? '<button class="mini pri" data-dia="1">Poner al día el pago</button>' : ''}</div>` : ''}
-      ${rev.length ? `<h3>Capturados, por revisar</h3>${tablaAp(rev)}` : ''}
-      ${admin ? `<div class="toolbar" style="margin:16px 0 6px"><h3 style="margin:0">Cerca de cobrar</h3><label>Les falta hasta <select data-margen="1">${[1, 2, 3, 5].map(n => `<option value="${n}"${st.margen === n ? ' selected' : ''}>${n} ${n === 1 ? 'punto' : 'puntos'}</option>`).join('')}</select></label></div>
-      ${tablaAp(cerca, `Nadie sin apoyo queda a ${st.margen} ${st.margen === 1 ? 'punto' : 'puntos'} de cobrar.`)}
-      ${cand.length ? `<details${st.candado ? ' open' : ''}><summary>Llegan al alcance, pero tienen el candado cerrado (${entero(cand.length)})</summary>${tablaAp(cand)}</details>` : ''}
-      ${sg.sinVenta.length ? `<p class="note">Llegan al alcance, pero no vendieron Porta ni Pospago, así que ninguna cuota los libera: ${esc(sg.sinVenta.join(', '))}.</p>` : ''}` : ''}
-      <h3>Ya aplicados</h3>${tablaAp(de('apl'), 'Todavía no hay apoyos aplicados al pago.')}
-      <p class="note">${semCerrada() ? `Semana en estado ${esc(SEM.estado)}: los apoyos ya no se mueven.` : ''} "Pagar": la cuota nueva también cuenta para la comisión. "Solo apoyo": solo abre el candado y se paga con la cuota normal. Un apoyo solo cambia ese puesto.</p>
-      ${admin && de('apl').length ? '<div class="toolbar"><span class="grow"></span><button class="mini" data-nada="1">Quitar todos del pago</button></div>' : ''}
-      ${admin ? `<div class="barraFin"><span><b>${marcados.length ? `${entero(marcados.length)} ${marcados.length === 1 ? 'apoyo elegido' : 'apoyos elegidos'}` : 'Ningún apoyo elegido'}</b>${st.prod ? ' · cambia la cuota de pago' : ''}</span><span class="grow"></span><span>Operativos ${dinero(hoy)}${hay ? ` → <b>${dinero(despues)}</b>` : ''}</span><button class="pri" data-fin="1"${hay ? '' : ' disabled'}>Aprobar y aplicar</button></div>` : ''}`;
-    const det = d.querySelector('details'); if (det) det.ontoggle = () => { st.candado = det.open; };
-    d._marcados = marcados;
+    const faltan = dec.filter(x => !st.b.has(x.k) && !st.dec.has(x.k)).length;
+    /* 2) y 3) tablas de todos */
+    const tocado = k => st.b.has(k) || !!FILA.get(k), lista = K.filter(k => (!st.ver || (st.ver === 'apoyo' ? tocado(k) : k.startsWith(st.ver + '|'))));
+    const nom = k => `<td class="nom"><b>${esc(k.split('|')[1])}</b><div class="note">${NIVEL_TXT[k.split('|')[0]]}${st.b.has(k) ? ' · <span class="ambar">sin guardar</span>' : actual(k) ? ' · con apoyo' : ''}</div></td>`;
+    const filaMonto = k => {
+      const i = K.indexOf(k), nivel = k.split('|')[0], ap = final(k), x = c.calc(k, ap).x, r = c.real(k), cerrado = x.candado === 'No Cumple', tot = c.con(k, ap), h = c.hoy(k);
+      const celda = p => { const f = CAMPO_P[p], n = x[NAT_P[p]], cambia = ap && ap[f] != null && Number(ap[f]) !== r[f], puede = admin && n > 0 && r[f] > 0, al = x['a_' + p];
+        return `<td class="cel${cambia ? ' camb' : ''}">${r[f] > 0 ? `<input type="number" step="0.1" min="0" data-alc="${i}" data-p="${p}" data-id="alc${i}${p}" value="${(numA(al) * 100).toFixed(1)}" aria-label="Alcance ${PROD_TXT[p]} de ${esc(k.split('|')[1])}"${puede ? '' : ' disabled'}>%` : '<span class="note">sin cuota</span>'}
+          ${MONTO_P[p] ? `<div class="${cerrado && x[MONTO_P[p]] ? 'tachado' : x[MONTO_P[p]] ? 'ok' : 'note'}">${dinero(x[MONTO_P[p]])}</div>` : `<div class="note">${numA(al) >= 0.8 ? 'libera' : 'no libera'}</div>`}
+          ${cambia ? `<div class="note">cuota ${entero(r[f])} → ${entero(ap[f])}</div>` : ''}${puede && (p === 'porta' || p === 'pos') && numA(al) < 0.8 ? `<button class="mini" data-och="${i}" data-p="${p}" data-id="och${i}${p}">Poner al 80%</button>` : ''}</td>`; };
+      const sel = !vacioAp(ap) ? `<select data-sel="${i}" data-id="sel${i}" aria-label="Cómo cuenta el apoyo"${admin ? '' : ' disabled'}>${modos(nivel).map(([v, t]) => `<option value="${v}"${modoDe(nivel, ap) === v ? ' selected' : ''}>${t}</option>`).join('')}</select>` : '<span class="note">Sin apoyo</span>';
+      return `<tr class="${st.b.has(k) ? 'elegida' : ''}">${nom(k)}${Object.keys(CAMPO_P).map(celda).join('')}<td>${sel}${admin && st.b.has(k) ? `<br><button class="mini" data-des="${i}">Deshacer</button>` : admin && !vacioAp(ap) ? `<br><button class="mini" data-quita="${i}">Quitar apoyo</button>` : ''}</td>
+        <td class="num">${dinero(h)}</td><td class="num"><b class="grande ${distinto(tot, h) ? (tot > h ? 'ok' : 'mal') : ''}">${dinero(tot)}</b>${cerrado && x.gen + x.tem + x.por > 0 ? '<div class="note mal">Sin liberar</div>' : ''}</td></tr>`;
+    };
+    const filaAlc = k => { const ap = final(k), nivel = k.split('|')[0], x = c.calc(k, ap).x, r = c.real(k);
+      return `<tr class="${st.b.has(k) ? 'elegida' : ''}">${nom(k)}${Object.keys(CAMPO_P).map(p => { const f = CAMPO_P[p], cu = ap && ap[f] != null ? Number(ap[f]) : r[f], n = numA(x[NAT_P[p]]), g = n - cu, camb = cu !== r[f];
+        return `<td class="num sep">${entero(n)}</td><td class="num${camb ? ' camb' : ''}"><b>${entero(cu)}</b>${camb ? `<div class="note">era ${entero(r[f])}</div>` : ''}</td><td class="num ${numA(x['a_' + p]) >= metaP(nivel, p) ? 'ok' : ''}">${r[f] ? pct(x['a_' + p]) : ''}</td><td class="num ${g < 0 ? 'mal' : ''}">${entero(g)}</td>`; }).join('')}</tr>`; };
+    const pie = `<tr class="pie"><td>Total</td>${['tot', 'temm', 'porta'].map(p => `<td>${dinero(lista.reduce((s, k) => { const x = c.calc(k, final(k)).x; return s + (x.candado === 'No Cumple' ? 0 : x[MONTO_P[p]]); }, 0))}</td>`).join('')}<td></td><td></td><td class="num">${dinero(lista.reduce((s, k) => s + c.hoy(k), 0))}</td><td class="num"><b class="grande">${dinero(lista.reduce((s, k) => s + c.con(k, final(k)), 0))}</b></td></tr>`;
+    const prod = st.prod || mezclaOper(), tog = p => `<div class="par">${['original', 'benber'].map(m => `<button data-prod="${p}" data-m="${m}" class="${prod[p] === m ? 'on' : ''}" aria-pressed="${prod[p] === m}"${admin ? '' : ' disabled'}>${CORTO_CU[m]}</button>`).join('')}</div>`;
+    const filtro = `<div class="par filtro">${[['', 'Todos'], ...NIV, ['apoyo', 'Solo con apoyo']].map(([v, t]) => `<button data-ver="${v}" class="${st.ver === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const viejo = st.prod ? [] : c.claves.filter(k => !st.b.has(k) && distinto(c.con(k, actual(k)), c.hoy(k))), hay = st.b.size || st.prod || viejo.length;
+    d.innerHTML = `${semCerrada() ? `<p class="note">Semana en estado ${esc(SEM.estado)}: los apoyos ya no se mueven.</p>` : ''}
+      <div class="toolbar" style="margin-top:0"><h3 style="margin:0">1. Por decidir${dec.length ? ` (${faltan ? `faltan ${entero(faltan)} de ${entero(dec.length)}` : 'listo'})` : ''}</h3><span class="grow"></span>${admin ? `<label>Mostrar a quienes les falten hasta <select data-margen="1">${[1, 2, 3, 5].map(n => `<option value="${n}"${st.margen === n ? ' selected' : ''}>${n} ${n === 1 ? 'punto' : 'puntos'}</option>`).join('')}</select></label>` : ''}</div>
+      ${dec.length ? `<div class="decs">${dec.map(filaDec).join('')}</div>` : '<p class="note">Nadie por decidir.</p>'}
+      <div class="toolbar"><h3 style="margin:0">2. Todos los puestos</h3><div class="par filtro">${[['monto', 'Alcance y monto'], ['prod', 'Alcances por producto']].map(([v, t]) => `<button data-tabla="${v}" class="${st.tabla === v ? 'on' : ''}">${t}</button>`).join('')}</div><span class="grow"></span>${filtro}</div>
+      ${st.prod ? `<p class="note ambar"><b>Cambiaste la cuota de pago, sin guardar.</b> Hoy se paga con ${esc(txtCuotaOper())}.</p>` : ''}
+      ${st.tabla === 'monto' ? `<p class="note">Escribe el alcance que quieres y la cuota se ajusta sola. Para cobrar, Porta o Pospago deben llegar a 80%.</p>
+      <div class="tablewrap" style="max-height:none"><table class="apoyos montos"><thead><tr><th>Puesto</th><th>Total</th><th>Temm</th><th>Porta</th><th>Pospago</th><th>Apoyo</th><th class="num">Cobra hoy</th><th class="num">Total a pagar</th></tr></thead><tbody>${lista.map(filaMonto).join('')}${pie}</tbody></table></div>` : `<p class="note">Elige arriba de cada producto con qué cuota se paga. Las cuotas marcadas ya traen el apoyo.</p>
+      <div class="tablewrap" style="max-height:none"><table class="apoyos alcs"><thead><tr><th rowspan="2">Puesto</th>${Object.keys(CAMPO_P).map(p => `<th colspan="4" class="sep">${PROD_TXT[p]} ${tog(p)}</th>`).join('')}</tr><tr>${Object.keys(CAMPO_P).map(() => '<th class="num sep">Nat.</th><th class="num">Cuota</th><th class="num">Alc.</th><th class="num">Gap</th>').join('')}</tr></thead><tbody>${lista.map(filaAlc).join('')}</tbody></table></div>`}
+      ${admin ? `<div class="barraFin"><span><b>${st.b.size ? `${entero(st.b.size)} ${st.b.size === 1 ? 'cambio' : 'cambios'} sin guardar` : st.prod ? 'Cuota de pago sin guardar' : viejo.length ? 'Falta aplicar apoyos ya aprobados' : 'Sin cambios'}</b></span><span class="grow"></span><span>Operativos: hoy ${dinero(hoy)}${distinto(hoy, queda) ? ` → <b>${dinero(queda)}</b> (${conSigno(queda - hoy)})` : ''}</span>${st.b.size || st.prod ? '<button data-tira="1">Descartar</button>' : ''}<button class="pri" data-guarda="1" data-id="guarda"${hay ? '' : ' disabled'}>Guardar y aplicar al pago</button></div>` : ''}`;
+    if (id) { const e = d.querySelector(`[data-id="${id}"]`); if (e) e.focus({ preventScroll: true }); }
   };
-  const mezclar = async prod => { st.prod = mismaMezcla(prod, mezclaOper()) ? null : prod; st.cu.clear(); st.lib.clear(); c = await ctxApoyos('oper', st.prod || undefined); pintar(); };
-  const mover = con => { if (!AP_OCUPADO) aplicarApoyosRapido(con, 'oper').catch(e => { DATOS = {}; setEstado(e.message, true); }); };
+  /* si se da clic en un botón justo después de escribir, primero debe llegar el clic y luego repintar */
+  let abajo = false, espera = false;
+  d.addEventListener('pointerdown', () => { abajo = true; window.addEventListener('pointerup', () => { abajo = false; if (espera) setTimeout(() => { if (espera) { espera = false; pintar(); } }, 0); }, { once: true }); });
+  const luego = () => { if (abajo) espera = true; else setTimeout(pintar, 0); };
+  const base = k => Object.assign({ nivel: k.split('|')[0], nombre: k.split('|')[1] }, final(k) || (st.b.has(k) ? {} : pend(k)) || {});
+  const ponCuota = (k, p, q, paga) => {      // q null = cuota normal
+    const a = soloAyuda(c, k, base(k)), nivel = k.split('|')[0]; a[CAMPO_P[p]] = q;
+    if (!st.modo.has(k)) { const f = FILA.get(k); a.paga = f && f.paga != null ? f.paga : modoAuto(nivel, a, paga || (a.cuota_porta != null && nivel === 'supervisor' && c.calc(k, a).x.a_porta >= 1 && p !== 'pos' && a.paga === true)); } else a.paga = st.modo.get(k);
+    poner(k, a);
+  };
+  const ponAlcance = (k, p, meta) => {
+    const n = c.calc(k, null).x[NAT_P[p]], r = c.real(k)[CAMPO_P[p]];
+    if (n / r >= meta - 1e-9) { ponCuota(k, p, null); return setEstado(`${PROD_TXT[p]} regresa a su cuota normal (${entero(r)}): ahí ya está en ${pct(n / r)}. Un apoyo solo sube el alcance.`); }
+    const q = cuotaPara(n, meta);
+    ponCuota(k, p, Math.max(q, 1), p === 'porta' && meta >= metaP(k.split('|')[0], 'porta') && meta > 0.8);
+    setEstado(q < 1 ? `Con ${entero(n)} ${n === 1 ? 'venta' : 'ventas'} de ${PROD_TXT[p]}, lo más que alcanza es ${pct(n)} (cuota 1).` : `${k.split('|')[1]}: ${PROD_TXT[p]} con cuota ${entero(q)} queda en ${pct(n / q)}.`);
+  };
+  const mezclar = async prod => {
+    st.prod = mismaMezcla(prod, mezclaOper()) ? null : prod; c = await ctxApoyos('oper', st.prod || undefined); listar();
+    [...st.b].forEach(([k, a]) => { if (a) poner(k, soloAyuda(c, k, a)); }); pintar();      // una cuota que ya no ayuda con la nueva mezcla se quita
+  };
   d.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled || AP_OCUPADO) return;
-    const D = b.dataset;
-    if (D.fin) return decidirApoyos('oper', d._marcados, 'aprobar', st.prod);
-    if (D.ap != null) return decidirApoyos('oper', [F[+D.ap]], 'aprobar', st.prod);
-    if (D.q != null) return decidirApoyos('oper', [F[+D.q]], 'quitar');
-    if (D.dia) return mover(true);
-    if (D.nada) return mover(false);
-    if (D.volver) return mezclar(mezclaOper()).catch(x => setEstado(x.message, true));
+    const D = b.dataset, k = K[+(D.ok ?? D.no ?? D.des ?? D.lib ?? D.modo ?? D.och ?? D.quita)]; espera = false;
+    if (D.guarda) return guardarOper(st, c);
+    if (D.tira) { if (!confirm('¿Descartar los cambios sin guardar?')) return; st.b.clear(); st.modo.clear(); st.lib.clear(); setEstado(''); return st.prod ? mezclar(mezclaOper()).catch(x => setEstado(x.message, true)) : pintar(); }
     if (D.prod) return mezclar(Object.assign({}, st.prod || mezclaOper(), { [D.prod]: D.m })).catch(x => setEstado(x.message, true));
-    const i = D.pg ?? D.sin ?? D.dev ?? D.lib; if (i == null) return;
-    const x = F[+i], s = { paga: x.sel.paga, quita: new Set(x.sel.quita), abre: x.sel.abre };
-    if (D.lib != null && x.nuevo) {
-      const v = Object.assign({}, st.cu.get(x.k)); Object.values(LIBERA).forEach(l => { delete v[l[1]]; });      // la cuota escrita a mano se vuelve a calcular
-      st.cu.set(x.k, v); st.lib.set(x.k, D.p); st.pick.set(x.k, true); return pintar();
-    }
-    if (D.lib != null) { const f = LIBERA[D.p][1]; s.abre = s.abre && s.abre[f] != null ? null : { [f]: cuotaLibera(c.calc(x.k, null).x, D.p) }; st.pick.set(x.k, true); }
-    if (D.pg != null) { s.paga = { true: true, false: false }[D.v] ?? null; if (x.nuevo) st.pick.set(x.k, true); }
-    if (D.sin != null) s.quita.add(D.f);
-    if (D.dev != null) s.quita.delete(D.f);
-    AP_SEL.set(claveSel('oper', x.k), s); pintar();
+    if (D.tabla) { st.tabla = D.tabla; return pintar(); }
+    if (D.ver != null) { st.ver = D.ver; return pintar(); }
+    if (D.ok != null) { const x = decisiones().find(q => q.k === k); if (x) poner(k, x.ap); if (x && pend(k) && vacioAp(x.ap)) st.b.set(k, null); }
+    if (D.no != null) { if (pend(k)) st.b.set(k, null); st.dec.add(k); guardaDec(); }
+    if (D.des != null) { st.b.delete(k); st.dec.delete(k); st.modo.delete(k); st.lib.delete(k); guardaDec(); }
+    if (D.lib != null) st.lib.set(k, D.p);
+    if (D.modo != null) ponModo(k, D.v);
+    if (D.och != null) ponAlcance(k, D.p, 0.8);
+    if (D.quita != null) poner(k, null);
+    pintar();
   });
+  const ponModo = (k, v) => { const p = { true: true, false: false }[v] ?? null; st.modo.set(k, p); if (final(k) && !(pend(k) && !st.b.has(k))) { const a = Object.assign({}, final(k), { paga: p }); if (st.b.has(k) || decisiones().every(x => x.k !== k)) poner(k, a); } };
   d.addEventListener('change', e => {
     const t = e.target, D = t.dataset;
-    if (D.margen) { st.margen = Number(t.value); return pintar(); }
-    if (D.pick != null) { st.pick.set(F[+D.pick].k, t.checked); return pintar(); }
-    if (D.cu != null) {
-      const x = F[+D.cu], v = Number(t.value);
-      if (!Number.isInteger(v) || v < 1) { setEstado('La cuota debe ser un número entero mayor a 0', true); return pintar(); }
-      st.cu.set(x.k, Object.assign({}, st.cu.get(x.k), { [D.f]: v })); st.pick.set(x.k, true); setEstado(''); pintar();
+    if (D.margen) { st.margen = Number(t.value); return luego(); }
+    if (D.sel != null) { const k = K[+D.sel], p = { true: true, false: false }[t.value] ?? null; st.modo.set(k, p); poner(k, Object.assign({}, final(k), { paga: p })); return luego(); }
+    if (D.alc != null) {
+      const v = Number(t.value);
+      if (t.value.trim() === '' || !Number.isFinite(v) || v <= 0 || v > 1000) setEstado('Escribe un alcance entre 1 y 1000 %.', true); else ponAlcance(K[+D.alc], D.p, v / 100);
+      luego();
     }
   });
   pintar();
   return d;
+}
+/* guarda el borrador (altas, cambios y bajas de apoyos, y la cuota por producto) y aplica el pago */
+async function guardarOper(st, vista) {
+  if (AP_OCUPADO) return;
+  AP_OCUPADO = true; document.querySelectorAll('#panels button').forEach(b => { b.disabled = true; });
+  let guardado = false, fin = '', err = false;
+  try {
+    setEstado('Revisando que nada haya cambiado...');
+    await totalesFrescos();
+    if (semCerrada()) throw new Error(`${SEM.semana} está en estado ${SEM.estado}: regrésala a previo para mover apoyos.`);
+    const { data: cola, error: e0 } = await sb.from('com_trabajos').select('id').eq('semana', SEM.semana).in('estado', ['pendiente', 'en_proceso']);
+    if (e0) throw new Error(e0.message);
+    if (cola.length) throw new Error(`El PC está calculando ${SEM.semana}. Espera a que termine y vuelve a intentarlo.`);
+    const prod = st.prod && !mismaMezcla(st.prod, mezclaOper()) ? st.prod : null, c = await ctxApoyos('oper', prod || undefined);
+    const de = (x, k) => x.aj.find(a => x.clave(a) === k), ap = c.aprobados(), nom = k => k.split('|')[1];
+    for (const [k, a] of st.b) {
+      const v = de(vista, k), n = de(c, k);
+      if (!!v !== !!n || (v && (v.actualizado_en !== n.actualizado_en || !!v.aprobado !== !!n.aprobado))) { st.b.delete(k); throw new Error(`El apoyo de ${nom(k)} cambió mientras lo revisabas. Ya se muestra el actual; vuelve a decidirlo.`); }
+      if (a) ap.set(k, a); else ap.delete(k);
+    }
+    const antes = c.totalHoy, despues = c.total(ap), camb = c.cambian(ap), sin = [...st.b.keys()].filter(k => !camb.includes(k));
+    const lin = [...camb.map(k => `${nom(k)}: ${dinero(c.hoy(k))} → ${dinero(c.con(k, ap.get(k)))}`), ...sin.map(k => `${nom(k)}: sin cambio en su pago`)];
+    if (!confirm(`¿Guardar y aplicar al pago de ${SEM.semana}?\n\nOperativos: ${dinero(antes)} → ${dinero(despues)}${prod ? `\nCuota de pago: ${txtCuotaOper()} → ${txtCuotaOper(prod)}` : ''}\n\n${lin.slice(0, 15).join('\n')}${lin.length > 15 ? `\ny ${lin.length - 15} más` : ''}`)) { fin = 'No se guardó nada; tus cambios siguen en pantalla.'; return; }
+    setEstado('Guardando...');
+    if (prod) { await aplicarMezclaOper(prod); guardado = true; } st.prod = null;
+    for (const [k, a] of [...st.b]) {
+      const f = de(c, k), ahora = new Date().toISOString(), t = sb.from('com_ajustes_oper'), [nivel, nombre] = k.split('|');
+      if (!a && !f) { st.b.delete(k); continue; }
+      const val = a && Object.assign(Object.fromEntries(Object.values(CAMPO_P).map(x => [x, a[x] ?? null])), { paga: a.paga ?? null, aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: ahora, actualizado_en: ahora });
+      let q;
+      if (!f) q = t.insert(Object.assign({ semana: SEM.semana, nivel, nombre, nota: 'Apoyo: ' + Object.keys(CAMPO_P).filter(p => a[CAMPO_P[p]] != null).map(p => `${PROD_TXT[p]} ${c.real(k)[CAMPO_P[p]]} → ${a[CAMPO_P[p]]}`).join(', '), usuario: YO.nombre || '' }, val));
+      else { q = (a ? t.update(val) : t.delete()).eq('semana', SEM.semana).eq('nivel', nivel).eq('nombre', nombre); if (f.actualizado_en) q = q.eq('actualizado_en', f.actualizado_en); }
+      const { data, error } = await q.select('semana');
+      if (error) throw new Error(error.message);
+      if (!data || data.length !== 1) throw new Error(`No se guardó el apoyo de ${nombre}: alguien lo cambió o tu usuario no tiene permiso.`);
+      guardado = true; st.b.delete(k); st.modo.delete(k); st.lib.delete(k);
+    }
+    await aplicarApoyosRapido(true, 'oper', true);
+    fin = `Guardado y aplicado al pago. Operativos: ${dinero(antes)} → ${dinero(despues)}.`;
+  } catch (e) {
+    DATOS = {}; err = true;
+    fin = guardado ? `Se guardó una parte, pero falta aplicarla al pago: ${e.message}. Vuelve a dar "Guardar y aplicar al pago".` : e.message;
+  } finally {
+    AP_OCUPADO = false;
+    await abrirTab('apO'); setEstado(fin, err);
+  }
 }
 
 async function pNomina() {
