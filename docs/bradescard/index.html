@@ -1316,7 +1316,7 @@ function vtDraw(){
   setHtml('vtt',tbl('vtl',[{h:'Folio',t:1,v:r=>r.folio},{h:'Fecha',t:1,v:r=>r.fecha_hora,r:r=>`${fDia(mxDate(r.fecha_hora))} ${hhmm(r.fecha_hora)}`},{h:'Promotor',t:1,v:r=>r.promotor},{h:'Tienda',t:1,v:r=>r.tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Producto',t:1,v:r=>prodTxt(r.tipo_tarjeta)},{h:'Origen',t:1,v:r=>r.origen==='bradescard'?'Reportada por Bradescard':'App',r:r=>r.origen==='bradescard'?pill('Reportada por Bradescard','azul'):'<span class="mut">App</span>'},{h:'1a compra',t:1,v:r=>r.primera_compra?'Sí':'No'},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>pill(r.estatus,ESTV_CLS[r.estatus]||'gris')},{h:'Activación',t:1,v:r=>r.fecha_activacion||'',r:r=>fCorta(r.fecha_activacion)}],rows,{sort:1,dir:-1,file:'ventas_'+m.desde+'_'+m.hasta}));tdraw('vtl');
 }
 const vtE=e=>{M.vt.est=e;M.vt.vista='folios';vtDraw()};
-const estBc=r=>String(r.producto||'').toUpperCase()==='PLCC'&&String(r.estatus||'').toUpperCase()==='RECHAZADO'?'Válida sin Visa':r.estatus;   // PLCC rechazado = no pasó a Visa; el trámite es válido
+const estBc=r=>r.estatus;   // PLCC RECHAZADO = intento rechazado (el producto sale PLCC por defecto)
 const vtV=()=>{M.vt.vista='desglose';vtDraw()};
 
 /* ===================== Comisiones ===================== */
@@ -1863,13 +1863,13 @@ async function permUsrNueva(){
 async function permUsrQuitar(colab,mod){if(!await confirmar('Quitar excepción','La persona vuelve a usar los permisos de su rol.','Quitar'))return;try{await API.borrarPermisoUsuario(colab,mod);toast('Excepción quitada');usDraw()}catch(e){toast(errTxt(e))}}
 
 /* ===================== Tablero: Resumen, KPIs, Ventas, HC y PDV's (una sola llamada: bc_tablero) ===================== */
-const CATS=[['alta','Alta (con compra)','verde'],['sincompra','Aprobada sin compra','amar'],['porconf','Aprobada, por confirmar compra','azul'],['novisa','No pasó a Visa','gris'],['rech','Rechazada','rojo'],['otro','En proceso','gris']];
+const CATS=[['alta','Alta (con compra)','verde'],['sincompra','Aprobada sin compra','amar'],['porconf','Aprobada, por confirmar compra','gris'],['rech','Rechazada','rojo'],['otro','En proceso','gris']];
 const CAT_NOM=Object.fromEntries(CATS.map(c=>[c[0],c[1]])),CAT_CLS=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));
 function tbCat(t,corteA){
   const e=String(t.estatus||'').toUpperCase(),p=String(t.producto||'').toUpperCase();
   if(t.activada)return 'alta';
   if(t.aprobado)return corteA&&t.fecha<=corteA?'sincompra':'porconf';
-  if(e.includes('RECHAZ'))return p==='PLCC'?'novisa':'rech';
+  if(e.includes('RECHAZ'))return 'rech';
   return 'otro';
 }
 const semNv=v=>v==null?['Sin dato','gris']:v<60?['Crítico','rojo']:v<75?['Regular','nar']:v<90?['Atención','amar']:['Bien','verde'];
@@ -1878,16 +1878,16 @@ const finMes=s=>{const y=+s.slice(0,4),m=+s.slice(5,7);return s.slice(0,8)+pad(n
 const dDif=(a,b)=>Math.round((Date.UTC(+b.slice(0,4),+b.slice(5,7)-1,+b.slice(8,10))-Date.UTC(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)))/864e5);
 const esp6=n=>n-Math.floor(n/7);   // días esperados: 6 por semana
 const TBDEF=[
- ['Trámites correctos','Solicitudes válidas que Bradescard registra. Incluye las que no pasaron a Visa.'],
- ['No pasó a Visa','La solicitud se quedó en tarjeta departamental (PLCC). Es un trámite válido, no un error.'],
- ['Aprobadas','Tarjetas Visa aprobadas. % aprobación = aprobadas ÷ trámites correctos.'],
- ['Altas','Tarjeta aprobada que ya tuvo su primera compra. Es lo que Bradescard paga.'],
+ ['Trámites correctos','Intentos de trámite que Bradescard registra, aprobados o rechazados. Cuentan para TXH, conversión y cobertura, no para la cuota.'],
+ ['Rechazados','Intentos que no se aprobaron. Bradescard los reporta como "PLCC RECHAZADO" porque el producto sale por defecto cuando el trámite no llega a elegir producto: no es una tarjeta departamental.'],
+ ['Aprobadas','Trámites aprobados y tarjeta entregada. Todavía no cuentan para la cuota: falta la activación con primera compra.'],
+ ['Altas','Tarjeta entregada y activada con primera compra. Es lo único que Bradescard paga y lo único que cuenta para la cuota. La compra se sabe dos días después.'],
  ['Aprobada sin compra','Se aprobó pero no tuvo compra (no hubo alta). Es una venta que se puede rescatar.'],
- ['AMD','Alta el mismo día: aprobadas con compra el mismo día de la solicitud ÷ aprobadas. Meta 95%. La compra se sabe dos días después.'],
+ ['AMD','Alta el mismo día: aprobadas con compra el mismo día de la solicitud ÷ aprobadas hasta el corte de compras. Meta 95%. La compra se sabe dos días después.'],
  ['TXH','Trámites por hora: trámites correctos ÷ (días con trámite × 8 horas). El semáforo depende de la cadena y la antigüedad del promotor.'],
  ['Conversión','Trámites correctos ÷ tickets de la tienda en el periodo. Meta 4% en GCC y 7% en Promoda.'],
- ['Cuota provisional','1 tarjeta aprobada por promotor por día que le toca trabajar (sin su día de descanso). Una tienda con 2 promotores tiene cuota de 2 al día.'],
- ['Alcance','Aprobadas ÷ cuota. Rojo menos de 60%, naranja 60 a 75%, ámbar 75 a 90%, verde 90% o más.'],
+ ['Cuota provisional','1 alta (tarjeta activada con primera compra) por promotor por día que le toca trabajar (sin su día de descanso). Una tienda con 2 promotores tiene cuota de 2 al día.'],
+ ['Alcance','Altas ÷ cuota. Las aprobadas por confirmar compra todavía no suman. Rojo menos de 60%, naranja 60 a 75%, ámbar 75 a 90%, verde 90% o más.'],
  ['Cobertura','Días con al menos un trámite ÷ días esperados (6 por semana). Por ahora se mide así; luego se sumarán los checks.'],
  ['Asistencia','Días del promotor con al menos un trámite ÷ días que le tocaba trabajar.'],
  ['Vacante','Tienda sin promotor activo asignado.']];
@@ -1929,10 +1929,10 @@ function TB_calc(D,f,hoy){
   const okX=x=>okT(TM[x.num_tienda])&&(!f.prom||x.pid===f.prom);
   const tr=TR.filter(okX),nr=NR.filter(okX),lab=LAB.filter(okX),tis=TI.filter(okT);
   // agregados genéricos
-  const z=()=>({corr:0,apr:0,alta:0,sincompra:0,porconf:0,novisa:0,rech:0,otro:0,amdN:0,amdD:0,cuota:0,pre:0,preApr:0,dias:new Set(),diasT:new Set()});
+  const z=()=>({corr:0,apr:0,alta:0,sincompra:0,porconf:0,rech:0,otro:0,amdN:0,amdD:0,cuota:0,pre:0,preApr:0,dias:new Set(),diasT:new Set()});
   const addT=(o,x)=>{o.corr++;o[x.cat]++;if(x.aprobado)o.apr++;if(x.aprobado&&corteA&&x.fecha<=corteA){o.amdD++;if(x.amd)o.amdN++}o.dias.add(x.fecha);o.diasT.add(x.fecha+'|'+x.num_tienda)};
-  const addN=(o,n)=>{const c=+n.correctos||0,a=+n.aprobados||0,r=+n.rechazados||0;o.corr+=c;o.apr+=a;o.porconf+=a;o.novisa+=r;o.otro+=Math.max(0,c-a-r);o.pre+=c;o.preApr+=a;if(c>0||+n.tramites>0){o.dias.add(n.fecha);o.diasT.add(n.fecha+'|'+n.num_tienda)}};
-  const fin_=o=>Object.assign(o,{alc:pct(o.apr,o.cuota),amd:pct(o.amdN,o.amdD),aprPct:pct(o.apr,o.corr),txh:o.dias.size?o.corr/(o.dias.size*HR):null,nd:o.dias.size});
+  const addN=(o,n)=>{const c=+n.correctos||0,a=+n.aprobados||0,r=+n.rechazados||0;o.corr+=c;o.apr+=a;o.porconf+=a;o.rech+=r;o.otro+=Math.max(0,c-a-r);o.pre+=c;o.preApr+=a;if(c>0||+n.tramites>0){o.dias.add(n.fecha);o.diasT.add(n.fecha+'|'+n.num_tienda)}};
+  const fin_=o=>Object.assign(o,{alc:pct(o.alta,o.cuota),amd:pct(o.amdN,o.amdD),aprPct:pct(o.apr,o.corr),txh:o.dias.size?o.corr/(o.dias.size*HR):null,nd:o.dias.size});
   const grp=(kf)=>{const m=new Map(),g=k=>{if(!m.has(k))m.set(k,z());return m.get(k)};tr.forEach(x=>addT(g(kf(x)),x));nr.forEach(x=>addN(g(kf(x)),x));lab.forEach(x=>g(kf(x)).cuota++);m.forEach(fin_);return m};
   const tot=fin_(z());tr.forEach(x=>addT(tot,x));nr.forEach(x=>addN(tot,x));tot.cuota=lab.length;fin_(tot);
   // por tienda
@@ -1945,7 +1945,7 @@ function TB_calc(D,f,hoy){
   const gP=grp(x=>x.pid),labP={};lab.forEach(x=>labP[x.pid]=(labP[x.pid]||0)+1);
   const porProm=[...gP.keys()].map(k=>{const o=gP.get(k),p=PM[k]||{},t=TM[p.num_tienda]||TM[tDia(k,fin)]||{},ant=p.fecha_ingreso?Math.max(0,dDif(p.fecha_ingreso,fin||hoy)):null;
     return{...o,pid:k,nombre:nom(k),rol:p.rol||'sin alta',estatus:p.estatus||'',num_tienda:p.num_tienda||tDia(k,fin)||'',tienda:t.nombre||'',cadena:t.cadena||'',estado:t.estado||'',fecha_ingreso:p.fecha_ingreso||null,fecha_baja:p.fecha_baja||null,ant,
-      lab:labP[k]||0,asis:pct(o.dias.size,labP[k]||0),nivel:txhNivel(t.cadena,ant,o.txh),porDia:labP[k]?o.apr/labP[k]:null}});
+      lab:labP[k]||0,asis:pct(o.dias.size,labP[k]||0),nivel:txhNivel(t.cadena,ant,o.txh),porDia:labP[k]?o.alta/labP[k]:null}});
   // por día
   const gD=grp(x=>x.fecha),porDia=dias.map(d=>{const o=gD.get(d)||fin_(z());return{...o,fecha:d,tiendas:new Set([...o.diasT].map(s=>s.split('|')[1])).size,pre:corteT&&d>corteT}});
   // matriz de cobertura
@@ -1962,7 +1962,7 @@ function TB_calc(D,f,hoy){
   let mes=null;
   if(f.desde===f.hasta.slice(0,8)+'01'&&fin){const fm=finMes(f.hasta),rest=fin<fm?dRange(addDays(fin,1),fm):[];
     const cq=lab.length+PE.filter(p=>!f.prom||p.id===f.prom).reduce((s,p)=>s+rest.filter(d=>{const t=labDia(p,d);return t&&okT(TM[t])}).length,0);
-    const falt=Math.max(0,cq-tot.apr),dr=rest.filter(d=>isoDow(d)!==7).length;mes={cuota:cq,falt,dr,ritmo:dr?falt/dr:null}}
+    const falt=Math.max(0,cq-tot.alta),dr=rest.filter(d=>isoDow(d)!==7).length;mes={cuota:cq,falt,dr,ritmo:dr?falt/dr:null}}
   // preliminar del día
   const preDias=uniq(nr.map(n=>n.fecha)).sort(),preF=preDias[preDias.length-1]||null;
   const porHora=preF?[...nr.filter(n=>n.fecha===preF).reduce((m,n)=>{const o=m.get(n.hora)||{hora:n.hora,tramites:0,correctos:0,aprobados:0,rechazados:0};o.tramites+=+n.tramites||0;o.correctos+=+n.correctos||0;o.aprobados+=+n.aprobados||0;o.rechazados+=+n.rechazados||0;m.set(n.hora,o);return m},new Map()).values()].sort((a,b)=>a.hora-b.hora):[];
@@ -1974,17 +1974,17 @@ function TB_calc(D,f,hoy){
 function tbComentarios(R){
   const t=R.tot,o=[],ico=v=>semNv(v)[1];
   if(!R.dias.length){o.push(['gris','Todavía no hay información para este periodo. El dato oficial llega a la mañana siguiente y el preliminar durante el día.']);return o}
-  if(t.cuota)o.push([ico(t.alc),`${t.apr===1?'Va 1 tarjeta aprobada':'Van '+n0(t.apr)+' tarjetas aprobadas'} de ${n0(t.cuota)} de cuota a la fecha (${P1(t.alc)}).`]);
-  else o.push(['gris',`No hay cuota en el periodo: ninguna tienda filtrada tiene promotor activo esos días. Aprobadas: ${n0(t.apr)}.`]);
-  if(R.mes&&R.mes.falt&&R.mes.dr)o.push(['azul',`Para llegar a la cuota del mes (${n0(R.mes.cuota)}) faltan ${n0(R.mes.falt)} aprobadas: ${n1(R.mes.ritmo)} por día en los ${R.mes.dr} días que quedan.`]);
+  if(t.cuota)o.push([ico(t.alc),`${t.alta===1?'Va 1 alta':'Van '+n0(t.alta)+' altas'} de ${n0(t.cuota)} de cuota a la fecha (${P1(t.alc)})${t.porconf?`; ${n0(t.porconf)} ${t.porconf===1?'aprobada espera':'aprobadas esperan'} confirmar su compra`:''}.`]);
+  else o.push(['gris',`No hay cuota en el periodo: ninguna tienda filtrada tiene promotor activo esos días. Altas: ${n0(t.alta)}.`]);
+  if(R.mes&&R.mes.falt&&R.mes.dr)o.push(['azul',`Para llegar a la cuota del mes (${n0(R.mes.cuota)}) faltan ${n0(R.mes.falt)} altas: ${n1(R.mes.ritmo)} por día en los ${R.mes.dr} días que quedan.`]);
   if(R.tis.length)o.push([R.vac.length?'rojo':'verde',R.vac.length?`${R.vac.length} de ${R.tis.length} tiendas ${R.vac.length===1?'está vacante':'están vacantes'} (${R.vac.slice(0,4).map(x=>x.nombre).join(', ')}${R.vac.length>4?'…':''}).`:`Las ${R.tis.length} tiendas tienen promotor.`]);
   if(t.cob!=null)o.push([ico(t.cob),`Cobertura ${P1(t.cob)}: ${n0(t.cub)} de ${n0(t.esp)} días-tienda con al menos un trámite.`]);
   if(t.amd!=null){const d=t.amd-R.metaAmd;o.push([d>=0?'verde':d>=-10?'amar':'rojo',`AMD ${P1(t.amd)}${d>=0?', en la meta de '+R.metaAmd+'%':`, ${n1(-d)} puntos abajo de la meta de ${R.metaAmd}%`}.`])}
   if(t.sincompra)o.push(['amar',t.sincompra===1?'1 tarjeta aprobada no tuvo compra; es un alta que se puede rescatar.':`${n0(t.sincompra)} tarjetas aprobadas no tuvieron compra; son altas que se pueden rescatar.`]);
   const bajo=R.porTienda.filter(x=>x.conv!=null&&x.conv<x.metaConv);if(R.porTienda.some(x=>x.conv!=null))o.push([bajo.length?'nar':'verde',bajo.length?`${bajo.length} tienda${bajo.length>1?'s están':' está'} abajo de su meta de conversión (${bajo.slice(0,3).map(x=>x.nombre).join(', ')}).`:'Todas las tiendas con tickets están en su meta de conversión.']);
-  const top=R.porTienda.slice().sort((a,b)=>b.apr-a.apr)[0];if(top&&R.porTienda.length>1&&t.apr>=5&&top.apr/t.apr>=.4)o.push(['azul',`${top.nombre} concentra ${P1(top.apr/t.apr*100)} de las aprobadas.`]);
+  const top=R.porTienda.slice().sort((a,b)=>b.alta-a.alta)[0];if(top&&R.porTienda.length>1&&t.alta>=5&&top.alta/t.alta>=.4)o.push(['azul',`${top.nombre} concentra ${P1(top.alta/t.alta*100)} de las altas.`]);
   const op=R.porProm.filter(p=>p.nivel&&p.nivel.cls==='rojo'&&p.estatus==='Activo');if(op.length)o.push(['nar',`TXH en oportunidad: ${op.map(p=>String(p.nombre).split(/\s+/).slice(0,2).join(' ')+' ('+n2(p.txh)+')').join(', ')}.`]);
-  if(R.preF){const h=R.porHora;o.push(['gris',`${R.preF===hoyMx()?'Hoy':fDia(R.preF)}, preliminar: ${n0(sumBy(h,x=>x.correctos))} trámites correctos y ${n0(sumBy(h,x=>x.aprobados))} ${sumBy(h,x=>x.aprobados)===1?'aprobada':'aprobadas'}${R.C.nrt_actualizado&&R.C.nrt_fecha===R.preF?' hasta las '+R.C.nrt_actualizado.slice(11,16):''}.`])}
+  if(R.preF){const h=R.porHora;o.push(['gris',`${R.preF===hoyMx()?'Hoy':fDia(R.preF)}, preliminar: ${n0(sumBy(h,x=>x.correctos))} trámites correctos (${n0(sumBy(h,x=>x.aprobados))} ${sumBy(h,x=>x.aprobados)===1?'aprobado':'aprobados'} y ${n0(sumBy(h,x=>x.rechazados))} ${sumBy(h,x=>x.rechazados)===1?'rechazado':'rechazados'})${R.C.nrt_actualizado&&R.C.nrt_fecha===R.preF?' hasta las '+R.C.nrt_actualizado.slice(11,16):''}.`])}
   return o;
 }
 
@@ -2053,22 +2053,22 @@ const TBV={};
 TBV.resumen=R=>{
   const t=R.tot,[nv,c]=semNv(t.alc),meta=R.metaAmd;
   const emb=[['Trámites correctos',t.corr,'#1B5FB8'],['Aprobadas',t.apr,'#3A8DEB'],['Altas (con compra)',t.alta,'#1E7A1E']];
-  const hoy=R.preF?`<div class="tw"><table class="dt fc"><thead><tr><th class="t"><button>Hora</button></th><th><button>Trámites</button></th><th><button>Correctos</button></th><th><button>Aprobadas</button></th></tr></thead><tbody>${R.porHora.map(h=>`<tr><td class="t">${pad(h.hora)}:00</td><td>${h.tramites}</td><td>${h.correctos}</td><td>${h.aprobados}</td></tr>`).join('')}</tbody><tfoot><tr><td class="t">Total</td><td>${sumBy(R.porHora,x=>x.tramites)}</td><td>${sumBy(R.porHora,x=>x.correctos)}</td><td>${sumBy(R.porHora,x=>x.aprobados)}</td></tr></tfoot></table></div>`:'<div class="empty">Sin datos preliminares en el periodo. La información por hora llega durante el día.</div>';
+  const hoy=R.preF?`<div class="tw"><table class="dt fc"><thead><tr><th class="t"><button>Hora</button></th><th><button>Trámites</button></th><th><button>Correctos</button></th><th><button>Aprobados</button></th><th><button>Rechazados</button></th></tr></thead><tbody>${R.porHora.map(h=>`<tr><td class="t">${pad(h.hora)}:00</td><td>${h.tramites}</td><td>${h.correctos}</td><td>${h.aprobados}</td><td>${h.rechazados}</td></tr>`).join('')}</tbody><tfoot><tr><td class="t">Total</td><td>${sumBy(R.porHora,x=>x.tramites)}</td><td>${sumBy(R.porHora,x=>x.correctos)}</td><td>${sumBy(R.porHora,x=>x.aprobados)}</td><td>${sumBy(R.porHora,x=>x.rechazados)}</td></tr></tfoot></table></div>`:'<div class="empty">Sin datos preliminares en el periodo. La información por hora llega durante el día.</div>';
   return tbSec('s_com','¿Cómo vamos?',`<ul class="cmt">${R.coms.map(([k,x])=>`<li><i class="dot ${k}" aria-hidden="true"></i><span>${esc(x)}</span></li>`).join('')}</ul>`,{sub:esc(R.perTxt)})
   +`<section class="card cap" id="s_kpi"><div class="ch"><div class="cht"><h3>Indicadores principales</h3></div><div class="capb"><button class="ib" onclick="capt('s_kpi',1)" aria-label="Copiar imagen de indicadores" title="Copiar imagen">${svgI('copiar')}</button><button class="ib" onclick="capt('s_kpi',0)" aria-label="Descargar imagen de indicadores" title="Descargar imagen">${svgI('imagen')}</button></div></div><div class="kg">
-   ${kt('Aprobadas vs cuota',`${n0(t.apr)} <small>/ ${n0(t.cuota)}</small>`,`Alcance ${P1(t.alc)} · ${nv}`,{c,k:'Alcance'})}
-   ${kt('Altas',n0(t.alta),`${n0(t.sincompra)} sin compra · ${n0(t.porconf)} por confirmar`,{k:'Altas'})}
-   ${kt('Trámites correctos',n0(t.corr),`${n0(t.novisa)} no pasaron a Visa · ${n0(t.rech)} rechazadas`,{k:'Trámites correctos'})}
-   ${kt('% aprobación',P1(t.aprPct),`${n0(t.apr)} aprobadas de ${n0(t.corr)}`,{k:'Aprobadas'})}
+   ${kt('Altas vs cuota',`${n0(t.alta)} <small>/ ${n0(t.cuota)}</small>`,`Alcance ${P1(t.alc)} · ${nv}`,{c,k:'Alcance'})}
+   ${kt('Aprobadas',n0(t.apr),`${n0(t.porconf)} por confirmar compra · ${n0(t.sincompra)} sin compra`,{k:'Aprobadas'})}
+   ${kt('Trámites correctos',n0(t.corr),`${n0(t.rech)} ${t.rech===1?'rechazado':'rechazados'} · ${n0(t.otro)} en proceso`,{k:'Trámites correctos'})}
+   ${kt('Rechazados',n0(t.rech),`${P1(pct(t.rech,t.corr))} de los trámites`,{k:'Rechazados'})}
    ${kt('AMD',P1(t.amd),`Meta ${meta}% · ${n0(t.amdN)} de ${n0(t.amdD)} aprobadas`,{c:t.amd==null?'':t.amd>=meta?'verde':t.amd>=meta-10?'amar':'rojo',k:'AMD'})}
    ${kt('Conversión',P1(t.conv),t.tick?`${n0(t.corrTick)} trámites / ${n0(t.tick)} tickets`:'Sin tickets en el periodo',{k:'Conversión'})}
    ${kt('Cobertura',P1(t.cob),`${n0(t.cub)} de ${n0(t.esp)} días-tienda con trámite`,{c:t.cob==null?'':semNv(t.cob)[1],k:'Cobertura'})}
    ${kt('Promotores activos',n0(R.act.length),`${n0(R.bajasPer.length)} ${R.bajasPer.length===1?'baja':'bajas'} en el periodo · ${n0(R.bajasTot.length)} en total`)}
    ${kt('Tiendas con promotor',`${n0(R.con)} <small>/ ${n0(R.tis.length)}</small>`,`${n0(R.vac.length)} vacantes`,{c:R.vac.length?'rojo':'verde',k:'Vacante'})}
   </div></section>
-  <div class="grid g2">${tbSec('s_emb','Embudo del periodo',`<div class="fun">${emb.map(([l,v,col])=>`<div class="row"><span class="nm">${l}</span><span class="fb" style="width:${t.corr?Math.max(8,v/t.corr*100):8}%;background:${col}">${n0(v)}</span></div>`).join('')}<div class="mut" style="margin-top:6px;font-size:12.5px">${P1(t.aprPct)} de los trámites se aprueban y ${P1(pct(t.alta,t.apr))} de las aprobadas ya tienen compra.</div></div>`)}
+  <div class="grid g2">${tbSec('s_emb','Embudo del periodo',`<div class="fun">${emb.map(([l,v,col])=>`<div class="row"><span class="nm">${l}</span><span class="fb" style="width:${t.corr?Math.max(8,v/t.corr*100):8}%;background:${col}">${n0(v)}</span></div>`).join('')}<div class="mut" style="margin-top:6px;font-size:12.5px">${P1(t.aprPct)} de los trámites se aprueban y ${P1(pct(t.alta,t.alta+t.sincompra))} de las aprobadas con compra ya confirmada terminan en alta.</div></div>`)}
   ${tbSec('s_hoy',R.preF?`${R.preF===hoyMx()?'Hoy':fDia(R.preF)} por hora (preliminar)`:'Hoy por hora',hoy,{sub:'Información preliminar; el dato oficial llega a la mañana siguiente.'})}</div>
-  ${tbSec('s_tie','Alcance por tienda',tbl('tr_tie',[{h:'Tienda',t:1,v:r=>r.nombre},{h:'Situación',t:1,v:r=>r.sit,r:r=>sitPill(r.sit)},{h:'Cuota',v:r=>r.cuota},{h:'Aprobadas',v:r=>r.apr},{h:'Alcance',v:r=>r.alc,r:r=>alcCel(r.alc)},{h:'Altas',v:r=>r.alta},{h:'Cobertura',v:r=>r.cob,r:r=>pctCel(r.cob,90)}],R.porTienda,{sort:4,dir:-1,file:'alcance_tienda',cls:'fc'}))}
+  ${tbSec('s_tie','Alcance por tienda',tbl('tr_tie',[{h:'Tienda',t:1,v:r=>r.nombre},{h:'Situación',t:1,v:r=>r.sit,r:r=>sitPill(r.sit)},{h:'Cuota',v:r=>r.cuota},{h:'Altas',v:r=>r.alta},{h:'Alcance',v:r=>r.alc,r:r=>alcCel(r.alc)},{h:'Aprobadas',v:r=>r.apr},{h:'Cobertura',v:r=>r.cob,r:r=>pctCel(r.cob,90)}],R.porTienda,{sort:4,dir:-1,file:'alcance_tienda',cls:'fc'}))}
   ${tbDefs()}`;
 };
 const tbDefs=()=>tbSec('s_def','¿Qué significa cada indicador?',`<dl class="defs">${TBDEF.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`,{cls:'defs-c'});
@@ -2078,12 +2078,12 @@ const KV=[['tienda','Por tienda'],['prom','Por promotor'],['dia','Por día']];
 const kvSet=k=>{M.kv=k;tbRe()};
 TBV.tkpis=R=>{
   const v=KV.some(x=>x[0]===M.kv)?M.kv:(M.kv='tienda'),t=R.tot,[nv,c]=semNv(t.alc);
-  const top=`<div class="kg kg5">${kt('Alcance',P1(t.alc),`${n0(t.apr)} aprobadas / ${n0(t.cuota)} cuota · ${nv}`,{c,k:'Alcance'})}${kt('AMD',P1(t.amd),`Meta ${R.metaAmd}%`,{c:t.amd==null?'':t.amd>=R.metaAmd?'verde':t.amd>=R.metaAmd-10?'amar':'rojo',k:'AMD'})}${kt('TXH',n2(t.txh),`${n0(t.corr)} trámites en ${n0(t.nd)} días`,{k:'TXH'})}${kt('Conversión',P1(t.conv),t.tick?`${n0(t.tick)} tickets`:'Sin tickets',{k:'Conversión'})}${kt('Cobertura',P1(t.cob),`${n0(t.cub)} de ${n0(t.esp)} días-tienda`,{c:t.cob==null?'':semNv(t.cob)[1],k:'Cobertura'})}</div>`;
+  const top=`<div class="kg kg5">${kt('Alcance',P1(t.alc),`${n0(t.alta)} altas / ${n0(t.cuota)} cuota · ${nv}`,{c,k:'Alcance'})}${kt('AMD',P1(t.amd),`Meta ${R.metaAmd}%`,{c:t.amd==null?'':t.amd>=R.metaAmd?'verde':t.amd>=R.metaAmd-10?'amar':'rojo',k:'AMD'})}${kt('TXH',n2(t.txh),`${n0(t.corr)} trámites en ${n0(t.nd)} días`,{k:'TXH'})}${kt('Conversión',P1(t.conv),t.tick?`${n0(t.tick)} tickets`:'Sin tickets',{k:'Conversión'})}${kt('Cobertura',P1(t.cob),`${n0(t.cub)} de ${n0(t.esp)} días-tienda`,{c:t.cob==null?'':semNv(t.cob)[1],k:'Cobertura'})}</div>`;
   let body='';
-  if(v==='tienda')body=tbSec('k_t','KPIs por tienda',tbl('tk_t',[{h:'Tienda',t:1,v:r=>r.nombre},{h:'Núm.',t:1,v:r=>r.num_tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Estado',t:1,v:r=>r.estado},{h:'Situación',t:1,v:r=>r.sit,r:r=>sitPill(r.sit)},{h:'Promotores',t:1,v:r=>r.proms.join(', ')},{h:'Cuota',v:r=>r.cuota},{h:'Aprobadas',v:r=>r.apr},{h:'Alcance',v:r=>r.alc,r:r=>alcCel(r.alc)},{h:'Altas',v:r=>r.alta},{h:'AMD',v:r=>r.amd,r:r=>pctCel(r.amd,R.metaAmd)},{h:'TXH',v:r=>r.txhT,r:r=>n2(r.txhT)},{h:'Conversión',v:r=>r.conv,r:r=>r.conv==null?'<span class="mut">sin tickets</span>':pctCel(r.conv,r.metaConv)},{h:'Cobertura',v:r=>r.cob,r:r=>pctCel(r.cob,90)},{h:'Correctos',v:r=>r.corr},{h:'No pasó a Visa',v:r=>r.novisa},{h:'Rechazadas',v:r=>r.rech}],R.porTienda,{sort:8,dir:-1,file:'kpis_tienda',cls:'fc'}),{sub:'TXH de tienda = trámites ÷ (días con trámite × 8 h × promotores asignados).'});
-  else if(v==='prom')body=tbSec('k_p','KPIs por promotor',tbl('tk_p',[{h:'Promotor',t:1,v:r=>r.nombre},{h:'Tienda',t:1,v:r=>r.tienda||r.num_tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Estatus',t:1,v:r=>r.estatus||r.rol,r:r=>r.estatus?estPill(r.estatus):pill(r.rol,'nar')},{h:'Antigüedad (días)',v:r=>r.ant},{h:'Días laborables',v:r=>r.lab},{h:'Días con trámite',v:r=>r.nd},{h:'Asistencia',v:r=>r.asis,r:r=>pctCel(r.asis,90)},{h:'Cuota',v:r=>r.cuota},{h:'Aprobadas',v:r=>r.apr},{h:'Alcance',v:r=>r.alc,r:r=>alcCel(r.alc)},{h:'Altas',v:r=>r.alta},{h:'AMD',v:r=>r.amd,r:r=>pctCel(r.amd,R.metaAmd)},{h:'TXH',v:r=>r.txh,r:txhCel},{h:'Correctos',v:r=>r.corr}],R.porProm,{sort:9,dir:-1,file:'kpis_promotor',cls:'fc'}),{sub:'Asistencia: por ahora se mide con al menos un trámite al día. Solo los promotores tienen cuota.'});
-  else if(v==='dia'){const mx=Math.max(1,...R.porDia.map(d=>Math.max(d.apr,d.cuota)));
-    body=tbSec('k_d','Tendencia por día',`<div class="tw"><table class="dt fc"><thead><tr><th class="t"><button>Día</button></th><th class="t"><button>Aprobadas vs cuota</button></th><th><button>Cuota</button></th><th><button>Aprobadas</button></th><th><button>Alcance</button></th><th><button>Correctos</button></th><th><button>Altas</button></th><th><button>Tiendas con trámite</button></th></tr></thead><tbody>${R.porDia.map(d=>`<tr><td class="t">${DIAS_C[isoDow(d.fecha)]} ${fDia(d.fecha)}${d.pre?' <span class="pill gris">prelim.</span>':''}</td><td class="t"><span class="dbar"><i style="width:${d.cuota/mx*100}%" class="q"></i><i style="width:${d.apr/mx*100}%;background:${scol(d.alc)}"></i></span></td><td>${d.cuota}</td><td>${d.apr}</td><td>${d.cuota?pill(P1(d.alc),semNv(d.alc)[1]):'—'}</td><td>${d.corr}</td><td>${d.pre?'—':d.alta}</td><td>${d.tiendas}</td></tr>`).join('')||`<tr><td colspan="8"><div class="empty">Sin días en el periodo.</div></td></tr>`}</tbody></table></div>`,{sub:'La barra gris es la cuota del día; la de color, las aprobadas.'})}
+  if(v==='tienda')body=tbSec('k_t','KPIs por tienda',tbl('tk_t',[{h:'Tienda',t:1,v:r=>r.nombre},{h:'Núm.',t:1,v:r=>r.num_tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Estado',t:1,v:r=>r.estado},{h:'Situación',t:1,v:r=>r.sit,r:r=>sitPill(r.sit)},{h:'Promotores',t:1,v:r=>r.proms.join(', ')},{h:'Cuota',v:r=>r.cuota},{h:'Altas',v:r=>r.alta},{h:'Alcance',v:r=>r.alc,r:r=>alcCel(r.alc)},{h:'Aprobadas',v:r=>r.apr},{h:'AMD',v:r=>r.amd,r:r=>pctCel(r.amd,R.metaAmd)},{h:'TXH',v:r=>r.txhT,r:r=>n2(r.txhT)},{h:'Conversión',v:r=>r.conv,r:r=>r.conv==null?'<span class="mut">sin tickets</span>':pctCel(r.conv,r.metaConv)},{h:'Cobertura',v:r=>r.cob,r:r=>pctCel(r.cob,90)},{h:'Correctos',v:r=>r.corr},{h:'Rechazadas',v:r=>r.rech}],R.porTienda,{sort:8,dir:-1,file:'kpis_tienda',cls:'fc'}),{sub:'TXH de tienda = trámites ÷ (días con trámite × 8 h × promotores asignados).'});
+  else if(v==='prom')body=tbSec('k_p','KPIs por promotor',tbl('tk_p',[{h:'Promotor',t:1,v:r=>r.nombre},{h:'Tienda',t:1,v:r=>r.tienda||r.num_tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Estatus',t:1,v:r=>r.estatus||r.rol,r:r=>r.estatus?estPill(r.estatus):pill(r.rol,'nar')},{h:'Antigüedad (días)',v:r=>r.ant},{h:'Días laborables',v:r=>r.lab},{h:'Días con trámite',v:r=>r.nd},{h:'Asistencia',v:r=>r.asis,r:r=>pctCel(r.asis,90)},{h:'Cuota',v:r=>r.cuota},{h:'Altas',v:r=>r.alta},{h:'Alcance',v:r=>r.alc,r:r=>alcCel(r.alc)},{h:'Aprobadas',v:r=>r.apr},{h:'AMD',v:r=>r.amd,r:r=>pctCel(r.amd,R.metaAmd)},{h:'TXH',v:r=>r.txh,r:txhCel},{h:'Correctos',v:r=>r.corr}],R.porProm,{sort:9,dir:-1,file:'kpis_promotor',cls:'fc'}),{sub:'Asistencia: por ahora se mide con al menos un trámite al día. Solo los promotores tienen cuota.'});
+  else if(v==='dia'){const mx=Math.max(1,...R.porDia.map(d=>Math.max(d.alta,d.cuota)));
+    body=tbSec('k_d','Tendencia por día',`<div class="tw"><table class="dt fc"><thead><tr><th class="t"><button>Día</button></th><th class="t"><button>Altas vs cuota</button></th><th><button>Cuota</button></th><th><button>Altas</button></th><th><button>Alcance</button></th><th><button>Correctos</button></th><th><button>Aprobadas</button></th><th><button>Tiendas con trámite</button></th></tr></thead><tbody>${R.porDia.map(d=>`<tr><td class="t">${DIAS_C[isoDow(d.fecha)]} ${fDia(d.fecha)}${d.pre?' <span class="pill gris">prelim.</span>':''}</td><td class="t"><span class="dbar"><i style="width:${d.cuota/mx*100}%" class="q"></i><i style="width:${d.alta/mx*100}%;background:${scol(d.alc)}"></i></span></td><td>${d.cuota}</td><td>${d.pre?'—':d.alta}</td><td>${d.cuota?pill(P1(d.alc),semNv(d.alc)[1]):'—'}</td><td>${d.corr}</td><td>${d.apr}</td><td>${d.tiendas}</td></tr>`).join('')||`<tr><td colspan="8"><div class="empty">Sin días en el periodo.</div></td></tr>`}</tbody></table></div>`,{sub:'La barra gris es la cuota del día; la de color, las altas. Las altas de los últimos dos días todavía no se confirman.'})}
   return top+`<div class="card" style="padding:10px 14px">${tbSeg(v,KV,'kvSet','Vista del detalle')}</div>`+body+tbDefs();
 };
 
@@ -2095,10 +2095,10 @@ TBV.tventas=R=>{
   if(m.tab==='app'&&can('ventas')){setTimeout(()=>subVista('ventas','vapp'),0);return tabs+'<div id="vapp">'+spinner()+'</div>'}
   const rows=R.tr.filter(x=>(!m.cat||x.cat===m.cat)&&(!m.prod||String(x.producto).toUpperCase()===m.prod));
   const prods=uniq(R.tr.map(x=>String(x.producto||'').toUpperCase()).filter(Boolean)).sort();
-  const pre=R.nr.length?tbSec('v_pre','Días preliminares (sin detalle por caso)',tbl('tv_pre',[{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Hora',v:r=>r.hora,r:r=>pad(r.hora)+':00'},{h:'Tienda',t:1,v:r=>(R.TM[r.num_tienda]||{}).nombre||r.num_tienda},{h:'Promotor',t:1,v:r=>R.nom(r.pid)},{h:'Trámites',v:r=>+r.tramites},{h:'Correctos',v:r=>+r.correctos},{h:'Aprobadas',v:r=>+r.aprobados},{h:'No pasó a Visa o rechazadas',v:r=>+r.rechazados},{h:'En proceso',v:r=>+r.en_proceso}],R.nr,{sort:1,file:'preliminar_por_hora',cls:'fc'}),{sub:'El reporte por hora no trae el número de caso; el detalle llega a la mañana siguiente.'}):'';
+  const pre=R.nr.length?tbSec('v_pre','Días preliminares (sin detalle por caso)',tbl('tv_pre',[{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Hora',v:r=>r.hora,r:r=>pad(r.hora)+':00'},{h:'Tienda',t:1,v:r=>(R.TM[r.num_tienda]||{}).nombre||r.num_tienda},{h:'Promotor',t:1,v:r=>R.nom(r.pid)},{h:'Trámites',v:r=>+r.tramites},{h:'Correctos',v:r=>+r.correctos},{h:'Aprobados',v:r=>+r.aprobados},{h:'Rechazados',v:r=>+r.rechazados},{h:'En proceso',v:r=>+r.en_proceso}],R.nr,{sort:1,file:'preliminar_por_hora',cls:'fc'}),{sub:'El reporte por hora no trae el número de caso; el detalle llega a la mañana siguiente.'}):'';
   return tabs+tbSec('v_res','Qué pasó con cada trámite',`<div class="cchips">${CATS.map(([k,t,cl])=>{const n=cnt(k);return n||m.cat===k?`<button class="cchip ${cl}" aria-pressed="${m.cat===k}" onclick="vcSet('cat','${k}')"><b>${n0(n)}</b>${t}</button>`:''}).join('')}</div>
     <div class="fil" style="margin:10px 0 0">${fsel('Producto','vc_p',[['','Todos']].concat(prods.map(p=>[p,prodTxt(p)])),m.prod,"vcSet('prod',this.value||M.vc.prod)")}</div>`,{sub:`${n0(R.tr.length)} trámites con detalle oficial${R.corteT?' al '+fDia(R.corteT):''}. Toca una categoría para filtrar la tabla.`})
-  +tbSec('v_det','Detalle de trámites',tbl('tv_det',[{h:'Caso',t:1,v:r=>r.caso},{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Hora',v:r=>r.hora,r:r=>r.hora==null?'—':pad(r.hora)+':00'},{h:'Tienda',t:1,v:r=>(R.TM[r.num_tienda]||{}).nombre||r.num_tienda},{h:'Promotor',t:1,v:r=>R.nom(r.pid)},{h:'Producto',t:1,v:r=>prodTxt(r.producto)},{h:'Estatus Bradescard',t:1,v:r=>r.estatus},{h:'Qué pasó',t:1,v:r=>CAT_NOM[r.cat],r:r=>pill(CAT_NOM[r.cat],CAT_CLS[r.cat])},{h:'Compra',t:1,v:r=>r.fecha_activacion||'',r:r=>r.fecha_activacion?fCorta(String(r.fecha_activacion).slice(0,10)):'—'},{h:'AMD',t:1,v:r=>r.aprobado?(r.amd?'Sí':'No'):'',r:r=>r.aprobado?(r.amd?pill('Sí','verde'):'No'):'—'},{h:'Embozado',t:1,v:r=>r.fecha_embozado||'',r:r=>r.fecha_embozado?fCorta(String(r.fecha_embozado).slice(0,10)):'—'}],rows,{sort:1,dir:-1,file:'tramites',cls:'fc'}),{sub:m.cat?'Filtrado: '+CAT_NOM[m.cat]:''})+pre;
+  +tbSec('v_det','Detalle de trámites',tbl('tv_det',[{h:'Caso',t:1,v:r=>r.caso},{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Hora',v:r=>r.hora,r:r=>r.hora==null?'—':pad(r.hora)+':00'},{h:'Tienda',t:1,v:r=>(R.TM[r.num_tienda]||{}).nombre||r.num_tienda},{h:'Promotor',t:1,v:r=>R.nom(r.pid)},{h:'Producto',t:1,v:r=>r.cat==='rech'&&String(r.producto||'').toUpperCase()==='PLCC'?'Sin definir':prodTxt(r.producto)},{h:'Estatus Bradescard',t:1,v:r=>r.estatus,r:r=>esc(r.estatus||'')},{h:'Qué pasó',t:1,v:r=>CAT_NOM[r.cat],r:r=>pill(CAT_NOM[r.cat],CAT_CLS[r.cat])},{h:'Compra',t:1,v:r=>r.fecha_activacion||'',r:r=>r.fecha_activacion?fCorta(String(r.fecha_activacion).slice(0,10)):'—'},{h:'AMD',t:1,v:r=>r.aprobado?(r.amd?'Sí':'No'):'',r:r=>r.aprobado?(r.amd?pill('Sí','verde'):'No'):'—'},{h:'Embozado',t:1,v:r=>r.fecha_embozado||'',r:r=>r.fecha_embozado?fCorta(String(r.fecha_embozado).slice(0,10)):'—'}],rows,{sort:1,dir:-1,file:'tramites',cls:'fc'}),{sub:m.cat?'Filtrado: '+CAT_NOM[m.cat]:''})+pre;
 };
 async function subVista(k,id){const my=TOK;try{const h=await VIEWS[k]();if(my!==TOK)return;setHtml(id,h);drawAll();if(S.post){const f=S.post;S.post=null;f()}}catch(e){if(my===TOK)setHtml(id,errCard(errTxt(e)))}}
 
@@ -2111,7 +2111,7 @@ TBV.thc=R=>{
   if(v==='checks'){setTimeout(()=>subVista('checks','hcck'),0);return head+'<div id="hcck">'+spinner()+'</div>'}
   const rows=R.proms.filter(p=>v==='todos'||(v==='act'?p.estatus==='Activo':p.estatus==='Baja')).map(p=>{const k=PP[p.id]||{},t=R.TM[p.num_tienda]||{},ref=p.fecha_baja&&p.fecha_baja<R.fin?p.fecha_baja:R.fin||hoyMx();return{...p,...k,nombre:p.nombre,tienda:t.nombre||p.num_tienda||'—',estado:t.estado||p.region||'',cadena:t.cadena||'',ant:p.fecha_ingreso?Math.max(0,dDif(p.fecha_ingreso,ref)):null}});
   rows.forEach(r=>{if(r.txh!=null)r.nivel=txhNivel(r.cadena,r.ant,r.txh)});
-  return head+tbSec('h_t',v==='baja'?'Bajas':v==='act'?'Promotores activos':'Promotores',tbl('th_t',[{h:'Nombre',t:1,v:r=>r.nombre},{h:'Tienda',t:1,v:r=>r.tienda},{h:'Estado',t:1,v:r=>r.estado},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>estPill(r.estatus)},{h:'Ingreso',t:1,v:r=>r.fecha_ingreso,r:r=>fCorta(r.fecha_ingreso)},{h:'Antigüedad (días)',v:r=>r.ant},{h:'Baja',t:1,v:r=>r.fecha_baja||'',r:r=>r.fecha_baja?fCorta(r.fecha_baja):'—'},{h:'Días laborables',v:r=>r.lab||0},{h:'Días con trámite',v:r=>r.nd||0},{h:'Asistencia',v:r=>r.asis,r:r=>pctCel(r.asis,90)},{h:'Correctos',v:r=>r.corr||0},{h:'Aprobadas',v:r=>r.apr||0},{h:'Altas',v:r=>r.alta||0},{h:'Aprobadas por día',v:r=>r.porDia,r:r=>r.porDia==null?'—':n2(r.porDia)},{h:'TXH',v:r=>r.txh,r:txhCel}],rows,{sort:0,file:'hc_promotores',cls:'fc'}),{sub:'Productividad del periodo filtrado. Aprobadas por día = aprobadas ÷ días laborables (la cuota es 1).'});
+  return head+tbSec('h_t',v==='baja'?'Bajas':v==='act'?'Promotores activos':'Promotores',tbl('th_t',[{h:'Nombre',t:1,v:r=>r.nombre},{h:'Tienda',t:1,v:r=>r.tienda},{h:'Estado',t:1,v:r=>r.estado},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>estPill(r.estatus)},{h:'Ingreso',t:1,v:r=>r.fecha_ingreso,r:r=>fCorta(r.fecha_ingreso)},{h:'Antigüedad (días)',v:r=>r.ant},{h:'Baja',t:1,v:r=>r.fecha_baja||'',r:r=>r.fecha_baja?fCorta(r.fecha_baja):'—'},{h:'Días laborables',v:r=>r.lab||0},{h:'Días con trámite',v:r=>r.nd||0},{h:'Asistencia',v:r=>r.asis,r:r=>pctCel(r.asis,90)},{h:'Correctos',v:r=>r.corr||0},{h:'Aprobadas',v:r=>r.apr||0},{h:'Altas',v:r=>r.alta||0},{h:'Altas por día',v:r=>r.porDia,r:r=>r.porDia==null?'—':n2(r.porDia)},{h:'TXH',v:r=>r.txh,r:txhCel}],rows,{sort:0,file:'hc_promotores',cls:'fc'}),{sub:'Productividad del periodo filtrado. Altas por día = altas ÷ días laborables (la cuota es 1).'});
 };
 
 /* Cobertura (tiendas, promotores, vacantes) */
