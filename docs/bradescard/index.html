@@ -337,13 +337,13 @@ const tramo=n=>n>=8?'8 o más':n>=4?'4 a 7':n>=1?'1 a 3':'Sin tramo';
 const penalPct=f=>f>=3?35:f===2?20:f===1?10:0;                 // 1 falta -10 %, 2 -20 %, 3+ -35 %
 // Menú: [vista, nombre, grupo, ¿se ve?]. El tablero (Operación) sale de bc_tablero; RRHH y Administración usan los módulos de siempre.
 const MODS=[['resumen','Resumen','Operación',()=>can('kpis')],['tkpis','Detalle','Operación',()=>can('kpis')],['tventas','Ventas','Operación',()=>can('kpis')],['thc','Plantilla','Operación',()=>can('kpis')],['pdv','Cobertura','Operación',()=>can('kpis')],
- ['hc','Altas y fichas','RRHH',()=>can('datos_personales')||can('hc','crear')],['bajas','Bajas','RRHH',()=>can('bajas')],['expediente','Expedientes','RRHH',()=>can('expediente')],['incidencias','Incidencias','RRHH',()=>can('incidencias')],['comisiones','Comisiones','RRHH',()=>can('comisiones')],['nomina','Nómina','RRHH',()=>can('nomina')],
+ ['ingresos','Posibles ingresos','RRHH',()=>can('hc','crear')],['hc','Altas y fichas','RRHH',()=>can('datos_personales')||can('hc','crear')],['imss','Alta IMSS','RRHH',()=>can('imss')],['expediente','Expedientes','RRHH',()=>can('expediente')],['incidencias','Ausencias','RRHH',()=>can('incidencias')],['bajas','Bajas','RRHH',()=>can('bajas')],['comisiones','Comisiones','RRHH',()=>can('comisiones')],['nomina','Nómina','RRHH',()=>can('nomina')],
  ['rent','Rentabilidad','Administración',()=>can('rentabilidad')],['usuarios','Usuarios y permisos','Administración',()=>can('usuarios','crear')],['catalogos','Parámetros','Administración',()=>can('catalogos','editar')],
  ['inicio','Inicio','',()=>true]];
 const GRUPOS=['Operación','RRHH','Administración'];
 const mVis=k=>{const m=MODS.find(x=>x[0]===k);return!!(m&&m[3]())};
-const TODOS_MOD=['hc','checks','ventas','comisiones','kpis','incidencias','expediente','datos_personales','datos_bancarios','sueldos','bajas','nomina','catalogos','usuarios','rentabilidad'];
-const MOD_NOM={hc:'Plantilla',checks:'Checks',ventas:'Ventas',comisiones:'Comisiones',kpis:'KPIs',incidencias:'Incidencias',expediente:'Expediente',datos_personales:'Datos personales',datos_bancarios:'Datos bancarios',sueldos:'Sueldos',bajas:'Bajas',nomina:'Nómina',catalogos:'Catálogos',usuarios:'Usuarios',rentabilidad:'Rentabilidad'};
+const TODOS_MOD=['hc','checks','ventas','comisiones','kpis','incidencias','expediente','datos_personales','datos_bancarios','sueldos','imss','bajas','nomina','catalogos','usuarios','rentabilidad'];
+const MOD_NOM={hc:'Plantilla',checks:'Checks',ventas:'Ventas',comisiones:'Comisiones',kpis:'KPIs',incidencias:'Ausencias',expediente:'Expediente',datos_personales:'Datos personales',datos_bancarios:'Datos bancarios',sueldos:'Sueldos',imss:'Alta IMSS',ingresos:'Posibles ingresos',bajas:'Bajas',nomina:'Nómina',catalogos:'Catálogos',usuarios:'Usuarios',rentabilidad:'Rentabilidad'};
 let ROLES=['admin','direccion','nomina','rrhh','gerente','supervisor','consulta','promotor'];
 const ROL_NOM={admin:'Administrador',direccion:'Dirección',nomina:'Nómina',rrhh:'Recursos Humanos',gerente:'Gerente',supervisor:'Supervisor',consulta:'Consulta general',promotor:'Promotor'};
 const IC={
@@ -499,8 +499,8 @@ const PERM_DEF={
   promotor:{hc:'v:propio',checks:'v:propio',ventas:'v:propio',comisiones:'v:propio'},
   supervisor:{hc:'v:equipo',checks:'v:equipo',ventas:'v:equipo',kpis:'v:equipo'},
   gerente:{hc:'v:region',checks:'v:region',ventas:'v:region',kpis:'v:region',catalogos:'v:todo'},
-  rrhh:{hc:'vce:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'vce:todo',expediente:'vce:todo',datos_personales:'vce:todo',bajas:'vce:todo',nomina:'v:todo',catalogos:'v:todo'},
-  nomina:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'ve:todo',expediente:'v:todo',datos_personales:'v:todo',datos_bancarios:'vce:todo',sueldos:'vce:todo',bajas:'v:todo',nomina:'vce:todo',catalogos:'v:todo'},
+  rrhh:{hc:'vce:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'vce:todo',expediente:'vce:todo',datos_personales:'vce:todo',datos_bancarios:'vc:todo',sueldos:'vc:todo',imss:'vce:todo',bajas:'vce:todo',nomina:'v:todo',catalogos:'v:todo'},
+  nomina:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'ve:todo',expediente:'v:todo',datos_personales:'v:todo',datos_bancarios:'vce:todo',sueldos:'vce:todo',imss:'vce:todo',bajas:'v:todo',nomina:'vce:todo',catalogos:'v:todo'},
   direccion:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',kpis:'v:todo',catalogos:'v:todo',rentabilidad:'v:todo'},
   consulta:{kpis:'v:todo',catalogos:'v:todo'},
   admin:Object.fromEntries(TODOS_MOD.map(m=>[m,'vceb:todo']))
@@ -608,9 +608,14 @@ function demoInit(){
   D.lotes[addDays(W0,-14)]={id:1,semana_ini:addDays(W0,-14),estado:'Cerrado',cerrado_por:'u-nomina',cerrado_en:addDays(W0,-7)+'T12:00:00.000Z',detalle:null};
   ROLES.forEach(r=>TODOS_MOD.forEach(m=>{const s=PERM_DEF[r][m];if(s)D.permRol.push(Object.assign({rol:r,modulo:m},permObj(s)))}));
   D.permUsr=[{colaborador_id:'u-s2',modulo:'bajas',ver:true,crear:false,editar:false,borrar:false,alcance:'equipo'},{colaborador_id:'u-rrhh2',modulo:'usuarios',ver:false,crear:false,editar:false,borrar:false,alcance:'propio'}];
+  D.catv=[['tipo_sueldo',['Promotor fijo','Fin de semana','Cubredescanso','Supervisor','Oficina','Diferenciado']],['motivo_ausencia',['Vacaciones','Incapacidad (IMSS)','Permiso especial','Tema médico (particular)','Cita médica','Trámite personal','Falla de transporte','Capacitación','Falla de la app o del check','Falta injustificada','No localizado']],['fuente_ingreso',['Referido','Bolsa de trabajo','Redes sociales','Volanteo','Reingreso','Otra']]].flatMap(([tipo,l])=>l.map((valor,i)=>({tipo,valor,orden:i+1,activo:true})));
+  D.imss=D.col.filter(c=>!['admin','consulta'].includes(c.rol)).map((c,i)=>{const alta=c.fecha_ingreso<addDays(hoy,-7)&&i%6!==0;return{colaborador_id:c.id,estatus:c.estatus==='Baja'&&i%2?'Baja':alta?'Alta':'Pendiente',fecha_alta:alta?addDays(c.fecha_ingreso,1):null,fecha_baja:c.estatus==='Baja'&&i%2?c.fecha_baja:null,salario_diario:alta?278.8:null,sdi:alta?291.42:null,registro_patronal:alta?'Y12-34567-10-1':null,razon_social:alta?'Empresa Demo SA de CV':null,comentarios:null,actualizado_en:new Date().toISOString()}});
+  const tsD=D.tiendas.map(t=>t.num_tienda);
+  D.pi=[['Candidata A Demo',2,'Programado','Referido'],['Candidato B Demo',1,'Confirmado','Bolsa de trabajo'],['Candidata C Demo',0,'Confirmado','Redes sociales'],['Candidato D Demo',-2,'No llegó','Volanteo'],['Candidata E Demo',-5,'Declinó','Referido'],['Candidato F Demo',-1,'No contesta','Bolsa de trabajo'],['Candidata G Demo',4,'Reagenda','Redes sociales']].map(([nombre,d,estatus,fuente],i)=>({id:900+i,nombre,telefono:'55 0000 00'+String(10+i),correo:null,puesto:'Promotor',rol:'promotor',num_tienda:tsD[i%tsD.length],fecha_programada:addDays(hoy,d),hora:'10:00',estatus,fuente,reclutador:'Reclutador Demo',motivo_no_ingreso:estatus==='No llegó'?'No se presentó a la cita':estatus==='Declinó'?'Aceptó otra oferta':null,comentarios:null,curp:i<3?'DEMO'+String(800101+i)+'HDFXXX0'+i:null,rfc:null,nss:i<2?'1234567890'+i:null,fecha_nacimiento:i<3?'1998-0'+(i+1)+'-15':null,domicilio:i<3?'Calle Demo '+(i+1):null,contacto_emergencia_nombre:i<2?'Contacto Demo':null,contacto_emergencia_telefono:null,banco:i<2?'BBVA':null,clabe:null,cuenta:null,tipo_sueldo:i<3?'Promotor fijo':null,sueldo_semanal:i<3?2100:null,bono_semanal:i<3?300:null,num_bid:null,dia_descanso:i<3?3:null,supervisor_id:null,colaborador_id:null,creado_en:new Date().toISOString()}));
   D.ready=true;
 }
 const dcol=id=>D.col.find(c=>c.id===id);
+const incDias=rows=>rows.flatMap(i=>{const f2=i.fecha_fin||i.fecha,o=[];for(let f=i.fecha;f<=f2;f=addDays(f,1))o.push({...i,fecha:f,estado:i.estado==='Aprobada'&&i.con_goce===false?'Sin goce':i.estado});return o});
 function dperm(){ // permisos efectivos del usuario actual: rol + excepciones
   const o={};D.permRol.filter(p=>p.rol===S.rol).forEach(p=>{o[p.modulo]={ver:p.ver,crear:p.crear,editar:p.editar,borrar:p.borrar,alcance:p.alcance}});
   D.permUsr.filter(p=>p.colaborador_id===D.me.id).forEach(p=>{o[p.modulo]={ver:p.ver,crear:p.crear,editar:p.editar,borrar:p.borrar,alcance:p.alcance}});
@@ -634,7 +639,7 @@ const Cli={
   // bc_kpis devuelve una tabla por promotor; supervisor, aprobadas, justificados y la serie diaria se arman aquí
   async kpis(I,desde,hasta){
     const hoy=hoyMx(),rows=await I.kpisTabla(desde,hasta),ids=new Set(rows.map(r=>r.colaborador_id));
-    const[cols,dias,vs,incs,cuo]=await Promise.all([can('hc')?I.colaboradores():[],I.vistaDias(desde,hasta),can('ventas')?I.ventas(desde,hasta):[],can('incidencias')?I.incidencias():[],I.cuotasRaw(desde,hasta)]);
+    const[cols,dias,vs,incs,cuo]=await Promise.all([can('hc')?I.colaboradores():[],I.vistaDias(desde,hasta),can('ventas')?I.ventas(desde,hasta):[],can('incidencias')?I.incidencias().then(incDias):[],I.cuotasRaw(desde,hasta)]);
     const cm=Object.fromEntries(cols.map(c=>[c.id,c])),cu={},serie={},apr={},jus={},val=new Set();
     cuo.forEach(q=>{cu[q.promotor_id+'|'+q.semana]=+q.cuota});
     for(let f=desde;f<=hasta;f=addDays(f,1))serie[f]={fecha:f,registradas:0,aprobadas:0,activadas:0,rechazadas:0,programados:0,validos:0,cuota:0};
@@ -749,7 +754,7 @@ const Demo={
   async agregarSueldo(o){
     const l=D.sue[o.colaborador_id]||(D.sue[o.colaborador_id]=[]);
     if(l.some(s=>s.vigente_desde===o.vigente_desde))throw new Error('Ya existe un registro con esos datos (valor duplicado).');
-    l.push({id:D.nid++,colaborador_id:o.colaborador_id,sueldo_semanal:o.sueldo_semanal,bono_semanal:o.bono_semanal,vigente_desde:o.vigente_desde,creado_por:D.me.id,creado_en:new Date().toISOString()});
+    l.push({id:D.nid++,colaborador_id:o.colaborador_id,sueldo_semanal:o.sueldo_semanal,bono_semanal:o.bono_semanal,vigente_desde:o.vigente_desde,tipo:o.tipo||null,creado_por:D.me.id,creado_en:new Date().toISOString()});
   },
   async catalogoDocs(){return D.docs.map(d=>({...d}))},
   async expedienteTodo(){const ids=new Set(dscope('expediente').map(c=>c.id));return D.exp.filter(e=>ids.has(e.colaborador_id)).map(e=>({...e}))},
@@ -761,16 +766,34 @@ const Demo={
   },
   async revisarDoc(id,estatus){const e=D.exp.find(x=>x.id===id);if(e){e.estatus=estatus;e.revisado_por=D.me.id;e.revisado_en=new Date().toISOString()}},
   async urlDoc(){return null},
+  async catalogoValores(tipo){return D.catv.filter(x=>!tipo||x.tipo===tipo).map(x=>({...x}))},
+  async guardarValor(o){const x=D.catv.find(v=>v.tipo===o.tipo&&v.valor===o.valor);if(x)Object.assign(x,o);else D.catv.push({orden:99,activo:true,...o});Object.keys(CATV).forEach(k=>delete CATV[k])},
+  async posiblesIngresos(desde,hasta){return D.pi.filter(p=>p.fecha_programada>=desde&&p.fecha_programada<=hasta).map(p=>({...p}))},
+  async guardarIngreso(o){if(o.id){const p=D.pi.find(x=>x.id===o.id);if(!p)throw new Error('Posible ingreso no encontrado');if(p.colaborador_id)throw new Error('Este ingreso ya tiene alta');Object.assign(p,o)}else{const{id,...r}=o;D.pi.push({...r,id:D.nid++,colaborador_id:null,creado_en:new Date().toISOString()})}},
+  async borrarIngreso(id){const p=D.pi.find(x=>x.id===id);if(p&&p.colaborador_id)throw new Error('Este ingreso ya tiene alta');D.pi=D.pi.filter(x=>x.id!==id)},
+  async confirmarIngreso(id,usuario,clave,fecha){
+    const p=D.pi.find(x=>x.id===id);if(!p)throw new Error('Posible ingreso no encontrado');if(p.colaborador_id)throw new Error('Este ingreso ya tiene alta');
+    const t=D.tiendas.find(x=>x.num_tienda===p.num_tienda),cid=await Demo.adminCrearUsuario({usuario,nombre:p.nombre,rol:p.rol,clave,puesto:p.puesto,num_tienda:p.num_tienda,region:t&&t.region,supervisor:p.supervisor_id,dia_descanso:p.dia_descanso,fecha_ingreso:fecha});
+    const c=dcol(cid);if(t){c.tienda=t.nombre;c.cadena=t.cadena}
+    D.dp[cid]={colaborador_id:cid,curp:p.curp,rfc:p.rfc,nss:p.nss,fecha_nacimiento:p.fecha_nacimiento,telefono:p.telefono,correo:p.correo,domicilio:p.domicilio,contacto_emergencia_nombre:p.contacto_emergencia_nombre,contacto_emergencia_telefono:p.contacto_emergencia_telefono,tiene_infonavit:false};
+    if(p.banco||p.clabe||p.cuenta)D.db[cid]={colaborador_id:cid,banco:p.banco,clabe:p.clabe,cuenta:p.cuenta,titular:p.nombre};
+    if(p.sueldo_semanal!=null)D.sue[cid]=[{id:D.nid++,colaborador_id:cid,sueldo_semanal:p.sueldo_semanal,bono_semanal:p.bono_semanal||0,vigente_desde:fecha,tipo:p.tipo_sueldo,creado_por:D.me.id,creado_en:new Date().toISOString()}];
+    D.imss.push({colaborador_id:cid,estatus:'Pendiente',actualizado_en:new Date().toISOString()});
+    p.colaborador_id=cid;p.estatus='Ingresó';return cid;
+  },
+  async imssTodo(){const ids=new Set(dscope('imss').map(c=>c.id));return D.imss.filter(x=>ids.has(x.colaborador_id)).map(x=>({...x}))},
+  async imssDe(id){const x=D.imss.find(i=>i.colaborador_id===id);return x?{...x}:null},
+  async guardarImss(o){const x=D.imss.find(i=>i.colaborador_id===o.colaborador_id);if(x)Object.assign(x,o,{actualizado_en:new Date().toISOString()});else D.imss.push({...o,actualizado_en:new Date().toISOString()})},
   async checksSemana(sem,uno){
     const fin=addDays(sem,6),colabs=dscope('checks').filter(c=>(!uno||c.id===uno)&&c.rol==='promotor'&&c.fecha_ingreso<=fin&&(!c.fecha_baja||c.fecha_baja>=sem)),ids=new Set(colabs.map(c=>c.id));
-    return{colabs:colabs.map(c=>({...c})),dias:D.dias.filter(d=>ids.has(d.promotor_id)&&d.fecha>=sem&&d.fecha<=fin),incs:can('incidencias')?D.incs.filter(i=>ids.has(i.colaborador_id)&&i.fecha>=sem&&i.fecha<=fin&&dscope('incidencias').some(c=>c.id===i.colaborador_id)):[],params:{...D.par}};
+    return{colabs:colabs.map(c=>({...c})),dias:D.dias.filter(d=>ids.has(d.promotor_id)&&d.fecha>=sem&&d.fecha<=fin),incs:can('incidencias')?incDias(D.incs.filter(i=>ids.has(i.colaborador_id)&&i.fecha<=fin&&(i.fecha_fin||i.fecha)>=sem&&dscope('incidencias').some(c=>c.id===i.colaborador_id))).filter(i=>i.fecha>=sem&&i.fecha<=fin):[],params:{...D.par}};
   },
   async checksDia(id,f){return D.checks.filter(c=>c.promotor_id===id&&mxDate(c.fecha_hora)===f).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1)},
   async urlFoto(){return null},
   async incidencias(){const ids=new Set(dscope('incidencias').map(c=>c.id));return D.incs.filter(i=>ids.has(i.colaborador_id)).map(i=>({...i,nombre:dcol(i.colaborador_id).nombre,capturado_por_nombre:(dcol(i.capturado_por)||{}).nombre||''})).sort((a,b)=>a.fecha<b.fecha?1:-1)},
   async colabsIncidencia(){return dscope('incidencias').filter(c=>c.rol==='promotor'&&c.estatus==='Activo').map(c=>({id:c.id,nombre:c.nombre,num_empleado:c.num_empleado}))},
   async crearIncidencia(o){
-    D.incs.push({id:D.nid++,colaborador_id:o.colaborador_id,fecha:o.fecha,motivo:o.motivo,estado:'Pendiente',capturado_por:D.me.id,capturado_en:new Date().toISOString(),revisado_por:null,revisado_en:null});
+    const ff=o.fecha_fin||o.fecha;D.incs.push({id:D.nid++,colaborador_id:o.colaborador_id,fecha:o.fecha,fecha_fin:ff,dias:dDif(o.fecha,ff)+1,con_goce:o.con_goce!==false,comentarios:o.comentarios||null,motivo:o.motivo,estado:'Pendiente',capturado_por:D.me.id,capturado_en:new Date().toISOString(),revisado_por:null,revisado_en:null});
   },
   async resolverIncidencia(id,estado){const i=D.incs.find(x=>x.id===id);if(i){i.estado=estado;i.revisado_por=D.me.id;i.revisado_en=new Date().toISOString()}},
   async ventas(desde,hasta,uno){
@@ -780,7 +803,7 @@ const Demo={
   async desgloseSinVenta(){const f=new Set(D.ventas.map(v=>v.folio));return D.desglose.filter(d=>!f.has(d.caso)).map(d=>({...d}))},
   async comisiones(sem){
     const P=D.par,hoy=D.hoy,fin=addDays(sem,6),colabs=dscope('comisiones').filter(c=>c.rol==='promotor'&&c.fecha_ingreso<=fin&&(!c.fecha_baja||c.fecha_baja>=sem));
-    return colabs.map(c=>comisionFila(c,sem,D.dias.filter(d=>d.promotor_id===c.id&&d.fecha>=sem&&d.fecha<=fin),D.ventas.filter(v=>v.promotor_id===c.id&&mxDate(v.fecha_hora)>=sem&&mxDate(v.fecha_hora)<=fin),D.incs.filter(i=>i.colaborador_id===c.id),P,hoy));
+    return colabs.map(c=>comisionFila(c,sem,D.dias.filter(d=>d.promotor_id===c.id&&d.fecha>=sem&&d.fecha<=fin),D.ventas.filter(v=>v.promotor_id===c.id&&mxDate(v.fecha_hora)>=sem&&mxDate(v.fecha_hora)<=fin),incDias(D.incs.filter(i=>i.colaborador_id===c.id)),P,hoy));
   },
   // --- KPIs: la tabla tiene la forma de bc_kpis (una fila por promotor); el resto lo arma Cli.kpis ---
   kpis(desde,hasta){return Cli.kpis(this,desde,hasta)},
@@ -822,8 +845,8 @@ const Demo={
     const P=D.par,hoy=D.hoy,fin=addDays(sem,6),sc=addDays(sem,-14),fc=addDays(sc,6),fp=addDays(fin,1),r2=n=>Math.round(n*100)/100,out=[];
     dscope('nomina').filter(c=>c.rol==='promotor').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).forEach(c=>{
       const activo=c.fecha_ingreso<=fin&&(c.estatus==='Activo'||(c.fecha_baja&&c.fecha_baja>=sem)),av=[];
-      const st=statsSemana(c,sem,D.dias.filter(d=>d.promotor_id===c.id&&d.fecha>=sem&&d.fecha<=fin),D.incs.filter(i=>i.colaborador_id===c.id),P,hoy);
-      const cm=comisionFila(c,sc,D.dias.filter(d=>d.promotor_id===c.id&&d.fecha>=sc&&d.fecha<=fc),D.ventas.filter(v=>v.promotor_id===c.id&&mxDate(v.fecha_hora)>=sc&&mxDate(v.fecha_hora)<=fc),D.incs.filter(i=>i.colaborador_id===c.id),P,hoy),bruta=cm.comision;
+      const st=statsSemana(c,sem,D.dias.filter(d=>d.promotor_id===c.id&&d.fecha>=sem&&d.fecha<=fin),incDias(D.incs.filter(i=>i.colaborador_id===c.id)),P,hoy);
+      const cm=comisionFila(c,sc,D.dias.filter(d=>d.promotor_id===c.id&&d.fecha>=sc&&d.fecha<=fc),D.ventas.filter(v=>v.promotor_id===c.id&&mxDate(v.fecha_hora)>=sc&&mxDate(v.fecha_hora)<=fc),incDias(D.incs.filter(i=>i.colaborador_id===c.id)),P,hoy),bruta=cm.comision;
       if(!activo&&!(bruta>0))return;
       const sv=(D.sue[c.id]||[]).filter(s=>s.vigente_desde<=fin).sort((a,b)=>a.vigente_desde<b.vigente_desde?1:-1)[0];
       if(!sv)av.push('Sin sueldo vigente');
@@ -900,9 +923,9 @@ const Real={
   async datosPersonales(id){return(await this._r(this.sb.from('bc_datos_personales').select('colaborador_id,curp,rfc,nss,fecha_nacimiento,telefono,correo,domicilio,contacto_emergencia_nombre,contacto_emergencia_telefono,tiene_infonavit,infonavit_credito').eq('colaborador_id',id)))[0]||null},
   async datosBancarios(id){return(await this._r(this.sb.from('bc_datos_bancarios').select('colaborador_id,banco,clabe,cuenta,titular').eq('colaborador_id',id)))[0]||null},
   async guardarDatosPersonales(o){await this._r(this.sb.from('bc_datos_personales').upsert({colaborador_id:o.colaborador_id,curp:o.curp,rfc:o.rfc,nss:o.nss,fecha_nacimiento:o.fecha_nacimiento,telefono:o.telefono,correo:o.correo,domicilio:o.domicilio,contacto_emergencia_nombre:o.contacto_emergencia_nombre,contacto_emergencia_telefono:o.contacto_emergencia_telefono,tiene_infonavit:o.tiene_infonavit,infonavit_credito:o.infonavit_credito},{onConflict:'colaborador_id'}))},
-  async guardarDatosBancarios(o){await this._r(this.sb.from('bc_datos_bancarios').upsert({colaborador_id:o.colaborador_id,banco:o.banco,clabe:o.clabe,cuenta:o.cuenta,titular:o.titular},{onConflict:'colaborador_id'}))},
-  async sueldos(id){return this._r(this.sb.from('bc_sueldos').select('id,colaborador_id,sueldo_semanal,bono_semanal,vigente_desde,creado_por,creado_en').eq('colaborador_id',id).order('vigente_desde'))},
-  async agregarSueldo(o){await this._r(this.sb.from('bc_sueldos').insert({colaborador_id:o.colaborador_id,sueldo_semanal:o.sueldo_semanal,bono_semanal:o.bono_semanal,vigente_desde:o.vigente_desde}))},
+  async guardarDatosBancarios(o,nuevo){const r={colaborador_id:o.colaborador_id,banco:o.banco,clabe:o.clabe,cuenta:o.cuenta,titular:o.titular};await this._r(nuevo?this.sb.from('bc_datos_bancarios').insert(r):this.sb.from('bc_datos_bancarios').upsert(r,{onConflict:'colaborador_id'}))},
+  async sueldos(id){return this._r(this.sb.from('bc_sueldos').select('id,colaborador_id,sueldo_semanal,bono_semanal,vigente_desde,tipo,creado_por,creado_en').eq('colaborador_id',id).order('vigente_desde'))},
+  async agregarSueldo(o){await this._r(this.sb.from('bc_sueldos').insert({colaborador_id:o.colaborador_id,sueldo_semanal:o.sueldo_semanal,bono_semanal:o.bono_semanal,vigente_desde:o.vigente_desde,tipo:o.tipo||null}))},
   // --- expediente ---
   async catalogoDocs(){return this._r(this.sb.from('bc_catalogo_documentos').select('id,nombre,obligatorio,activo').order('id'))},
   async expedienteTodo(){return this._all(()=>this.sb.from('bc_expediente').select('id,colaborador_id,documento_id,archivo,version,estatus,comentarios,subido_por,subido_en,revisado_por,revisado_en').order('id'))},
@@ -923,7 +946,7 @@ const Real={
     const dias=await this._all(()=>{let q=this.sb.from('bc_v_promotor_dia').select('promotor_id,usuario,nombre,num_tienda,cadena,region,fecha,entrada,salida,asistencia_valida,distancia_entrada_m,registradas,activadas,rechazadas,minutos,dia_valido').gte('fecha',sem).lte('fecha',fin).order('promotor_id').order('fecha');if(uno)q=q.eq('promotor_id',uno);return q});
     let colabs=(await this._colabs()).filter(c=>c.rol==='promotor'&&(!uno||c.id===uno));
     if(!colabs.length){const m=new Map();dias.forEach(d=>m.set(d.promotor_id,{id:d.promotor_id,nombre:d.nombre,num_tienda:d.num_tienda,tienda:'',cadena:d.cadena,region:d.region,rol:'promotor',dia_descanso:null,fecha_ingreso:'0000',fecha_baja:null,num_empleado:''}));colabs=[...m.values()]}
-    let incs=[];if(can('incidencias'))incs=await this._r(this.sb.from('bc_incidencias').select('id,colaborador_id,fecha,motivo,estado,capturado_por,capturado_en,revisado_por,revisado_en').gte('fecha',sem).lte('fecha',fin));
+    let incs=[];if(can('incidencias'))incs=incDias(await this._r(this.sb.from('bc_incidencias').select('id,colaborador_id,fecha,fecha_fin,con_goce,motivo,estado,capturado_por,capturado_en,revisado_por,revisado_en').lte('fecha',fin).gte('fecha_fin',sem))).filter(i=>i.fecha>=sem&&i.fecha<=fin);
     const pr=await this._r(this.sb.from('bc_parametros').select('clave,valor')).catch(()=>[]);
     const params={...PAR0};pr.forEach(p=>{params[p.clave]=+p.valor});
     return{colabs,dias,incs,params};
@@ -932,13 +955,23 @@ const Real={
   async urlFoto(path){const{data,error}=await this.sb.storage.from('bc-fotos').createSignedUrl(path,3600);if(error)throw wrap(error);return data.signedUrl},
   // --- incidencias ---
   async incidencias(){
-    const[r,cs]=await Promise.all([this._all(()=>this.sb.from('bc_incidencias').select('id,colaborador_id,fecha,motivo,estado,capturado_por,capturado_en,revisado_por,revisado_en,colaborador:bc_colaboradores!colaborador_id(nombre)').order('fecha',{ascending:false}).order('id')),this._colabs()]);
+    const[r,cs]=await Promise.all([this._all(()=>this.sb.from('bc_incidencias').select('id,colaborador_id,fecha,fecha_fin,dias,con_goce,comentarios,motivo,estado,capturado_por,capturado_en,revisado_por,revisado_en,colaborador:bc_colaboradores!colaborador_id(nombre)').order('fecha',{ascending:false}).order('id')),this._colabs()]);
     const nm=Object.fromEntries(cs.map(c=>[c.id,c.nombre]));
     return r.map(i=>({...i,nombre:(i.colaborador||{}).nombre||'',capturado_por_nombre:nm[i.capturado_por]||''}));
   },
   async colabsIncidencia(){return(await this._colabs()).filter(c=>c.rol==='promotor'&&c.estatus==='Activo')},
-  async crearIncidencia(o){await this._r(this.sb.from('bc_incidencias').insert({colaborador_id:o.colaborador_id,fecha:o.fecha,motivo:o.motivo}))},
+  async crearIncidencia(o){await this._r(this.sb.from('bc_incidencias').insert({colaborador_id:o.colaborador_id,fecha:o.fecha,fecha_fin:o.fecha_fin||o.fecha,motivo:o.motivo,con_goce:o.con_goce!==false,comentarios:o.comentarios||null}))},
   async resolverIncidencia(id,estado){await this._r(this.sb.from('bc_incidencias').update({estado}).eq('id',id))},
+  // --- RRHH: listas, posibles ingresos, IMSS ---
+  async catalogoValores(tipo){let q=this.sb.from('bc_catalogo_valores').select('tipo,valor,orden,activo').order('tipo').order('orden');if(tipo)q=q.eq('tipo',tipo);return this._r(q)},
+  async guardarValor(o){await this._r(this.sb.from('bc_catalogo_valores').upsert(o,{onConflict:'tipo,valor'}));Object.keys(CATV).forEach(k=>delete CATV[k])},
+  async posiblesIngresos(desde,hasta){return this._all(()=>this.sb.from('bc_posibles_ingresos').select('*').gte('fecha_programada',desde).lte('fecha_programada',hasta).order('fecha_programada').order('id'))},
+  async guardarIngreso(o){const{id,...r}=o;if(id){const d=await this._r(this.sb.from('bc_posibles_ingresos').update(r).eq('id',id).select('id'));if(!d.length)throw new Error('No se pudo guardar: el registro no existe o no tienes permiso.')}else await this._r(this.sb.from('bc_posibles_ingresos').insert(r))},
+  async borrarIngreso(id){await this._r(this.sb.from('bc_posibles_ingresos').delete().eq('id',id))},
+  async confirmarIngreso(id,usuario,clave,fecha){const{data,error}=await this.sb.rpc('bc_confirmar_ingreso',{p_id:id,p_usuario:usuario,p_clave:clave,p_fecha_ingreso:fecha||null});if(error)throw wrap(error);return data},
+  async imssTodo(){return this._all(()=>this.sb.from('bc_imss').select('colaborador_id,estatus,fecha_alta,fecha_baja,salario_diario,sdi,registro_patronal,razon_social,comentarios,actualizado_en'))},
+  async imssDe(id){return(await this._r(this.sb.from('bc_imss').select('colaborador_id,estatus,fecha_alta,fecha_baja,salario_diario,sdi,registro_patronal,razon_social,comentarios,actualizado_en').eq('colaborador_id',id)))[0]||null},
+  async guardarImss(o,nuevo){if(nuevo){await this._r(this.sb.from('bc_imss').insert(o));return}const d=await this._r(this.sb.from('bc_imss').update(o).eq('colaborador_id',o.colaborador_id).select('colaborador_id'));if(!d.length)throw new Error('No se pudo guardar: sin permiso para editar datos IMSS.')},
   // --- ventas ---
   async ventas(desde,hasta,uno){
     const r=await this._all(()=>{let q=this.sb.from('bc_ventas').select('id,promotor_id,num_tienda,folio,tipo_tarjeta,origen,primera_compra,fecha_hora,lat,lng,notas,estatus,fecha_activacion,conciliado_en,colaborador:bc_colaboradores!promotor_id(nombre),t:bc_tiendas(nombre,cadena)').gte('fecha_hora',desde+'T00:00:00-06:00').lt('fecha_hora',addDays(hasta,1)+'T00:00:00-06:00').order('fecha_hora',{ascending:false}).order('id');if(uno)q=q.eq('promotor_id',uno);return q});
@@ -1017,12 +1050,13 @@ const Real={
 
 /* ===================== Capa API: mismas funciones en Real y Demo ===================== */
 // El menú oculto no es la seguridad (eso lo hace RLS), pero el cliente tampoco pide tablas de un módulo sin ver=true.
-const GATE={colaboradores:'hc',datosPersonales:'datos_personales',guardarDatosPersonales:['datos_personales','editar'],datosBancarios:'datos_bancarios',guardarDatosBancarios:['datos_bancarios','editar'],sueldos:'sueldos',agregarSueldo:['sueldos','crear'],
+const GATE={colaboradores:'hc',datosPersonales:'datos_personales',guardarDatosPersonales:['datos_personales','editar'],datosBancarios:'datos_bancarios',guardarDatosBancarios:['datos_bancarios','crear'],sueldos:'sueldos',agregarSueldo:['sueldos','crear'],
  catalogoDocs:'expediente',expedienteTodo:'expediente',expedienteDe:'expediente',subirDoc:['expediente','crear'],revisarDoc:['expediente','editar'],urlDoc:'expediente',
  checksSemana:'checks',checksDia:'checks',urlFoto:'checks',incidencias:'incidencias',colabsIncidencia:['incidencias','crear'],crearIncidencia:['incidencias','crear'],resolverIncidencia:['incidencias','editar'],
  ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',kpisTienda:'kpis',kpisPromotor:'kpis',cortesBi:'kpis',franjas:'kpis',franjasUltima:'kpis',ingresosBid:'kpis',rentabilidad:'rentabilidad',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
  nominaPrevia:'nomina',nominaCerrar:['nomina','crear'],tiendas:'catalogos',guardarTienda:['catalogos','editar'],cuotas:'catalogos',guardarCuota:['kpis','editar'],parametros:'catalogos',guardarParametro:['catalogos','editar'],
  permisosRol:'usuarios',guardarPermisoRol:['usuarios','editar'],permisosUsuario:'usuarios',guardarPermisoUsuario:['usuarios','editar'],borrarPermisoUsuario:['usuarios','editar'],colabsLista:'usuarios',
+ posiblesIngresos:['hc','crear'],guardarIngreso:['hc','crear'],borrarIngreso:['hc','crear'],confirmarIngreso:['hc','crear'],imssTodo:'imss',imssDe:'imss',guardarImss:['imss','crear'],guardarValor:['catalogos','editar'],
  tablero:'kpis',roles:'usuarios',adminUsuarios:['usuarios','crear'],adminCrearUsuario:['usuarios','crear'],adminClave:['usuarios','crear'],adminRol:['usuarios','crear'],adminRolNuevo:['usuarios','crear']};
 const IMPL=DEMO?Demo:Real;
 const API=new Proxy(IMPL,{get(t,k){
@@ -1103,7 +1137,9 @@ VIEWS.inicio=async()=>{
   add('ventas','Ventas de la semana',async()=>{const r=await API.ventas(W0,hoy),c=e=>r.filter(x=>x.estatus===e).length;return{v:n0(r.length),d:`${c('Activada')} activadas · ${c('Pendiente')} pendientes · ${c('Rechazada')+c('No encontrada')} rechazadas · ${c('Válida sin Visa')} válidas sin Visa`}});
   add('comisiones','Comisiones de la semana pasada',async()=>{const r=await API.comisiones(Wv);return{v:money(sumBy(r,x=>x.comision)),d:`${r.filter(x=>x.comision>0).length} de ${r.length} promotores · pago ${fDia(addDays(Wv,21),{day:'numeric',month:'short'})}`}});
   add('kpis','Alcance de cuota (7 días)',async()=>{const k=await API.kpis(addDays(hoy,-6),hoy),a=sumBy(k.promotores,x=>x.activadas),q=sumBy(k.promotores,x=>x.cuota);return{v:P1(pct(a,q)),d:`${n0(a)} activadas de ${n0(q)} de cuota`}});
-  add('incidencias','Incidencias por resolver',async()=>{const r=await API.incidencias();return{v:n0(r.filter(x=>x.estado==='Pendiente').length),d:`${r.length} registradas en total`}});
+  if(mVis('ingresos'))cards.push(API.posiblesIngresos(hoy,addDays(hoy,7)).then(r=>({m:'ingresos',l:'Ingresos de los próximos 7 días',v:n0(r.filter(x=>!['No llegó','Declinó','Ingresó'].includes(x.estatus)).length),d:`${r.filter(x=>x.estatus==='Confirmado').length} confirmados · ${r.filter(x=>piAvance(x)<100&&x.estatus!=='Ingresó').length} con datos incompletos`})).catch(e=>({m:'ingresos',l:'Posibles ingresos',v:'—',d:errTxt(e)})));
+  add('imss','Pendientes de alta IMSS',async()=>{const[c,i]=await Promise.all([API.colaboradores(),API.imssTodo()]),mi=Object.fromEntries(i.map(x=>[x.colaborador_id,x.estatus])),a=c.filter(x=>x.estatus==='Activo'&&!['admin','consulta'].includes(x.rol));return{v:n0(a.filter(x=>(mi[x.id]||'Pendiente')==='Pendiente').length),d:`${c.filter(x=>x.estatus==='Baja'&&mi[x.id]==='Alta').length} bajas con alta IMSS vigente`}});
+  add('incidencias','Ausencias por autorizar',async()=>{const r=await API.incidencias();return{v:n0(r.filter(x=>x.estado==='Pendiente').length),d:`${r.length} registradas en total`}});
   add('expediente','Documentos por revisar',async()=>{const r=await API.expedienteTodo();return{v:n0(r.filter(x=>x.estatus==='En revisión').length),d:`${r.filter(x=>x.estatus==='Rechazado').length} rechazados · ${r.filter(x=>x.estatus==='Aprobado').length} aprobados`}});
   add('bajas','Bajas del mes',async()=>{const r=await API.bajas(),m=hoy.slice(0,7);return{v:n0(r.filter(x=>!x.anulada&&x.fecha_baja.slice(0,7)===m).length),d:`${r.filter(x=>!x.anulada).length} bajas vigentes en total`}});
   add('nomina','Nómina de la semana vencida',async()=>{const p=await API.nominaPrevia(Wv);return{v:money(sumBy(p.renglones,x=>x.total)),d:`${fRango(Wv,addDays(Wv,6))} · ${p.estado} · ${sumBy(p.renglones,x=>x.avisos.length)} avisos`}});
@@ -1145,6 +1181,7 @@ async function ficha(id){
   if(can('datos_personales'))tabs.push(['dp','Datos personales']);
   if(can('datos_bancarios'))tabs.push(['db','Bancarios']);
   if(can('sueldos'))tabs.push(['su','Sueldo']);
+  if(can('imss'))tabs.push(['im','IMSS']);
   if(can('expediente'))tabs.push(['ex','Expediente']);
   if(can('checks')&&c.rol==='promotor')tabs.push(['ck','Checks']);
   if(can('ventas')&&c.rol==='promotor')tabs.push(['vt','Ventas']);
@@ -1163,6 +1200,7 @@ async function fichaTab(c,k,el){
     else if(k==='db')fichaDB(c,el,await API.datosBancarios(c.id),false);
     else if(k==='su')await fichaSU(c,el,false);
     else if(k==='ex')await expPanel(c.id,el);
+    else if(k==='im')await fichaIM(c,el);
     else if(k==='ck'){
       const W0=mondayOf(hoyMx()),ws=[addDays(W0,-7),W0],bs=await Promise.all(ws.map(w=>API.checksSemana(w,c.id)));
       el.innerHTML=ws.map((w,i)=>{const b=bs[i],cc=b.colabs[0]||c;return `<h4 style="margin:6px 0">${fRango(w,addDays(w,6))}</h4><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:10px">${[0,1,2,3,4,5,6].map(j=>{const f=addDays(w,j),inc=b.incs.some(x=>x.colaborador_id===c.id&&x.fecha===f&&x.estado==='Aprobada');return `<div><div class="mut" style="font-size:11px;text-align:center">${DIAS_C[j+1]} ${f.slice(8)}</div>${ckCell(clasifica(b.dias.find(d=>d.fecha===f),cc,f,inc,b.params,hoyMx()))}</div>`}).join('')}</div>`}).join('')+ckLeyenda();
@@ -1210,7 +1248,7 @@ function fichaDP(c,el,d,edit){
   };
 }
 function fichaDB(c,el,d,edit){
-  const ed=can('datos_bancarios','editar')&&(!!d||can('datos_bancarios','crear'));
+  const ed=d?can('datos_bancarios','editar'):can('datos_bancarios','crear');   // RRHH captura una vez; cambiar la cuenta es de nómina
   if(!edit){
     if(!d)el.innerHTML=(ed?barraEd('fedit','Capturar datos bancarios'):'')+'<div class="msg warn">Sin datos bancarios capturados.</div>';
     else{
@@ -1232,13 +1270,13 @@ function fichaDB(c,el,d,edit){
     if(clabe&&!clabeOk(clabe))return fErr(el,'La CLABE no es válida: el dígito verificador no coincide.');
     const o={colaborador_id:c.id,banco:nz(g('db_ban')),clabe,cuenta:nz(g('db_cta')),titular:nz(g('db_tit'))};
     const b=$('button[type=submit]',el);b.disabled=true;
-    try{await API.guardarDatosBancarios(o);toast('Datos bancarios guardados');fichaTab(c,'db',el)}catch(x){b.disabled=false;fErr(el,errTxt(x))}
+    try{await API.guardarDatosBancarios(o,!d);toast('Datos bancarios guardados');fichaTab(c,'db',el)}catch(x){b.disabled=false;fErr(el,errTxt(x))}
   };
 }
 async function fichaSU(c,el,nuevo){
-  const s=await API.sueldos(c.id),cr=can('sueldos','crear'),hoy=hoyMx();
+  const[s,tsu]=await Promise.all([API.sueldos(c.id),catV('tipo_sueldo').catch(()=>[])]),cr=can('sueldos','crear'),hoy=hoyMx();
   if(nuevo){
-    el.innerHTML=`<form id="suf" novalidate><p class="mut">Se agrega un registro nuevo con su fecha de vigencia. Los registros anteriores no se modifican.</p><div class="grid g3" style="margin:0">${field('Sueldo semanal','su_s','number','','min="0" step="0.01" required inputmode="decimal"')}${field('Bono semanal','su_b','number','0','min="0" step="0.01" required inputmode="decimal"')}${field('Vigente desde','su_d','date',hoy,'required')}</div>${formBtns()}</form>`;
+    el.innerHTML=`<form id="suf" novalidate><p class="mut">Se agrega un registro nuevo con su fecha de vigencia. Los registros anteriores no se modifican.</p><div class="grid g3" style="margin:0">${field('Sueldo semanal','su_s','number','','min="0" step="0.01" required inputmode="decimal"')}${field('Bono semanal','su_b','number','0','min="0" step="0.01" required inputmode="decimal"')}${field('Vigente desde','su_d','date',hoy,'required')}</div>${selField('Tipo de sueldo','su_t',optsV(tsu,'—'),(s[s.length-1]||{}).tipo||'')}${formBtns()}</form>`;
     $('[data-cancel]',el).onclick=()=>fichaSU(c,el,false);
     $('#suf',el).onsubmit=async e=>{
       e.preventDefault();const sv=$('#su_s',el).value,bv=$('#su_b',el).value,d=$('#su_d',el).value;
@@ -1247,12 +1285,12 @@ async function fichaSU(c,el,nuevo){
       if(!d)return fErr(el,'Indica desde cuándo vale el nuevo sueldo.');
       if(s.some(x=>x.vigente_desde===d))return fErr(el,'Ya existe un sueldo con esa fecha de vigencia. Elige otra fecha.');
       const b=$('button[type=submit]',el);b.disabled=true;
-      try{await API.agregarSueldo({colaborador_id:c.id,sueldo_semanal:+(+sv).toFixed(2),bono_semanal:+(+bv).toFixed(2),vigente_desde:d});toast('Sueldo registrado');fichaSU(c,el,false)}catch(x){b.disabled=false;fErr(el,errTxt(x))}
+      try{await API.agregarSueldo({colaborador_id:c.id,sueldo_semanal:+(+sv).toFixed(2),bono_semanal:+(+bv).toFixed(2),vigente_desde:d,tipo:nz($('#su_t',el).value)});toast('Sueldo registrado');fichaSU(c,el,false)}catch(x){b.disabled=false;fErr(el,errTxt(x))}
     };
     return;
   }
   const rows=s.map((r,i)=>({...r,hasta:s[i+1]?addDays(s[i+1].vigente_desde,-1):null}));
-  el.innerHTML=(cr?barraEd('fnuevo','Nuevo sueldo'):'')+`<p class="sub">Cada cambio crea un registro con su fecha de vigencia; no se edita el anterior.</p>`+tbl('fsu',[{h:'Vigente desde',t:1,v:r=>r.vigente_desde,r:r=>fCorta(r.vigente_desde)},{h:'Hasta',t:1,v:r=>r.hasta||'',r:r=>r.hasta?fCorta(r.hasta):(r.vigente_desde>hoy?'Programado':'Vigente')},{h:'Sueldo semanal',v:r=>+r.sueldo_semanal,r:r=>money(r.sueldo_semanal)},{h:'Bono semanal',v:r=>+r.bono_semanal,r:r=>money(r.bono_semanal)},{h:'Registrado',t:1,v:r=>r.creado_en,r:r=>fCorta(mxDate(r.creado_en))}],rows,{sort:0,dir:-1,file:'sueldo_'+c.num_empleado});
+  el.innerHTML=(cr?barraEd('fnuevo','Nuevo sueldo'):'')+`<p class="sub">Cada cambio crea un registro con su fecha de vigencia; no se edita el anterior.</p>`+tbl('fsu',[{h:'Vigente desde',t:1,v:r=>r.vigente_desde,r:r=>fCorta(r.vigente_desde)},{h:'Hasta',t:1,v:r=>r.hasta||'',r:r=>r.hasta?fCorta(r.hasta):(r.vigente_desde>hoy?'Programado':'Vigente')},{h:'Sueldo semanal',v:r=>+r.sueldo_semanal,r:r=>money(r.sueldo_semanal)},{h:'Bono semanal',v:r=>+r.bono_semanal,r:r=>money(r.bono_semanal)},{h:'Tipo de sueldo',t:1,v:r=>r.tipo||''},{h:'Registrado',t:1,v:r=>r.creado_en,r:r=>fCorta(mxDate(r.creado_en))}],rows,{sort:0,dir:-1,file:'sueldo_'+c.num_empleado});
   tdraw('fsu');
   if(cr)$('#fnuevo',el).onclick=()=>fichaSU(c,el,true);
 }
@@ -1663,20 +1701,31 @@ function kpDraw(){
 }
 const kpColsEmb=nm=>[{h:nm,t:1,v:r=>r.nm},{h:'Promotores',v:r=>r.n},{h:'Registradas',v:r=>r.o.registradas},{h:'Aprobadas',v:r=>r.o.aprobadas},{h:'Activadas',v:r=>r.o.activadas},{h:'% aprobación',v:r=>pct(r.o.aprobadas,r.o.registradas),r:r=>P1(pct(r.o.aprobadas,r.o.registradas))},{h:'% activación',v:r=>pct(r.o.activadas,r.o.registradas),r:r=>P1(pct(r.o.activadas,r.o.registradas))},{h:'% rechazo',v:r=>pct(r.o.rechazadas,r.o.registradas),r:r=>P1(pct(r.o.rechazadas,r.o.registradas))}];
 
-/* ===================== Incidencias ===================== */
+/* ===================== Ausencias (incidencias): motivo y justificación para pago ===================== */
 const INC_CLS={Pendiente:'amar',Aprobada:'verde',Rechazada:'rojo'};
-VIEWS.incidencias=async()=>{M.inc={rows:await API.incidencias(),est:''};S.post=incDraw;return `<div class="card"><div class="tools"><div class="seg" id="incs" role="group" aria-label="Filtrar por estatus"></div><span class="sp"></span>${can('incidencias','crear')?'<button class="btn" onclick="incNueva()">Nueva incidencia</button>':''}</div><div id="inct"></div></div>`};
+const SIN_GOCE=['Falta injustificada','No localizado'];
+VIEWS.incidencias=async()=>{M.inc={rows:await API.incidencias(),est:'',mot:''};S.post=incDraw;return `<div class="card"><p class="sub">Motivo de cada ausencia y si el día se paga. Una ausencia aprobada y con goce cuenta como día pagado en nómina; sin goce queda registrada pero no se paga.</p><div class="tools"><div class="seg" id="incs" role="group" aria-label="Filtrar por estatus"></div><span class="sp"></span>${can('incidencias','crear')?'<button class="btn" onclick="incNueva()">Registrar ausencia</button>':''}</div><div class="fil" id="incf2"></div><div id="inct"></div></div>`};
 function incDraw(){
   const m=M.inc,c=e=>m.rows.filter(r=>r.estado===e).length;
-  setHtml('incs',[['','Todas ('+m.rows.length+')'],['Pendiente','Pendientes ('+c('Pendiente')+')'],['Aprobada','Aprobadas ('+c('Aprobada')+')'],['Rechazada','Rechazadas ('+c('Rechazada')+')']].map(([k,t])=>`<button aria-pressed="${m.est===k}" onclick="M.inc.est='${k}';incDraw()">${t}</button>`).join(''));
-  const ed=can('incidencias','editar');
-  setHtml('inct',tbl('inct1',[{h:'Colaborador',t:1,v:r=>r.nombre},{h:'Fecha',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Motivo',t:1,v:r=>r.motivo},{h:'Estatus',t:1,v:r=>r.estado,r:r=>pill(r.estado,INC_CLS[r.estado]||'gris')},{h:'Registrada por',t:1,v:r=>r.capturado_por_nombre||''}].concat(ed?[{h:'Acciones',t:1,v:()=>'',r:r=>r.estado==='Pendiente'?`<button class="btn sm verde" onclick="incRes(${r.id},'Aprobada')">Aprobar</button> <button class="btn sm rojo" onclick="incRes(${r.id},'Rechazada')">Rechazar</button>`:''}]:[]),m.rows.filter(r=>!m.est||r.estado===m.est),{sort:1,dir:-1,file:'incidencias'}));tdraw('inct1');
+  setHtml('incs',[['','Todas ('+m.rows.length+')'],['Pendiente','Por autorizar ('+c('Pendiente')+')'],['Aprobada','Aprobadas ('+c('Aprobada')+')'],['Rechazada','Rechazadas ('+c('Rechazada')+')']].map(([k,t])=>`<button aria-pressed="${m.est===k}" onclick="M.inc.est='${k}';incDraw()">${t}</button>`).join(''));
+  setHtml('incf2',fsel('Motivo','incm',optsDe(m.rows.map(r=>r.motivo),'Todos'),m.mot,"M.inc.mot=this.value;incDraw()"));
+  const ed=can('incidencias','editar'),rows=m.rows.filter(r=>(!m.est||r.estado===m.est)&&(!m.mot||r.motivo===m.mot));
+  setHtml('inct',tbl('inct1',[{h:'Colaborador',t:1,v:r=>r.nombre},{h:'Desde',t:1,v:r=>r.fecha,r:r=>fCorta(r.fecha)},{h:'Hasta',t:1,v:r=>r.fecha_fin||r.fecha,r:r=>fCorta(r.fecha_fin||r.fecha)},{h:'Días',v:r=>r.dias||1},{h:'Motivo',t:1,v:r=>r.motivo},
+    {h:'Pago',t:1,v:r=>r.con_goce===false?'Sin goce':'Con goce',r:r=>r.con_goce===false?pill('Sin goce','gris'):pill('Con goce','azul')},{h:'Justificación',t:1,v:r=>r.estado,r:r=>pill(r.estado==='Pendiente'?'Por autorizar':r.estado,INC_CLS[r.estado]||'gris')},{h:'Comentarios',t:1,v:r=>r.comentarios||''},{h:'Registrada por',t:1,v:r=>r.capturado_por_nombre||''}]
+    .concat(ed?[{h:'Acciones',t:1,v:()=>'',r:r=>r.estado==='Pendiente'?`<button class="btn sm verde" onclick="incRes(${r.id},'Aprobada')">Aprobar</button> <button class="btn sm rojo" onclick="incRes(${r.id},'Rechazada')">Rechazar</button>`:''}]:[]),rows,{sort:1,dir:-1,file:'ausencias'}));
+  tdraw('inct1');
 }
 async function incRes(id,est){try{await API.resolverIncidencia(id,est);toast('Incidencia '+est.toLowerCase());M.inc.rows=await API.incidencias();incDraw()}catch(e){toast(errTxt(e))}}
 async function incNueva(){
-  let cs=[];try{cs=await API.colabsIncidencia()}catch(e){toast(errTxt(e));return}
-  const hoy=hoyMx(),bk=modal(`<h2>Nueva incidencia</h2><p class="mut">Justifica un día sin check válido. Un día aprobado cuenta como pagado.</p><form id="incf">${selField('Colaborador','ifc',cs.map(c=>[c.id,c.nombre]),'')}${field('Fecha','ifd','date',addDays(hoy,-1),`max="${hoy}" min="${addDays(hoy,-30)}" required`)}${field('Motivo','ifm','text','','list="ifml" required maxlength="120" autocomplete="off"')}<datalist id="ifml">${['Cita médica','Enfermedad','Trámite personal','Falla de transporte','Permiso autorizado','Cambio de turno'].map(x=>`<option value="${x}">`).join('')}</datalist><div id="iferr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`,{label:'Nueva incidencia'});
-  $('#incf',bk).onsubmit=async e=>{e.preventDefault();try{await API.crearIncidencia({colaborador_id:$('#ifc',bk).value,fecha:$('#ifd',bk).value,motivo:$('#ifm',bk).value.trim()});closeModal(bk);toast('Incidencia registrada');M.inc.rows=await API.incidencias();incDraw()}catch(x){$('#iferr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+  let cs=[],mot=[];try{[cs,mot]=await Promise.all([API.colabsIncidencia(),catV('motivo_ausencia')])}catch(e){toast(errTxt(e));return}
+  const hoy=hoyMx(),bk=modal(`<h2>Registrar ausencia</h2><p class="mut">Registra el motivo. Al aprobarla, si es con goce, los días cuentan como pagados en nómina.</p><form id="incf">${selField('Colaborador','ifc',[['','Elige un colaborador']].concat(cs.map(c=>[c.id,c.nombre])),'','required')}${selField('Motivo de ausencia','ifm',[['','Elige un motivo']].concat(mot.map(x=>[x,x])),'','required')}<div class="grid g2" style="margin:0"><div>${field('Desde','ifd','date',addDays(hoy,-1),`min="${addDays(hoy,-30)}" max="${addDays(hoy,60)}" required`)}</div><div>${field('Hasta','ifh','date',addDays(hoy,-1),`min="${addDays(hoy,-30)}" max="${addDays(hoy,90)}" required`)}</div></div>${selField('¿Se paga?','ifg',[['1','Sí, con goce de sueldo'],['0','No, sin goce de sueldo']],'1')}${field('Comentarios','ifk','textarea','','maxlength="300" rows="2"')}<div id="iferr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Registrar</button></div></form>`,{label:'Registrar ausencia'});
+  $('#ifm',bk).onchange=()=>{$('#ifg',bk).value=SIN_GOCE.includes($('#ifm',bk).value)?'0':'1'};
+  $('#ifd',bk).onchange=()=>{if($('#ifh',bk).value<$('#ifd',bk).value)$('#ifh',bk).value=$('#ifd',bk).value};
+  $('#incf',bk).onsubmit=async e=>{e.preventDefault();const d=$('#ifd',bk).value,h=$('#ifh',bk).value,er=m=>{$('#iferr',bk).innerHTML=`<div class="msg err">${esc(m)}</div>`};
+    if(!$('#ifc',bk).value)return er('Elige un colaborador.');if(!$('#ifm',bk).value)return er('Elige el motivo de la ausencia.');
+    if(!d||!h)return er('Indica las fechas de la ausencia.');if(h<d)return er('La fecha final no puede ser anterior a la inicial.');if(dDif(d,h)>=60)return er('Una ausencia no puede pasar de 60 días; regístrala en partes.');
+    const b=$('button[type=submit]',bk);b.disabled=true;
+    try{await API.crearIncidencia({colaborador_id:$('#ifc',bk).value,fecha:d,fecha_fin:h,motivo:$('#ifm',bk).value,con_goce:$('#ifg',bk).value==='1',comentarios:nz($('#ifk',bk).value)});closeModal(bk);toast('Ausencia registrada');M.inc.rows=await API.incidencias();incDraw()}catch(x){b.disabled=false;er(errTxt(x))}};
 }
 
 /* ===================== Expedientes ===================== */
@@ -1684,9 +1733,13 @@ const EXP_CLS={Aprobado:'verde','En revisión':'amar',Rechazado:'rojo',Reemplaza
 const expVig=(rows)=>{const m={};rows.filter(r=>r.estatus!=='Reemplazado').forEach(r=>{if(!m[r.documento_id]||r.version>=m[r.documento_id].version)m[r.documento_id]=r});return m};
 VIEWS.expediente=async()=>{
   const[docs,exp,col]=await Promise.all([API.catalogoDocs(),API.expedienteTodo(),can('hc')?API.colaboradores():[]]);
-  M.ex={docs,exp,col};S.post=exDraw;return `<div class="card"><p class="sub">Avance de documentos obligatorios aprobados por colaborador. Toca una fila para ver, subir o revisar documentos.</p><div id="ext"></div></div>`;
+  M.ex={docs,exp,col,tab:M.ex&&M.ex.tab||'col'};S.post=exDraw;return `<div class="card"><div class="seg" id="exs" role="group" aria-label="Vista"></div><p class="sub" id="exsub" style="margin-top:10px"></p><div id="ext"></div></div>`;
 };
 function exDraw(){
+  const nrev=M.ex.col.reduce((t,c)=>t+Object.values(expVig(M.ex.exp.filter(e=>e.colaborador_id===c.id))).filter(r=>r.estatus==='En revisión').length,0);
+  setHtml('exs',[['col','Por colaborador'],['rev','Por revisar ('+nrev+')']].map(([k,t])=>`<button aria-pressed="${M.ex.tab===k}" onclick="M.ex.tab='${k}';exDraw()">${t}</button>`).join(''));
+  setHtml('exsub',M.ex.tab==='rev'?'Documentos subidos que esperan revisión, del más antiguo al más reciente.':'Avance de documentos obligatorios aprobados por colaborador. Toca una fila para ver, subir o revisar documentos.');
+  if(M.ex.tab==='rev')return exRevDraw();
   const{docs,exp,col}=M.ex,ob=docs.filter(d=>d.obligatorio);
   const rows=col.map(c=>{const v=expVig(exp.filter(e=>e.colaborador_id===c.id)),ap=ob.filter(d=>v[d.id]&&v[d.id].estatus==='Aprobado').length,rev=Object.values(v).filter(x=>x.estatus==='En revisión').length,rj=Object.values(v).filter(x=>x.estatus==='Rechazado').length;
     return{c,id:c.id,nombre:c.nombre,puesto:c.puesto,ap,tot:ob.length,rev,rj,falt:ob.filter(d=>!v[d.id]).length,avance:pct(ap,ob.length)}});
@@ -1764,16 +1817,177 @@ async function nmCerrar(){
   try{await API.nominaCerrar(sem);toast('Semana cerrada');nmDraw()}catch(e){toast(errTxt(e))}
 }
 
+/* ===================== Listas de catálogo (tipo de sueldo, motivo de ausencia, fuente) ===================== */
+const CATV={};
+async function catV(tipo){if(!CATV[tipo])CATV[tipo]=(await API.catalogoValores(tipo)).filter(x=>x.activo).sort((a,b)=>a.orden-b.orden).map(x=>x.valor);return CATV[tipo]}
+const sinAcento=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const usrSug=n=>{const p=sinAcento(n).toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean);return p.length?p[0]+(p[1]?'.'+p[1]:''):''};
+const optsV=(arr,vacio)=>[['',vacio]].concat(arr.map(x=>[x,x]));
+
+/* ===================== Posibles ingresos ===================== */
+const PI_EST=['Programado','Confirmado','Ingresó','No llegó','Declinó','No contesta','Reagenda'];
+const PI_CLS={Programado:'gris',Confirmado:'azul','Ingresó':'verde','No llegó':'rojo','Declinó':'rojo','No contesta':'amar',Reagenda:'amar'};
+const PI_DATOS=[['curp','CURP'],['rfc','RFC'],['nss','NSS'],['fecha_nacimiento','fecha de nacimiento'],['domicilio','domicilio'],['contacto_emergencia_nombre','contacto de emergencia'],['banco','banco'],['clabe','CLABE'],['tipo_sueldo','tipo de sueldo'],['sueldo_semanal','sueldo'],['num_bid','BID'],['dia_descanso','día de descanso']];
+const piFalta=r=>PI_DATOS.filter(([k])=>r[k]==null||r[k]==='').map(x=>x[1]);
+const piAvance=r=>Math.round((PI_DATOS.length-piFalta(r).length)*100/PI_DATOS.length);
+VIEWS.ingresos=async()=>{
+  const hoy=hoyMx();
+  const[ts,cs,fu,tsu]=await Promise.all([can('catalogos')?API.tiendas():[],API.colaboradores(),catV('fuente_ingreso'),catV('tipo_sueldo')]);
+  M.pi={desde:addDays(hoy,-30),hasta:addDays(hoy,30),est:'',rows:[],ts,fu,tsu,sup:cs.filter(c=>['supervisor','gerente'].includes(c.rol)&&c.estatus==='Activo')};
+  S.post=piCarga;
+  return `<div class="card"><p class="sub">Candidatos con cita de ingreso. Captura sus datos aquí; al confirmar el ingreso se crea su alta con usuario, datos personales, bancarios, sueldo e IMSS pendiente.</p>
+   <div class="tools"><div class="fil" style="margin:0">${finp('Cita desde','pid','date',M.pi.desde,"M.pi.desde=this.value;piCarga()")}${finp('Hasta','pih','date',M.pi.hasta,"M.pi.hasta=this.value;piCarga()")}</div><span class="sp"></span><button class="btn" onclick="piForm(null)">Nuevo posible ingreso</button></div>
+   <div class="seg" id="pis" role="group" aria-label="Filtrar por estatus"></div><div id="pit" style="margin-top:10px">${spinner()}</div></div>`;
+};
+async function piCarga(){
+  try{M.pi.rows=await API.posiblesIngresos(M.pi.desde,M.pi.hasta);piDraw()}catch(e){setHtml('pit',`<div class="msg err">${esc(errTxt(e))}</div>`)}
+}
+function piDraw(){
+  const m=M.pi,c=e=>m.rows.filter(r=>r.estatus===e).length,tn=Object.fromEntries((m.ts||[]).map(t=>[t.num_tienda,t.nombre]));
+  setHtml('pis',[['','Todos ('+m.rows.length+')']].concat(PI_EST.filter(e=>c(e)).map(e=>[e,e+' ('+c(e)+')'])).map(([k,t])=>`<button aria-pressed="${m.est===k}" onclick="M.pi.est='${k}';piDraw()">${esc(t)}</button>`).join(''));
+  const rows=m.rows.filter(r=>!m.est||r.estatus===m.est).map(r=>({...r,tienda:tn[r.num_tienda]||r.num_tienda||'',av:piAvance(r)}));
+  setHtml('pit',tbl('pit1',[{h:'Cita',t:1,v:r=>r.fecha_programada+' '+(r.hora||''),r:r=>`${fDia(r.fecha_programada)}${r.hora?' · '+esc(r.hora):''}`},{h:'Nombre',t:1,v:r=>r.nombre},{h:'Puesto',t:1,v:r=>r.puesto},{h:'Tienda',t:1,v:r=>r.tienda},
+    {h:'Estatus',t:1,v:r=>r.estatus,r:r=>pill(r.estatus,PI_CLS[r.estatus]||'gris')},{h:'Fuente',t:1,v:r=>r.fuente||''},{h:'Reclutador',t:1,v:r=>r.reclutador||''},{h:'Teléfono',t:1,v:r=>r.telefono||''},
+    {h:'Datos capturados',v:r=>r.av,r:r=>`<span class="prog"><span class="bar" aria-hidden="true"><i style="width:${r.av}%;background:${r.av>=100?COL.grn:r.av>=60?COL.amb:COL.red}"></i></span><b>${r.av}%</b></span>`},
+    {h:'Alta',t:1,v:r=>r.colaborador_id?'Sí':'',r:r=>r.colaborador_id?pill('Con alta','verde'):'—'}],rows,{sort:0,dir:1,onRow:r=>piForm(m.rows.find(x=>x.id===r.id)),file:'posibles_ingresos'}));
+  tdraw('pit1');
+}
+function piForm(r){
+  const m=M.pi,v=r||{fecha_programada:hoyMx(),estatus:'Programado',puesto:'Promotor',rol:'promotor'},alta=!!(r&&r.colaborador_id);
+  const est=PI_EST.filter(e=>e!=='Ingresó'||v.estatus==='Ingresó');
+  const tiendas=[['','Sin tienda']].concat((m.ts||[]).filter(t=>t.activa!==false).map(t=>[t.num_tienda,t.nombre+' ('+t.num_tienda+')']));
+  const g2=h=>`<div class="grid g2" style="margin:0">${h}</div>`,sec=t=>`<h3 style="margin:18px 0 4px">${t}</h3>`;
+  const bk=modal(`<h2>${r?esc(r.nombre):'Nuevo posible ingreso'}</h2>${alta?'<div class="msg ok">Ya tiene alta. Sus datos se editan en Altas y fichas.</div>':''}
+   <form id="pif" novalidate><fieldset ${alta?'disabled':''} style="border:0;padding:0;margin:0">
+   ${sec('Cita')}${g2(`<div>${field('Nombre completo','pf_nombre','text',v.nombre||'','required maxlength="120"')}</div><div>${field('Teléfono','pf_telefono','tel',v.telefono||'','maxlength="20"')}</div>
+     <div>${selField('Puesto','pf_rol',[['promotor','Promotor'],['supervisor','Supervisor']],v.rol||'promotor')}</div><div>${selField('Tienda','pf_tienda',tiendas,v.num_tienda||'')}</div>
+     <div>${field('Fecha de la cita','pf_fecha','date',v.fecha_programada||'','required')}</div><div>${field('Hora','pf_hora','time',v.hora||'')}</div>
+     <div>${selField('Estatus','pf_est',est,v.estatus)}</div><div>${selField('Fuente','pf_fuente',optsV(m.fu||[],'—'),v.fuente||'')}</div>
+     <div>${field('Reclutador','pf_recl','text',v.reclutador||'','maxlength="80"')}</div><div>${field('Correo','pf_correo','email',v.correo||'','maxlength="120"')}</div>`)}
+   ${field('Motivo si no ingresó','pf_motivo','text',v.motivo_no_ingreso||'','maxlength="200"')}${field('Comentarios','pf_com','textarea',v.comentarios||'','maxlength="500" rows="2"')}
+   ${sec('Datos personales')}${g2(`<div>${field('CURP','pf_curp','text',v.curp||'','maxlength="18" autocapitalize="characters" autocomplete="off" spellcheck="false"')}</div><div>${field('RFC','pf_rfc','text',v.rfc||'','maxlength="13" autocapitalize="characters" autocomplete="off" spellcheck="false"')}</div>
+     <div>${field('NSS','pf_nss','text',v.nss||'','maxlength="11" inputmode="numeric" autocomplete="off"')}</div><div>${field('Fecha de nacimiento','pf_nac','date',v.fecha_nacimiento||'',`max="${hoyMx()}"`)}</div>
+     <div>${field('Contacto de emergencia','pf_cen','text',v.contacto_emergencia_nombre||'','maxlength="120"')}</div><div>${field('Teléfono de emergencia','pf_cet','tel',v.contacto_emergencia_telefono||'','maxlength="20"')}</div>`)}
+   ${field('Domicilio','pf_dom','text',v.domicilio||'','maxlength="250"')}
+   ${sec('Datos bancarios')}${g2(`<div>${field('Banco','pf_banco','text',v.banco||'','list="pf_banl" maxlength="60" autocomplete="off"')}<datalist id="pf_banl">${BANCOS_MX.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div><div>${field('CLABE (18 dígitos)','pf_clabe','text',v.clabe||'','maxlength="18" inputmode="numeric" autocomplete="off"')}</div>
+     <div>${field('Cuenta','pf_cuenta','text',v.cuenta||'','maxlength="20" inputmode="numeric" autocomplete="off"')}</div>`)}
+   ${sec('Sueldo y operación')}${g2(`<div>${selField('Tipo de sueldo','pf_tsu',optsV(m.tsu||[],'—'),v.tipo_sueldo||'')}</div><div>${field('Sueldo semanal','pf_sue','number',v.sueldo_semanal??'','min="0" step="0.01" inputmode="decimal"')}</div>
+     <div>${field('Bono semanal','pf_bono','number',v.bono_semanal??'','min="0" step="0.01" inputmode="decimal"')}</div><div>${field('BID Bradescard','pf_bid','text',v.num_bid||'','inputmode="numeric" maxlength="12"')}</div>
+     <div>${selField('Día de descanso','pf_desc',[['','—']].concat([1,2,3,4,5,6,7].map(d=>[d,DIAS_L[d]])),v.dia_descanso||'')}</div><div>${selField('Supervisor','pf_sup',[['','Sin supervisor']].concat((m.sup||[]).map(s=>[s.id,s.nombre])),v.supervisor_id||'')}</div>`)}
+   </fieldset><div class="ferr" role="alert"></div>
+   <div class="acts">${r&&!alta?'<button type="button" class="btn sm rojo" id="pf_del">Eliminar</button><span class="sp"></span>':''}<button type="button" class="btn sec" data-close>Cerrar</button>${alta?'':'<button class="btn" type="submit">Guardar</button>'}${r&&!alta?'<button type="button" class="btn verde" id="pf_conf">Confirmar ingreso</button>':''}</div></form>`,{drawer:1,label:r?'Posible ingreso de '+r.nombre:'Nuevo posible ingreso'});
+  if(alta)return;
+  const lee=()=>{const g=i=>$('#'+i,bk).value,num=i=>g(i)===''?null:+(+g(i)).toFixed(2),rol=g('pf_rol');
+    return{id:r?r.id:undefined,nombre:g('pf_nombre').trim(),telefono:nz(g('pf_telefono')),correo:nz(g('pf_correo')),rol,puesto:rol==='supervisor'?'Supervisor':'Promotor',num_tienda:nz(g('pf_tienda')),
+      fecha_programada:g('pf_fecha'),hora:nz(g('pf_hora')),estatus:g('pf_est'),fuente:nz(g('pf_fuente')),reclutador:nz(g('pf_recl')),motivo_no_ingreso:nz(g('pf_motivo')),comentarios:nz(g('pf_com')),
+      curp:(nz(g('pf_curp'))||'').toUpperCase()||null,rfc:(nz(g('pf_rfc'))||'').toUpperCase()||null,nss:nz(g('pf_nss')),fecha_nacimiento:nz(g('pf_nac')),domicilio:nz(g('pf_dom')),
+      contacto_emergencia_nombre:nz(g('pf_cen')),contacto_emergencia_telefono:nz(g('pf_cet')),banco:nz(g('pf_banco')),clabe:nz(g('pf_clabe')),cuenta:nz(g('pf_cuenta')),
+      tipo_sueldo:nz(g('pf_tsu')),sueldo_semanal:num('pf_sue'),bono_semanal:num('pf_bono'),num_bid:nz(g('pf_bid')),dia_descanso:g('pf_desc')?+g('pf_desc'):null,supervisor_id:nz(g('pf_sup'))}};
+  const valida=o=>{
+    if(!o.nombre)return 'Escribe el nombre completo.';
+    if(!o.fecha_programada)return 'Indica la fecha de la cita.';
+    if(o.curp&&!reCURP.test(o.curp))return 'La CURP debe tener 18 letras y números.';
+    if(o.rfc&&!reRFC.test(o.rfc))return 'El RFC no tiene un formato válido (letras, 6 dígitos de fecha y homoclave).';
+    if(o.nss&&!/^\d{11}$/.test(o.nss))return 'El NSS debe tener 11 dígitos.';
+    if(o.clabe&&!clabeOk(o.clabe))return 'La CLABE no es válida (18 dígitos y dígito verificador).';
+    if(o.sueldo_semanal!=null&&o.sueldo_semanal<0||o.bono_semanal!=null&&o.bono_semanal<0)return 'El sueldo y el bono no pueden ser negativos.';
+    if(['No llegó','Declinó'].includes(o.estatus)&&!o.motivo_no_ingreso)return 'Escribe el motivo por el que no ingresó.';
+    return null};
+  const guarda=async()=>{const o=lee(),e=valida(o);if(e){fErr(bk,e);return null}
+    try{await API.guardarIngreso(o);return o}catch(x){fErr(bk,errTxt(x));return null}};
+  $('#pif',bk).onsubmit=async e=>{e.preventDefault();const b=$('button[type=submit]',bk);b.disabled=true;const o=await guarda();b.disabled=false;if(o){closeModal(bk);toast('Posible ingreso guardado');piCarga()}};
+  const bc=$('#pf_conf',bk);if(bc)bc.onclick=async()=>{const o=await guarda();if(!o)return;closeModal(bk);await piCarga();piConfirmar(M.pi.rows.find(x=>x.id===r.id)||{...r,...o})};
+  const bd=$('#pf_del',bk);if(bd)bd.onclick=async()=>{if(!await confirmar('Eliminar posible ingreso',`Se elimina el registro de <b>${esc(r.nombre)}</b>.`,'Eliminar','rojo'))return;try{await API.borrarIngreso(r.id);closeModal(bk);toast('Registro eliminado');piCarga()}catch(x){fErr(bk,errTxt(x))}};
+}
+function piConfirmar(r){
+  const falta=piFalta(r),hoy=hoyMx();
+  if(r.rol==='promotor'&&!r.num_tienda){toast('Elige la tienda antes de confirmar el ingreso');piForm(r);return}
+  const bk=modal(`<h2>Confirmar ingreso</h2><p><b>${esc(r.nombre)}</b> · ${esc(r.puesto||'')}${r.num_tienda?' · tienda '+esc(r.num_tienda):''}</p>
+   ${falta.length?`<div class="msg warn">Faltan datos: ${esc(falta.join(', '))}. Puedes confirmar y completarlos después en su ficha.</div>`:'<div class="msg ok">Datos completos.</div>'}
+   <form id="pcf" autocomplete="off">${field('Usuario','pc_u','text',usrSug(r.nombre),'required pattern="[a-z0-9][a-z0-9_.\\-]{2,40}" autocapitalize="off" spellcheck="false"')}<div class="mut" style="font-size:12.5px">Entra con usuario${esc(CFG.dominio)}</div>
+   ${claveField('pc_c')}${field('Fecha de ingreso','pc_f','date',r.fecha_programada&&r.fecha_programada<=hoy?r.fecha_programada:hoy,`max="${addDays(hoy,30)}" required`)}
+   <div id="pcerr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn verde" type="submit">Crear alta</button></div></form>`,{label:'Confirmar ingreso'});
+  $('#pcf',bk).onsubmit=async e=>{e.preventDefault();const u=$('#pc_u',bk).value.trim().toLowerCase(),c=$('#pc_c',bk).value.trim(),f=$('#pc_f',bk).value;
+    if(!/^[a-z0-9][a-z0-9_.-]{2,40}$/.test(u)){$('#pcerr',bk).innerHTML='<div class="msg err">Usuario: minúsculas, números, punto, guion o guion bajo (3 a 40).</div>';return}
+    if(c.length<8){$('#pcerr',bk).innerHTML='<div class="msg err">La contraseña debe tener al menos 8 caracteres.</div>';return}
+    const b=$('button[type=submit]',bk);b.disabled=true;
+    try{await API.confirmarIngreso(r.id,u,c,f);closeModal(bk);claveUnaVez('Alta creada',u+CFG.dominio,c);piCarga()}catch(x){b.disabled=false;$('#pcerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
+
+/* ===================== Alta IMSS ===================== */
+const IMSS_EST=['Pendiente','Alta','Baja','Sin IMSS'];
+const IMSS_CLS={Pendiente:'amar',Alta:'verde',Baja:'gris','Sin IMSS':'gris'};
+const imCat=r=>r.est==='Activo'&&r.estatus==='Pendiente'?'palta':r.est==='Baja'&&r.estatus==='Alta'?'pbaja':r.estatus==='Alta'?'alta':'otro';
+VIEWS.imss=async()=>{
+  const[cs,im]=await Promise.all([API.colaboradores(),API.imssTodo()]),mi=Object.fromEntries(im.map(x=>[x.colaborador_id,x]));
+  M.im={f:'',rows:cs.filter(c=>!['admin','consulta'].includes(c.rol)).map(c=>{const x=mi[c.id];return{...(x||{estatus:'Pendiente'}),existe:!!x,colaborador_id:c.id,c,nombre:c.nombre,num_empleado:c.num_empleado,puesto:c.puesto,est:c.estatus,ingreso:c.fecha_ingreso,baja:c.fecha_baja}})};
+  S.post=imDraw;return `<div id="imk"></div><div class="card"><p class="sub">Estado del alta en el IMSS de cada colaborador. Toca una fila para registrar el alta o la baja.</p><div class="seg" id="ims" role="group" aria-label="Filtro"></div><div id="imt" style="margin-top:10px"></div></div>`;
+};
+function imDraw(){
+  const m=M.im,n=k=>m.rows.filter(r=>imCat(r)===k).length,hoy=hoyMx();
+  const stat=(l,v,d,col)=>`<div class="stat"><span class="l">${l}</span><span class="v" ${col?`style="color:${col}"`:''}>${v}</span><span class="d">${d}</span></div>`;
+  setHtml('imk',`<div class="grid g4">${stat('Con alta IMSS',n0(n('alta')),'colaboradores activos dados de alta')}${stat('Pendientes de alta',n0(n('palta')),'activos sin alta en el IMSS',n('palta')?COL.amb:COL.grn)}${stat('Pendientes de baja',n0(n('pbaja')),'dados de baja en la empresa con alta vigente',n('pbaja')?COL.red:COL.grn)}${stat('Sin IMSS',n0(m.rows.filter(r=>r.estatus==='Sin IMSS').length),'no aplica')}</div>`);
+  setHtml('ims',[['','Todos ('+m.rows.length+')'],['palta','Pendientes de alta ('+n('palta')+')'],['pbaja','Pendientes de baja ('+n('pbaja')+')'],['alta','Con alta ('+n('alta')+')']].map(([k,t])=>`<button aria-pressed="${m.f===k}" onclick="M.im.f='${k}';imDraw()">${t}</button>`).join(''));
+  const rows=m.rows.filter(r=>!m.f||imCat(r)===m.f).map(r=>({...r,espera:imCat(r)==='palta'&&r.ingreso?Math.max(0,dDif(r.ingreso,hoy)):null}));
+  const ed=can('imss','editar')||can('imss','crear');
+  setHtml('imt',tbl('imt1',[{h:'No. empleado',t:1,v:r=>r.num_empleado},{h:'Colaborador',t:1,v:r=>r.nombre},{h:'Puesto',t:1,v:r=>r.puesto},{h:'Estatus',t:1,v:r=>r.est,r:r=>estPill(r.est)},{h:'Ingreso',t:1,v:r=>r.ingreso,r:r=>fCorta(r.ingreso)},
+    {h:'IMSS',t:1,v:r=>r.estatus,r:r=>pill(r.estatus,IMSS_CLS[r.estatus]||'gris')},{h:'Alta IMSS',t:1,v:r=>r.fecha_alta,r:r=>fCorta(r.fecha_alta)},{h:'Baja IMSS',t:1,v:r=>r.fecha_baja,r:r=>fCorta(r.fecha_baja)},
+    {h:'Días sin alta',v:r=>r.espera,r:r=>r.espera==null?'—':`<b style="color:${r.espera>5?COL.red:COL.amb}">${r.espera}</b>`},{h:'Salario diario',v:r=>r.salario_diario,r:r=>r.salario_diario==null?'—':money(r.salario_diario)},{h:'SDI',v:r=>r.sdi,r:r=>r.sdi==null?'—':money(r.sdi)},
+    {h:'Registro patronal',t:1,v:r=>r.registro_patronal||''}],rows,{sort:5,dir:1,onRow:ed?r=>imForm(m.rows.find(x=>x.colaborador_id===r.colaborador_id),()=>{VIEWS.imss().then(()=>imDraw())}):null,file:'alta_imss'}));
+  tdraw('imt1');
+}
+function imForm(r,listo){
+  const v=r||{},bk=modal(`<h2>Alta IMSS</h2><div class="mut">${esc(v.nombre||'')}${v.ingreso?' · ingreso '+fCorta(v.ingreso):''}${v.baja?' · baja '+fCorta(v.baja):''}</div>
+   <form id="imf" novalidate><div class="grid g2" style="margin:0"><div>${selField('Estatus IMSS','im_e',IMSS_EST,v.estatus||'Pendiente')}</div><div>${field('Registro patronal','im_rp','text',v.registro_patronal||'','maxlength="20" autocapitalize="characters"')}</div>
+   <div>${field('Fecha de alta IMSS','im_fa','date',v.fecha_alta||'')}</div><div>${field('Fecha de baja IMSS','im_fb','date',v.fecha_baja||'')}</div>
+   <div>${field('Salario diario','im_sd','number',v.salario_diario??'','min="0" step="0.01" inputmode="decimal"')}</div><div>${field('SDI (salario diario integrado)','im_sdi','number',v.sdi??'','min="0" step="0.01" inputmode="decimal"')}</div></div>
+   ${field('Razón social','im_rs','text',v.razon_social||'','maxlength="120"')}${field('Comentarios','im_c','textarea',v.comentarios||'','maxlength="300" rows="2"')}
+   <div class="ferr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`,{label:'Alta IMSS de '+(v.nombre||'')});
+  $('#imf',bk).onsubmit=async e=>{e.preventDefault();const g=i=>$('#'+i,bk).value,n=i=>g(i)===''?null:+(+g(i)).toFixed(2);
+    const o={colaborador_id:v.colaborador_id,estatus:g('im_e'),fecha_alta:nz(g('im_fa')),fecha_baja:nz(g('im_fb')),salario_diario:n('im_sd'),sdi:n('im_sdi'),registro_patronal:(nz(g('im_rp'))||'').toUpperCase()||null,razon_social:nz(g('im_rs')),comentarios:nz(g('im_c'))};
+    if(o.estatus==='Alta'&&!o.fecha_alta)return fErr(bk,'Para marcar el alta indica la fecha de alta en el IMSS.');
+    if(o.estatus==='Baja'&&!o.fecha_baja)return fErr(bk,'Para marcar la baja indica la fecha de baja en el IMSS.');
+    if(o.fecha_alta&&o.fecha_baja&&o.fecha_baja<o.fecha_alta)return fErr(bk,'La baja no puede ser anterior al alta.');
+    if(o.sdi!=null&&o.salario_diario!=null&&o.sdi<o.salario_diario)return fErr(bk,'El SDI no puede ser menor que el salario diario.');
+    const b=$('button[type=submit]',bk);b.disabled=true;
+    try{await API.guardarImss(o,!v.existe);closeModal(bk);toast('Datos IMSS guardados');if(listo)listo()}catch(x){b.disabled=false;fErr(bk,errTxt(x))}};
+}
+async function fichaIM(c,el){
+  const x=await API.imssDe(c.id),ed=can('imss','editar')||can('imss','crear');
+  const o=x||{estatus:'Pendiente'};
+  el.innerHTML=(ed?barraEd('fedit','Editar datos IMSS'):'')+`<dl class="kv"><dt>Estatus</dt><dd>${pill(o.estatus,IMSS_CLS[o.estatus]||'gris')}</dd></dl>`+kvl(o,[['fecha_alta','Alta IMSS',fCorta],['fecha_baja','Baja IMSS',fCorta],['salario_diario','Salario diario',money],['sdi','SDI',money],['registro_patronal','Registro patronal'],['razon_social','Razón social'],['comentarios','Comentarios']]);
+  if(ed)$('#fedit',el).onclick=()=>imForm({...o,existe:!!x,colaborador_id:c.id,nombre:c.nombre,ingreso:c.fecha_ingreso,baja:c.fecha_baja},()=>fichaIM(c,el));
+}
+
+/* ===================== Expedientes: cola de revisión ===================== */
+function exRevDraw(){
+  const{docs,exp,col}=M.ex,dn=Object.fromEntries(docs.map(d=>[d.id,d.nombre])),cn=Object.fromEntries(col.map(c=>[c.id,c])),ed=can('expediente','editar');
+  const rows=[];col.forEach(c=>{Object.values(expVig(exp.filter(e=>e.colaborador_id===c.id))).forEach(r=>{if(r.estatus==='En revisión')rows.push({...r,nombre:c.nombre,doc:dn[r.documento_id]||'Documento'})})});
+  setHtml('ext',rows.length?tbl('ext2',[{h:'Colaborador',t:1,v:r=>r.nombre},{h:'Documento',t:1,v:r=>r.doc},{h:'Versión',v:r=>r.version},{h:'Subido',t:1,v:r=>r.subido_en,r:r=>fCorta(mxDate(r.subido_en))},
+    {h:'Acciones',t:1,v:()=>'',r:r=>`<button class="btn sec sm" onclick="expVer('${esc(r.archivo)}')">Ver</button>${ed?` <button class="btn sm verde" onclick="exRev2(${r.id},'Aprobado')">Aprobar</button> <button class="btn sm rojo" onclick="exRev2(${r.id},'Rechazado')">Rechazar</button>`:''}`}],rows,{sort:3,dir:1,file:'documentos_por_revisar'}):'<div class="empty">No hay documentos por revisar.</div>');
+  if(rows.length)tdraw('ext2');
+}
+async function exRev2(docId,est){try{await API.revisarDoc(docId,est);toast('Documento '+est.toLowerCase());M.ex.exp=await API.expedienteTodo();exDraw()}catch(e){toast(errTxt(e))}}
+
+/* ===================== Catálogos: listas ===================== */
+const CATV_NOM={tipo_sueldo:'Tipo de sueldo',motivo_ausencia:'Motivo de ausencia',fuente_ingreso:'Fuente de reclutamiento'};
+function catListaNueva(){
+  const bk=modal(`<h2>Agregar a una lista</h2><form id="clf">${selField('Lista','cl_t',Object.entries(CATV_NOM),'tipo_sueldo')}${field('Valor','cl_v','text','','required maxlength="60"')}${field('Orden','cl_o','number','50','min="0" max="999"')}<div id="clerr"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Agregar</button></div></form>`,{label:'Agregar a una lista'});
+  $('#clf',bk).onsubmit=async e=>{e.preventDefault();const v=$('#cl_v',bk).value.trim();if(!v)return;try{await API.guardarValor({tipo:$('#cl_t',bk).value,valor:v,orden:+$('#cl_o',bk).value||0,activo:true});closeModal(bk);toast('Valor agregado');catDraw()}catch(x){$('#clerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
+async function catListaToggle(r){try{await API.guardarValor({tipo:r.tipo,valor:r.valor,orden:r.orden,activo:!r.activo});toast(r.activo?'Valor desactivado':'Valor activado');catDraw()}catch(e){toast(errTxt(e))}}
+
 /* ===================== Catálogos ===================== */
 const PAR_DESC={min_minutos:'Minutos mínimos en tienda para un día válido',min_minutos_domingo:'Minutos mínimos en domingo',dias_semana_completa:'Días que cuentan para pagar la semana completa; con menos se prorratea /7',dias_no_encontrada:'Días sin aparecer en el desglose para marcar una venta como No encontrada'};   // solo la demo; en real viene de bc_parametros.descripcion
 VIEWS.catalogos=async()=>{M.cat={tab:'tiendas'};S.post=catDraw;return `<div class="card"><div class="seg" id="catt" role="group" aria-label="Catálogo"></div><div id="catb" style="margin-top:12px"></div></div>`};
 async function catDraw(){
   const m=M.cat,ed=can('catalogos','editar');
-  setHtml('catt',[['tiendas','Tiendas'],['cuotas','Cuotas semanales'],['parametros','Parámetros']].map(([k,t])=>`<button aria-pressed="${m.tab===k}" onclick="M.cat.tab='${k}';catDraw()">${t}</button>`).join(''));
+  setHtml('catt',[['tiendas','Tiendas'],['cuotas','Cuotas semanales'],['parametros','Parámetros'],['listas','Listas']].map(([k,t])=>`<button aria-pressed="${m.tab===k}" onclick="M.cat.tab='${k}';catDraw()">${t}</button>`).join(''));
   setHtml('catb',spinner());
   try{
     if(m.tab==='tiendas'){m.t=await API.tiendas();setHtml('catb',`${ed?'':'<p class="sub">Solo el administrador edita catálogos.</p>'}`+tbl('cat1',[{h:'Núm.',t:1,v:r=>r.num_tienda},{h:'Tienda',t:1,v:r=>r.nombre},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Región',t:1,v:r=>r.region},{h:'Latitud',v:r=>r.lat,r:r=>r.lat==null?'—':(+r.lat).toFixed(5)},{h:'Longitud',v:r=>r.lng,r:r=>r.lng==null?'—':(+r.lng).toFixed(5)},{h:'Radio (m)',v:r=>r.radio_m},{h:'Activa',t:1,v:r=>r.activa?'Sí':'No'}],m.t,{sort:0,file:'tiendas',onRow:ed?r=>catTienda(r):null}))}
     else if(m.tab==='cuotas'){const edc=can('kpis','editar');m.c=await API.cuotas();setHtml('catb',`<p class="sub">Cuota semanal en tarjetas activadas, últimas semanas.${edc?' Toca una fila para editar.':''}</p>`+tbl('cat1',[{h:'Promotor',t:1,v:r=>r.nombre},{h:'Tienda (núm.)',t:1,v:r=>r.num_tienda},{h:'Semana',t:1,v:r=>r.semana,r:r=>fRango(r.semana,addDays(r.semana,6))},{h:'Cuota',v:r=>r.cuota}],m.c,{sort:2,dir:-1,file:'cuotas',onRow:edc?r=>catCuota(r):null}))}
+    else if(m.tab==='listas'){m.l=await API.catalogoValores();setHtml('catb',`<div class="tools"><p class="sub" style="margin:0;flex:1">Opciones de tipo de sueldo, motivo de ausencia y fuente de reclutamiento.${ed?' Toca una fila para activarla o desactivarla.':''}</p>${ed?'<button class="btn sec sm" onclick="catListaNueva()">Agregar</button>':''}</div>`+tbl('cat1',[{h:'Lista',t:1,v:r=>CATV_NOM[r.tipo]||r.tipo},{h:'Valor',t:1,v:r=>r.valor},{h:'Orden',v:r=>r.orden},{h:'Activo',t:1,v:r=>r.activo?'Sí':'No',r:r=>r.activo?pill('Sí','verde'):pill('No','gris')}],m.l,{sort:0,file:'listas',onRow:ed?r=>catListaToggle(r):null}))}
     else{m.p=await API.parametros();setHtml('catb',`<p class="sub">Parámetros de la regla de checks y nómina.${ed?' Toca una fila para editar.':''}</p>`+tbl('cat1',[{h:'Parámetro',t:1,v:r=>r.clave},{h:'Descripción',t:1,v:r=>r.descripcion||''},{h:'Valor',v:r=>+r.valor}],m.p,{sort:0,file:'parametros',onRow:ed?r=>catParam(r):null}))}
     tdraw('cat1');
   }catch(e){setHtml('catb',`<div class="msg err">${esc(errTxt(e))}</div>`)}
@@ -1803,7 +2017,7 @@ async function usNuevo(){
   let ts=[];try{ts=await API.tiendas()}catch(e){}
   const jef=(M.us.u||[]).filter(u=>['supervisor','gerente'].includes(u.rol)&&u.estatus==='Activo');
   const bk=modal(`<h2>Nuevo usuario</h2><div class="mut">Entra con usuario${esc(CFG.dominio)} y la contraseña que le des.</div><form id="unf" autocomplete="off">
-   <div class="grid g2" style="margin:0"><div>${field('Usuario','un_u','text','','required pattern="[a-z0-9][a-z0-9._\\-]{2,40}" autocapitalize="off" spellcheck="false" placeholder="nombre.apellido"')}</div><div>${field('Nombre completo','un_n','text','','required')}</div>
+   <div class="grid g2" style="margin:0"><div>${field('Usuario','un_u','text','','required pattern="[a-z0-9][a-z0-9_.\\-]{2,40}" autocapitalize="off" spellcheck="false" placeholder="nombre.apellido"')}</div><div>${field('Nombre completo','un_n','text','','required')}</div>
    <div>${selField('Rol','un_r',ROLES.filter(r=>r!=='admin').map(r=>[r,ROL_NOM[r]||r]),'consulta')}</div><div>${claveField('un_c')}</div>
    <div>${field('Puesto','un_p','text','','')}</div><div>${selField('Tienda (promotores)','un_t',[['','Sin tienda']].concat(ts.map(t=>[t.num_tienda,t.nombre+' ('+t.num_tienda+')'])),'')}</div>
    <div>${field('Región','un_g','text','','')}</div><div>${selField('Jefe directo','un_s',[['','Sin jefe']].concat(jef.map(j=>[j.id,j.nombre])),'')}</div>
