@@ -186,7 +186,7 @@ const PESTANAS = [
   { id: 'nomina', sec: 'dif', t: 'Nómina', roles: ['admin', 'direccion', 'nomina'], fn: pNomina },
   { id: 'resO', sec: 'oper', t: 'Resumen', roles: TODOS, fn: pResumenOper },
   { id: 'operativos', sec: 'oper', t: 'Desglose', roles: TODOS, fn: pOperativos },
-  { id: 'apO', sec: 'oper', t: 'Apoyos', roles: ['admin', 'direccion'], fn: () => pApoyos('oper') },
+  { id: 'apO', sec: 'oper', t: 'Revisar y apoyar', roles: ['admin', 'direccion'], fn: pRevisarOper },
   { id: 'layoutO', sec: 'oper', t: 'Layout', roles: TODOS, fn: pLayoutOper },
   { id: 'posRes', sec: 'pos', t: 'Resumen', roles: TODOS, fn: pPosResumen },
   { id: 'posD', sec: 'pos', t: 'Desglose promotores', roles: TODOS, fn: pPosDesglose },
@@ -209,7 +209,7 @@ function pintarTabs() {
 async function abrirTab(id) {
   activa = id; pintarTabs();
   const cont = $('#panels'); cont.innerHTML = '<div class="panel vacio">Cargando...</div>';
-  $('#cards').innerHTML = '';
+  $('#cards').innerHTML = ''; $('#cards').classList.toggle('fijas', id === 'apO');
   if (SEC !== 'pos' && !SEM) { cont.innerHTML = '<div class="panel vacio">Todavía no hay semanas publicadas.</div>'; return; }
   if (SEC === 'pos' && !CORTE) { cont.innerHTML = '<div class="panel vacio">Todavía no hay pagos de pospago publicados.</div>'; return; }
   try { const el = await PESTANAS.find(p => p.id === id).fn(); cont.innerHTML = ''; el.classList.add('panel'); cont.appendChild(el); }
@@ -1006,7 +1006,7 @@ async function pOperativos() {
       <select id="fGer"><option value="">Gerente: todos</option>${opts(gerentes, FILTRO_OPER.g)}</select>
       <select id="fNom"><option value="">Nombre: todos</option></select>
       <button id="opXls">Descargar desglose</button><span class="info" id="opInfo"></span></div>
-    <p class="note">${admin ? 'Cambia la cuota en la celda y el alcance, el candado y la comisión se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y se aprueba en la pestaña Apoyos, donde se elige si paga o solo apoya.' : 'Desglose de operativos con la cuota elegida.'} Un apoyo solo cambia ese puesto: no pasa a su gerente.</p>
+    <p class="note">${admin ? 'Cambia la cuota en la celda y el alcance, el candado y la comisión se recalculan al momento. Al salir de la celda se guarda como apoyo (pide el motivo) y se aprueba en Revisar y apoyar, donde se elige si paga o solo apoya.' : 'Desglose de operativos con la cuota elegida.'} Un apoyo solo cambia ese puesto: no pasa a su gerente.</p>
     <div class="tablewrap alta"><table id="tOper"><thead>${encOper()}</thead><tbody></tbody></table></div>`;
   const tb = d.querySelector('#tOper tbody');
   const pintar = () => {
@@ -1055,7 +1055,7 @@ async function pOperativos() {
     if (error) return setEstado(error.message, true);
     AJ_OPER[x.nivel + '|' + x.nombre] = fila;
     FILAS_OPER[+inp.closest('tr').dataset.i] = calcOper(x.r); pintar();
-    setEstado(`Apoyo de ${x.nombre} guardado: falta aprobarlo en Apoyos.`); contarApoyos().catch(() => {});
+    setEstado(`Apoyo de ${x.nombre} guardado: falta aprobarlo en Revisar y apoyar.`); contarApoyos().catch(() => {});
   });
   tb.addEventListener('click', e => { if (e.target.closest('button[data-rev]')) abrirTab('apO'); });
   pintar();
@@ -1148,10 +1148,8 @@ async function pResumenOper() {
       ${fila('Supervisores', 'supervisor')}${fila('Gerentes', 'gerente')}${fila('Subdirectores', 'subdirector')}
       <tr style="font-weight:700"><td>Total</td><td class="num">${dinero(suma(op('original')))}</td><td class="num">${dinero(suma(op('benber')))}</td></tr>
     </tbody></table></div>
-    <h3>Cuota de pago por producto</h3>
-    <div class="toolbar" id="mezclaOper">${Object.keys(PROD_OPER).map(p => `<label>${PROD_TXT[p]} <select data-p="${p}"${admin ? '' : ' disabled'}>${['original', 'benber'].map(m => `<option value="${m}"${mezclaOper()[p] === m ? ' selected' : ''}>${CORTO_CU[m]}</option>`).join('')}</select></label>`).join('')}
-      ${admin ? '<button id="aplicaMezcla" class="pri">Aplicar al pago</button>' : ''}</div>
-    <div id="previaMezcla"></div>
+    <h3>Cuota de pago y apoyos</h3>
+    <p class="note">Operativos se pagan con <b>${esc(txtCuotaOper())}</b>.</p><div id="irRevisar"></div>
     ${admin ? `<div class="toolbar" style="margin-top:10px">
       <span class="grow"></span>
       <input id="semCalcO" placeholder="26-S47" title="Semana a calcular" style="width:90px"><button id="calcO">Calcular semana</button></div>` : ''}
@@ -1160,35 +1158,15 @@ async function pResumenOper() {
   dl.innerHTML = '<button class="pri" id="dlOperComp">Descargar archivo completo (4 pestañas)</button>';
   d.appendChild(dl);
   dl.querySelector('#dlOperComp').onclick = () => descargarOperCompleto().catch(x => setEstado(x.message, true));
-  const elegido = () => Object.fromEntries([...d.querySelectorAll('#mezclaOper select')].map(s => [s.dataset.p, s.value]));
-  const pintaPrevia = async () => {
-    const prod = elegido(), igual = Object.keys(prod).every(k => prod[k] === mezclaOper()[k]);
-    const caja = d.querySelector('#previaMezcla'); caja.innerHTML = '<p class="note">Calculando...</p>';
-    try {
-      const pv = await previaMezcla(prod), act = (SEM.totales || {}).operativos || {};
-      const f = (t, k) => `<tr><td>${t}</td><td class="num">${dinero(act[k] || 0)}</td><td class="num"><b>${dinero(pv[k])}</b></td><td class="num">${dinero(pv[k] - (act[k] || 0))}</td></tr>`;
-      caja.innerHTML = `<div class="tablewrap" style="max-height:none"><table><thead><tr><th>Puesto</th><th>Pago actual (${esc(txtCuotaOper())})</th><th>Con ${esc(txtCuotaOper(prod))}</th><th>Diferencia</th></tr></thead><tbody>
-        ${f('Supervisores', 'supervisor')}${f('Gerentes', 'gerente')}${f('Subdirectores', 'subdirector')}
-        <tr style="font-weight:700"><td>Total</td><td class="num">${dinero(suma(act))}</td><td class="num">${dinero(suma(pv))}</td><td class="num">${dinero(suma(pv) - suma(act))}</td></tr></tbody></table></div>
-        <p class="note">${igual ? 'Es la combinación con la que se paga hoy.' : '<b class="ambar">Vista previa: no cambia el pago hasta dar "Aplicar al pago".</b>'} Incluye los apoyos de cuota ya aplicados. Porta también define el candado.</p>`;
-    } catch (e) { caja.innerHTML = `<p class="note mal">${esc(e.message)}</p>`; }
-  };
-  d.querySelectorAll('#mezclaOper select').forEach(s => s.onchange = pintaPrevia);
   pintarNR(d.querySelector('#cajaNR'), admin).catch(e => { d.querySelector('#cajaNR').innerHTML = `<p class="note mal">${esc(e.message)}</p>`; });
-  pintaPrevia();
   if (admin) {
-    d.querySelector('#aplicaMezcla').onclick = async () => {
-      const prod = elegido();
-      if (!confirm(`¿Pagar OPERATIVOS de ${SEM.semana} con ${txtCuotaOper(prod)}? Layout, desglose y nómina de operativos quedan con esta cuota.`)) return;
-      try { await aplicarMezclaOper(prod); abrirTab(activa); } catch (e) { setEstado(e.message, true); }
-    };
     d.querySelector('#calcO').onclick = () => {
       const s = d.querySelector('#semCalcO').value.trim().toUpperCase();
       if (!s) return setEstado('Escribe la semana a calcular, por ejemplo 26-S47', true);
       pedirTrabajo('publicar', s);
     };
   }
-  avisoApoyos(d, 'oper');
+  avisoApoyos(d.querySelector('#irRevisar'), 'oper');
   return d;
 }
 
@@ -1230,16 +1208,16 @@ async function contarApoyos() {
   if (SEM.semana === s) { PEND_AP = n; pintarTabs(); }
 }
 /* todo lo que se necesita para valuar apoyos de una sección, con lo publicado en la cuota de pago */
-async function ctxApoyos(amb) {
-  const m = pagaCon(amb), aj = await todo(TABLA_AP[amb], '*', { semana: SEM.semana });
+async function ctxApoyos(amb, prodSel = null) {      // prodSel: cuota por producto elegida y todavía sin guardar
+  const m = amb === 'oper' && prodSel ? prodSel.tot : pagaCon(amb), aj = await todo(TABLA_AP[amb], '*', { semana: SEM.semana });
   let c;
   if (amb === 'oper') {
-    const IDX = { original: idxOper(await cargar('operativos', 'original', true)), benber: idxOper(await cargar('operativos', 'benber', true)) }, prod = mezclaOper(), F = IDX[m];
+    const IDX = { original: idxOper(await cargar('operativos', 'original', true)), benber: idxOper(await cargar('operativos', 'benber', true)) }, prod = prodSel || mezclaOper(), F = IDX[m], P = IDX[pagaCon('oper')];      // P = lo publicado que se paga hoy
     const cal = (k, a) => operCon(F.get(k), m, prod, IDX, a);
-    c = { clave: a => a.nivel + '|' + a.nombre, claves: [...F.keys()], existe: k => F.has(k), hoy: k => numA(F.get(k).comision), con: (k, a) => cal(k, a).x.final,
+    c = { clave: a => a.nivel + '|' + a.nombre, claves: [...F.keys()], existe: k => F.has(k), calc: cal, hoy: k => numA((P.get(k) || {}).comision), con: (k, a) => cal(k, a).x.final,
       real: k => { const r = cal(k, null).real; return Object.fromEntries(Object.entries(CAMPO_CUOTA).map(([x, campo]) => [campo, r[x]])); },
       alcance: (k, a) => { const x = cal(k, a).x; return `Total ${pct(x.a_tot)} · Temm ${pct(x.a_temm)} · Porta ${pct(x.a_porta)} · Pospago ${pct(x.a_pos)} · candado ${x.candado === 'No Cumple' ? 'cerrado' : 'abierto'}`; },
-      titulo: k => [k.split('|')[1], NIVEL_TXT[k.split('|')[0]]], totalHoy: [...F.values()].reduce((s, o) => s + numA(o.comision), 0) };
+      titulo: k => [k.split('|')[1], NIVEL_TXT[k.split('|')[0]]], totalHoy: [...P.values()].reduce((s, o) => s + numA(o.comision), 0) };
   } else {
     const esq = (SEM.totales || {}).esquema;
     if (!esq) throw new Error('Esta semana no tiene el esquema de comisiones publicado; hay que republicarla una vez desde el PC.');
@@ -1270,8 +1248,9 @@ function evaluarApoyo(c, amb, a) {
   const k = c.clave(a), sel = AP_SEL.get(claveSel(amb, k)) || { paga: a.paga ?? null, quita: new Set() };
   const ap = Object.assign({}, a, amb === 'oper' ? { paga: sel.paga } : {});
   sel.quita.forEach(f => { ap[f] = null; });
-  const campos = Object.keys(CAMPOS_AP[amb]).filter(f => a[f] != null), vivos = campos.filter(f => ap[f] != null);
-  const x = { a, k, ap, sel, campos, vivos, existe: c.existe(k), nombre: a.nombre || k, cambio: sel.quita.size > 0 || (amb === 'oper' && sel.paga !== (a.paga ?? null)) };
+  if (amb === 'oper' && sel.abre) Object.assign(ap, sel.abre);
+  const campos = Object.keys(CAMPOS_AP[amb]).filter(f => a[f] != null || ap[f] != null), vivos = campos.filter(f => ap[f] != null);
+  const x = { a, k, ap, sel, campos, vivos, existe: c.existe(k), nombre: a.nombre || k, cambio: sel.quita.size > 0 || !!sel.abre || (amb === 'oper' && sel.paga !== (a.paga ?? null)) };
   const listo = !sinApoyos(amb) && new Date(a.aprobado_en || a.actualizado_en) <= fechaAplicado(amb);
   x.estado = !a.aprobado ? 'Pendiente de aprobar' : listo ? 'Aplicado' : 'Aprobado, falta aplicar';
   if (!x.existe) return x;
@@ -1279,7 +1258,7 @@ function evaluarApoyo(c, amb, a) {
   x.resta = vivos.map(f => [f, c.con(k, Object.assign({}, ap, { [f]: null }))]).filter(([, v]) => v > x.cob + 0.005).sort((p, q) => q[1] - p[1]);   // valores que le bajan el pago
   return x;
 }
-async function decidirApoyos(amb, filas, accion) {
+async function decidirApoyos(amb, filas, accion, prod = null) {      // prod: cuota de pago por producto por guardar (solo operativos)
   if (AP_OCUPADO) return;
   AP_OCUPADO = true; document.querySelectorAll('#panels button').forEach(b => { b.disabled = true; });
   let guardado = false, fin = '', err = false;
@@ -1290,23 +1269,34 @@ async function decidirApoyos(amb, filas, accion) {
     const { data: cola, error: e0 } = await sb.from('com_trabajos').select('id').eq('semana', SEM.semana).in('estado', ['pendiente', 'en_proceso']);
     if (e0) throw new Error(e0.message);
     if (cola.length) throw new Error(`El PC está calculando ${SEM.semana}. Espera a que termine y vuelve a intentarlo.`);
-    const c = await ctxApoyos(amb), ap = c.aprobados(), mios = new Set(filas.map(x => x.k));
+    if (prod && mismaMezcla(prod, mezclaOper())) prod = null;
+    const c = await ctxApoyos(amb, prod), ap = c.aprobados(), mios = new Set(filas.map(x => x.k));
     for (const x of filas) {
       const v = c.aj.find(a => c.clave(a) === x.k);
+      if (x.nuevo) { if (v) throw new Error(`${x.nombre} ya tiene un apoyo capturado. Ya se muestra el actual.`); ap.set(x.k, x.ap); continue; }
       if (!v || v.actualizado_en !== x.a.actualizado_en || !!v.aprobado !== !!x.a.aprobado) throw new Error(`El apoyo de ${x.nombre} cambió mientras lo revisabas. Ya se muestra el actual.`);
       if (accion === 'quitar') ap.delete(x.k); else ap.set(x.k, x.ap);
     }
     const antes = c.totalHoy, despues = c.total(ap), otros = c.cambian(ap).filter(k => !mios.has(k));
     const quien = filas.length === 1 ? filas[0].nombre : `${entero(filas.length)} apoyos`;
-    if (accion === 'quitar' || otros.length || filas.length > 1 || despues < antes - 0.005) {
-      const pregunta = accion === 'quitar' ? `¿${filas[0].a.aprobado ? 'Quitar' : 'Rechazar'} el apoyo de ${quien}? Se borra; para volver a ponerlo hay que capturarlo otra vez.` : `¿Aprobar ${quien} y aplicar al pago?`;
-      const mas = otros.length ? `\n\nTambién cambia el pago de ${entero(otros.length)} más, por apoyos sin aprobar o movimientos sin aplicar:\n${otros.slice(0, 8).map(k => `${c.titulo(k)[0]}: ${dinero(c.hoy(k))} → ${dinero(c.con(k, ap.get(k)))}`).join('\n')}${otros.length > 8 ? '\n...' : ''}` : '';
+    if (accion === 'quitar' || otros.length || prod || filas.length > 1 || despues < antes - 0.005) {
+      const pregunta = accion === 'quitar' ? `¿${filas[0].a.aprobado ? 'Quitar' : 'Rechazar'} el apoyo de ${quien}? Se borra; para volver a ponerlo hay que capturarlo otra vez.` : `${filas.length ? `¿Aprobar ${quien} y aplicar al pago?` : '¿Cambiar la cuota de pago de operativos?'}${prod ? `\n\nCuota de pago: ${txtCuotaOper()} → ${txtCuotaOper(prod)}` : ''}`;
+      const mas = otros.length ? `\n\nTambién cambia el pago de ${entero(otros.length)} más, por ${prod ? 'la cuota de pago, ' : ''}apoyos sin aprobar o movimientos sin aplicar:\n${otros.slice(0, 8).map(k => `${c.titulo(k)[0]}: ${dinero(c.hoy(k))} → ${dinero(c.con(k, ap.get(k)))}`).join('\n')}${otros.length > 8 ? '\n...' : ''}` : '';
       if (!confirm(`${pregunta}\n\nPago de ${amb === 'oper' ? 'operativos' : 'promotores'}: ${dinero(antes)} → ${dinero(despues)}${mas}`)) { fin = 'Sin cambios.'; return; }
     }
     setEstado('Guardando...');
+    if (prod) { await aplicarMezclaOper(prod); guardado = true; }
     for (const x of filas) {
+      if (x.nuevo) {
+        const ahora = new Date().toISOString();
+        const { data, error } = await sb.from('com_ajustes_oper').insert(Object.assign({ semana: SEM.semana, nivel: x.a.nivel, nombre: x.a.nombre }, Object.fromEntries(Object.keys(CAMPOS_AP.oper).map(f => [f, x.ap[f] ?? null])),
+          { paga: x.ap.paga ?? null, nota: x.a.nota, usuario: YO.nombre || '', aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: ahora, actualizado_en: ahora })).select('semana');
+        if (error) throw new Error(error.message);
+        if (!data || data.length !== 1) throw new Error(`No se guardó el apoyo de ${x.nombre}: tu usuario no tiene permiso.`);
+        guardado = true; AP_SEL.delete(claveSel(amb, x.k)); continue;
+      }
       const t = sb.from(TABLA_AP[amb]), ahora = new Date().toISOString();
-      const cambio = Object.assign({ aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: ahora, actualizado_en: ahora }, amb === 'oper' ? { paga: x.ap.paga } : {}, Object.fromEntries([...x.sel.quita].map(f => [f, null])));
+      const cambio = Object.assign({ aprobado: true, aprobado_por: YO.nombre || '', aprobado_en: ahora, actualizado_en: ahora }, amb === 'oper' ? { paga: x.ap.paga } : {}, Object.fromEntries([...x.sel.quita].map(f => [f, null])), amb === 'oper' ? x.sel.abre || {} : {});
       let q = (accion === 'quitar' ? t.delete() : t.update(cambio)).eq('semana', SEM.semana);
       q = amb === 'oper' ? q.eq('nivel', x.a.nivel).eq('nombre', x.a.nombre) : q.eq('idpdv', x.a.idpdv);
       const { data, error } = await (x.a.actualizado_en ? q.eq('actualizado_en', x.a.actualizado_en) : q).select('semana');
@@ -1315,7 +1305,9 @@ async function decidirApoyos(amb, filas, accion) {
       guardado = true; AP_SEL.delete(claveSel(amb, x.k));
     }
     await aplicarApoyosRapido(true, amb, true);
-    fin = `${accion === 'quitar' ? 'Apoyo quitado' : filas.length > 1 ? 'Apoyos aprobados y aplicados' : 'Aprobado y aplicado'}: ${quien}. ${amb === 'oper' ? 'Operativos' : 'Promotores'}: ${dinero(antes)} → ${dinero(despues)}.`;
+    if (REV) { REV.prod = null; REV.pick.clear(); REV.cu.clear(); REV.lib.clear(); }
+    if (!filas.length) fin = `Cuota de pago guardada: ${txtCuotaOper()}. Operativos: ${dinero(antes)} → ${dinero(despues)}.`;
+    else fin = `${accion === 'quitar' ? 'Apoyo quitado' : filas.length > 1 ? 'Apoyos aprobados y aplicados' : 'Aprobado y aplicado'}: ${quien}. ${amb === 'oper' ? 'Operativos' : 'Promotores'}: ${dinero(antes)} → ${dinero(despues)}.`;
   } catch (e) {
     DATOS = {}; err = true;      // lo que está en memoria pudo quedar a medias: se vuelve a bajar
     fin = guardado ? `Se guardó, pero no terminó de aplicarse al pago: ${e.message}. Usa "Poner al día el pago".` : e.message;
@@ -1388,9 +1380,158 @@ async function pApoyos(amb) {
 function avisoApoyos(cont, amb) {
   if (!es('admin', 'direccion')) return;
   const n = PEND_AP[amb], p = document.createElement('div'); p.className = 'toolbar';
-  p.innerHTML = `${n ? `<span class="ambar"><b>${entero(n)} ${n === 1 ? 'apoyo' : 'apoyos'} por revisar.</b></span>` : ''}<button class="mini${n ? ' pri' : ''}">Ver apoyos</button>`;
+  p.innerHTML = `${n ? `<span class="ambar"><b>${entero(n)} ${n === 1 ? 'apoyo' : 'apoyos'} por revisar.</b></span>` : ''}<button class="${amb === 'oper' ? 'pri' : 'mini'}">${amb === 'oper' ? 'Revisar y apoyar' : 'Ver apoyos'}</button>`;
   p.querySelector('button').onclick = () => abrirTab(TAB_APOYOS[amb]);
   cont.appendChild(p);
+}
+
+/* ---------- Operativos: revisar y apoyar en una sola pantalla (Elías 2026-12-21) ----------
+   Cuota de pago por producto, apoyos capturados y sugeridos con casilla, y un solo botón al final que guarda y aplica todo.
+   Nada se guarda hasta ese botón: mientras tanto son montos calculados. */
+let REV = null;      // { sem, prod (cuota elegida), margen (puntos), pick:Map(clave -> bool), cu:Map(clave -> {campo: cuota}) }
+const estadoRev = () => { if (!REV || REV.sem !== SEM.semana) REV = { sem: SEM.semana, prod: null, margen: 2, pick: new Map(), cu: new Map(), lib: new Map(), candado: true }; return REV; };
+const mismaMezcla = (a, b) => Object.keys(PROD_OPER).every(p => a[p] === b[p]);
+const cuotaPara = (nat, meta) => { let q = Math.floor(nat / meta + 1e-9); while (q > 0 && nat / q < meta) q--; return q; };   // la cuota más alta con la que llega a la meta
+/* "Liberar comisión": la cuota de Porta o Pospago que deja el alcance en 80% o apenas arriba (es entera), para abrir el candado */
+const LIBERA = { porta: ['nat_porta', 'cuota_porta'], pos: ['alt_pos', 'cuota_pospago'] };
+const cuotaLibera = (b, p) => cuotaPara(b[LIBERA[p][0]], 0.8);      // 0 = sin ventas: ninguna cuota lo abre
+/* puestos sin apoyo que quedan cerca de su primer nivel de pago, o que ya llegan y solo les falta abrir el candado */
+function sugerirApoyos(c, margen, lib = new Map()) {      // lib: clave -> 'porta' | 'pos' elegido para liberar
+  const con = new Set(c.aj.map(c.clave)), cerca = [], candado = [], sinVenta = [], m = margen / 100 + 1e-9;
+  for (const k of c.claves) {
+    const [nivel, nombre] = k.split('|');
+    if (!nombre || nombre === 'null' || con.has(k)) continue;
+    const b = c.calc(k, null).x, e = ESC_OPER[nivel], a = { nivel, nombre, paga: null }, porque = [];
+    for (const [p, esc_, campo] of [['tot', e.general, 'cuota_total'], ['temm', e.temm, 'cuota_temm'], ['porta', e.porta, 'cuota_porta']]) {
+      const meta = esc_[esc_.length - 1][0], al = b['a_' + p], q = cuotaPara(b['nat_' + p], meta);
+      if (b['nat_' + p] > 0 && al < meta && al >= meta - m && q > 0) { a[campo] = q; porque.push(`${PROD_TXT[p]} en ${pct(al)}: cobra desde ${pct(meta)}`); }
+    }
+    const subeCuota = porque.length > 0;
+    let lejos = false;
+    if (c.calc(k, Object.assign({}, a, { paga: true })).x.candado === 'No Cumple') {
+      const ops = Object.keys(LIBERA).filter(p => cuotaLibera(b, p)).sort((x, y) => b['a_' + y] - b['a_' + x]);
+      if (!ops.length) {                      // sin ventas de Porta ni Pospago no hay cuota que lo abra
+        if (subeCuota || b.a_tot >= e.general[e.general.length - 1][0] || b.a_temm >= e.temm[e.temm.length - 1][0]) sinVenta.push(nombre);
+        continue;
+      }
+      const p = ops.includes(lib.get(k)) ? lib.get(k) : ops[0], campo = LIBERA[p][1], q = cuotaLibera(b, p);
+      a[campo] = a[campo] != null ? Math.min(a[campo], q) : q; lejos = b['a_' + ops[0]] < 0.8 - m;
+      a.libera = p;
+      porque.push(`candado cerrado: ${PROD_TXT[p]} en ${pct(b['a_' + p])}, abre con 80%`);
+    }
+    if (!porque.length) continue;
+    a.paga = !subeCuota ? false : nivel !== 'supervisor' && a.cuota_porta != null ? null : true;      // si solo abre el candado, no hace falta que la cuota pague
+    if (c.con(k, a) <= c.con(k, null) + 0.005) continue;
+    a.nota = porque.join(' · '); a.usuario = 'Sugerido';
+    (lejos ? candado : cerca).push(a);
+  }
+  const orden = l => l.sort((x, y) => c.con(c.clave(y), y) - c.con(c.clave(x), x) || x.nombre.localeCompare(y.nombre, 'es'));
+  const llave = a => { const x = c.calc(c.clave(a), null).x; return Math.max(x.a_porta, x.a_pos); };
+  return { cerca: orden(cerca), sinVenta, candado: candado.sort((x, y) => llave(y) - llave(x)) };      // primero los que están más cerca de abrirlo
+}
+async function pRevisarOper() {
+  const st = estadoRev(), admin = es('admin') && !semCerrada(), d = document.createElement('div');
+  if (st.prod && mismaMezcla(st.prod, mezclaOper())) st.prod = null;
+  let c = await ctxApoyos('oper', st.prod || undefined), F = [];
+  PEND_AP.oper = c.aj.filter(a => !a.aprobado).length; pintarTabs();
+  const NIV = [['supervisor', 'Supervisores'], ['gerente', 'Gerentes'], ['subdirector', 'Subdirectores']];
+  const elegido = x => st.pick.get(x.k) ?? !x.nuevo;            // lo capturado entra marcado; lo sugerido lo marcas tú
+  const armar = (a, nuevo) => {
+    const k = c.clave(a), v = nuevo ? st.cu.get(k) : null, x = evaluarApoyo(c, 'oper', v ? Object.assign({}, a, v) : a);
+    return Object.assign(x, { nuevo, grupo: nuevo ? '' : x.estado === 'Aplicado' ? 'apl' : 'rev' });
+  };
+  const pintar = () => {
+    const sg = admin ? sugerirApoyos(c, st.margen, st.lib) : { cerca: [], candado: [], sinVenta: [] };
+    F = [...c.aj.map(a => armar(a, false)).sort((p, q) => String(p.nombre).localeCompare(String(q.nombre), 'es')),
+      ...sg.cerca.map(a => Object.assign(armar(a, true), { grupo: 'cerca' })), ...sg.candado.map(a => Object.assign(armar(a, true), { grupo: 'candado' }))];
+    const de = g => F.filter(x => x.grupo === g), marcados = F.filter(x => x.grupo !== 'apl' && x.existe && x.vivos.length && elegido(x));
+    const aprob = c.aprobados(), fin = new Map(aprob); marcados.forEach(x => fin.set(x.k, x.ap));
+    const sinAprobar = new Set(c.aj.filter(a => !a.aprobado).map(c.clave)), falta = st.prod ? [] : c.cambian(aprob).filter(k => !sinAprobar.has(k));
+    const hay = marcados.length || st.prod;
+    const monto = k => (hay ? c.con(k, fin.get(k)) : c.hoy(k));
+    // totales por puesto: hoy -> con lo elegido
+    const cards = NIV.map(([n, t]) => { const ks = c.claves.filter(k => k.startsWith(n + '|')); return [t, ks.reduce((s, k) => s + c.hoy(k), 0), ks.reduce((s, k) => s + monto(k), 0), ks.filter(k => c.hoy(k) > 0).length, ks.filter(k => monto(k) > 0).length]; });
+    const suma = i => cards.reduce((s, x) => s + x[i], 0), hoy = suma(1), despues = suma(2);
+    $('#cards').innerHTML = [...cards, ['Total operativos', hoy, despues, suma(3), suma(4)]].map(([t, h, f, n, m], i) => `<div class="card${i === 3 ? ' tot' : ''}"><div class="lbl">${t}</div><div class="val ${distinto(h, f) ? (f > h ? 'ok' : 'mal') : i === 3 ? 'nar' : ''}">${dinero(f)}</div>
+      <div class="sub">${distinto(h, f) ? `Hoy ${dinero(h)} · ${f > h ? '+' : '-'}${dinero(Math.abs(f - h))}` : 'Sin cambio'} · cobran ${entero(m)}${m !== n ? ` (hoy ${entero(n)})` : ''}</div></div>`).join('');
+    const opcion = (x, i, v, t) => { const on = x.sel.paga === v || (v === true && x.sel.paga === null && x.a.nivel === 'supervisor');
+      return `<button class="op${on ? ' on' : ''}" data-pg="${i}" data-v="${v}" aria-pressed="${on}"${admin ? '' : ' disabled'}>${t}<b>${dinero(c.con(x.k, Object.assign({}, x.ap, { paga: v })))}</b></button>`; };
+    const fila = x => {
+      const i = F.indexOf(x), apl = x.grupo === 'apl';
+      const casilla = `<td>${!apl && admin && x.existe ? `<input type="checkbox" data-pick="${i}" aria-label="Elegir a ${esc(x.nombre)}"${elegido(x) ? ' checked' : ''}${x.vivos.length ? '' : ' disabled'}>` : ''}</td>`;
+      const cab = `<td><b>${esc(x.nombre)}</b><div class="note">${NIVEL_TXT[x.a.nivel]}</div>${x.estado === 'Aprobado, falta aplicar' ? '<span class="badge b-az">Aprobado, falta aplicar</span>' : ''}</td>`;
+      const quitar = admin && !x.nuevo ? `<button class="mini" data-q="${i}">${x.a.aprobado ? 'Quitar' : 'Rechazar'}</button>` : '';
+      if (!x.existe) return `<tr>${casilla}${cab}<td colspan="4" class="note">No está en lo publicado de la semana.</td><td>${quitar}</td></tr>`;
+      const cambios = x.campos.map(f => { const q = x.sel.quita.has(f);
+        return `<div${q ? ' class="tachado"' : ''}>${CAMPOS_AP.oper[f]}: ${entero(x.real[f])} → ${x.nuevo ? `<input type="number" min="1" step="1" data-cu="${i}" data-f="${f}" value="${x.a[f]}" aria-label="${CAMPOS_AP.oper[f]} de ${esc(x.nombre)}">` : `<b>${entero(x.ap[f] ?? x.a[f])}</b>`}${q && admin ? ` <button class="mini" data-dev="${i}" data-f="${f}">Devolver</button>` : ''}</div>`; }).join('');
+      const avisos = x.resta.slice(0, 1).map(([f, v]) => `<div class="avisoAp">${CAMPOS_AP.oper[f]} ${entero(x.ap[f])} le quita ${dinero(v - x.cob)}: sin ese cambio cobraría ${dinero(v)}.${admin && !x.nuevo && x.vivos.length > 1 ? ` <button class="mini" data-sin="${i}" data-f="${f}">Quitar ese cambio</button>` : ''}</div>`).join('')
+        || (!distinto(x.cob, x.sin) ? '<div class="note ambar">El apoyo no le cambia el pago.</div>' : '');
+      // botones para liberar: en sugeridos con candado cerrado y en capturados que lo siguen teniendo cerrado
+      const b0 = c.calc(x.k, null).x, previo = x.nuevo ? null : Object.assign({}, x.ap, Object.fromEntries(Object.keys(x.sel.abre || {}).map(f => [f, x.sel.quita.has(f) ? null : x.a[f] ?? null])));
+      const usa = x.nuevo ? x.a.libera : Object.keys(LIBERA).find(p => (x.sel.abre || {})[LIBERA[p][1]] != null);
+      const libera = admin && (x.nuevo ? usa : c.calc(x.k, previo).x.candado === 'No Cumple') ? `<div class="libera"><span>Liberar comisión con</span>${Object.keys(LIBERA).map(p => { const q = cuotaLibera(b0, p);
+        return `<button class="mini${usa === p ? ' on' : ''}" data-lib="${i}" data-p="${p}" aria-pressed="${usa === p}"${q ? '' : ' disabled'}>${PROD_TXT[p]}${q ? ` ${entero(x.real[LIBERA[p][1]])} → ${entero(q)}` : ': sin ventas'}</button>`; }).join('')}</div>` : '';
+      const nota = x.nuevo ? `<div class="note">${esc(x.a.nota)}</div>` : `<div class="note">${esc(x.a.nota || '')} · ${esc(x.a.usuario || '')} · ${fecha(x.a.actualizado_en)}</div>`;
+      const modos = `<div class="ops">${x.a.paga == null && x.a.nivel !== 'supervisor' ? opcion(x, i, null, 'Pagar, Porta solo apoyo') : ''}${opcion(x, i, true, 'Pagar')}${opcion(x, i, false, 'Solo apoyo')}</div>`;
+      const verbo = apl && x.cambio && admin ? `<button class="mini pri" data-ap="${i}"${x.vivos.length ? '' : ' disabled'}>Guardar cambio</button> ` : '';
+      return `<tr class="${!apl && elegido(x) ? 'elegida' : ''}">${casilla}${cab}<td class="env">${nota}${libera}${cambios}<div class="note">Queda: ${c.alcance(x.k, x.ap)}</div>${avisos}</td><td>${modos}</td>
+        <td class="num">${dinero(x.hoy)}</td><td class="num"><b class="${distinto(x.cob, x.hoy) ? (x.cob > x.hoy ? 'ok' : 'mal') : ''}">${dinero(x.cob)}</b></td><td>${verbo}${quitar}</td></tr>`;
+    };
+    const tablaAp = (l, vacio) => l.length ? `<div class="tablewrap" style="max-height:none"><table class="apoyos"><thead><tr><th></th><th>Puesto</th><th>Cambio</th><th>Cómo cuenta</th><th class="num">Cobra hoy</th><th class="num">Cobraría</th><th></th></tr></thead><tbody>${l.map(fila).join('')}</tbody></table></div>` : `<p class="note">${vacio}</p>`;
+    const prod = st.prod || mezclaOper(), rev = de('rev'), cerca = de('cerca'), cand = de('candado');
+    const prodBtn = p => `<div class="cuotaProd"><span>${PROD_TXT[p]}</span><div class="par">${['original', 'benber'].map(m => `<button data-prod="${p}" data-m="${m}" class="${prod[p] === m ? 'on' : ''}" aria-pressed="${prod[p] === m}"${admin ? '' : ' disabled'}>${CORTO_CU[m]}</button>`).join('')}</div></div>`;
+    d.innerHTML = `<h3 style="margin-top:0">Cuota con la que se paga</h3>
+      <div class="cuotas">${Object.keys(PROD_OPER).map(prodBtn).join('')}</div>
+      ${st.prod ? `<p class="note"><b class="ambar">Cambio sin guardar.</b> Hoy se paga con ${esc(txtCuotaOper())}. <button class="mini" data-volver="1">Regresar a esa</button></p>` : ''}
+      ${falta.length ? `<div class="toolbar"><span class="ambar"><b>El pago no está al día:</b> falta aplicar ${entero(falta.length)} ${falta.length === 1 ? 'cambio ya decidido' : 'cambios ya decididos'} (${dinero(c.totalHoy)} → ${dinero(c.total(aprob, falta))}).</span>${admin ? '<button class="mini pri" data-dia="1">Poner al día el pago</button>' : ''}</div>` : ''}
+      ${rev.length ? `<h3>Capturados, por revisar</h3>${tablaAp(rev)}` : ''}
+      ${admin ? `<div class="toolbar" style="margin:16px 0 6px"><h3 style="margin:0">Cerca de cobrar</h3><label>Les falta hasta <select data-margen="1">${[1, 2, 3, 5].map(n => `<option value="${n}"${st.margen === n ? ' selected' : ''}>${n} ${n === 1 ? 'punto' : 'puntos'}</option>`).join('')}</select></label></div>
+      ${tablaAp(cerca, `Nadie sin apoyo queda a ${st.margen} ${st.margen === 1 ? 'punto' : 'puntos'} de cobrar.`)}
+      ${cand.length ? `<details${st.candado ? ' open' : ''}><summary>Llegan al alcance, pero tienen el candado cerrado (${entero(cand.length)})</summary>${tablaAp(cand)}</details>` : ''}
+      ${sg.sinVenta.length ? `<p class="note">Llegan al alcance, pero no vendieron Porta ni Pospago, así que ninguna cuota los libera: ${esc(sg.sinVenta.join(', '))}.</p>` : ''}` : ''}
+      <h3>Ya aplicados</h3>${tablaAp(de('apl'), 'Todavía no hay apoyos aplicados al pago.')}
+      <p class="note">${semCerrada() ? `Semana en estado ${esc(SEM.estado)}: los apoyos ya no se mueven.` : ''} "Pagar": la cuota nueva también cuenta para la comisión. "Solo apoyo": solo abre el candado y se paga con la cuota normal. Un apoyo solo cambia ese puesto.</p>
+      ${admin && de('apl').length ? '<div class="toolbar"><span class="grow"></span><button class="mini" data-nada="1">Quitar todos del pago</button></div>' : ''}
+      ${admin ? `<div class="barraFin"><span><b>${marcados.length ? `${entero(marcados.length)} ${marcados.length === 1 ? 'apoyo elegido' : 'apoyos elegidos'}` : 'Ningún apoyo elegido'}</b>${st.prod ? ' · cambia la cuota de pago' : ''}</span><span class="grow"></span><span>Operativos ${dinero(hoy)}${hay ? ` → <b>${dinero(despues)}</b>` : ''}</span><button class="pri" data-fin="1"${hay ? '' : ' disabled'}>Aprobar y aplicar</button></div>` : ''}`;
+    const det = d.querySelector('details'); if (det) det.ontoggle = () => { st.candado = det.open; };
+    d._marcados = marcados;
+  };
+  const mezclar = async prod => { st.prod = mismaMezcla(prod, mezclaOper()) ? null : prod; st.cu.clear(); st.lib.clear(); c = await ctxApoyos('oper', st.prod || undefined); pintar(); };
+  const mover = con => { if (!AP_OCUPADO) aplicarApoyosRapido(con, 'oper').catch(e => { DATOS = {}; setEstado(e.message, true); }); };
+  d.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled || AP_OCUPADO) return;
+    const D = b.dataset;
+    if (D.fin) return decidirApoyos('oper', d._marcados, 'aprobar', st.prod);
+    if (D.ap != null) return decidirApoyos('oper', [F[+D.ap]], 'aprobar', st.prod);
+    if (D.q != null) return decidirApoyos('oper', [F[+D.q]], 'quitar');
+    if (D.dia) return mover(true);
+    if (D.nada) return mover(false);
+    if (D.volver) return mezclar(mezclaOper()).catch(x => setEstado(x.message, true));
+    if (D.prod) return mezclar(Object.assign({}, st.prod || mezclaOper(), { [D.prod]: D.m })).catch(x => setEstado(x.message, true));
+    const i = D.pg ?? D.sin ?? D.dev ?? D.lib; if (i == null) return;
+    const x = F[+i], s = { paga: x.sel.paga, quita: new Set(x.sel.quita), abre: x.sel.abre };
+    if (D.lib != null && x.nuevo) {
+      const v = Object.assign({}, st.cu.get(x.k)); Object.values(LIBERA).forEach(l => { delete v[l[1]]; });      // la cuota escrita a mano se vuelve a calcular
+      st.cu.set(x.k, v); st.lib.set(x.k, D.p); st.pick.set(x.k, true); return pintar();
+    }
+    if (D.lib != null) { const f = LIBERA[D.p][1]; s.abre = s.abre && s.abre[f] != null ? null : { [f]: cuotaLibera(c.calc(x.k, null).x, D.p) }; st.pick.set(x.k, true); }
+    if (D.pg != null) { s.paga = { true: true, false: false }[D.v] ?? null; if (x.nuevo) st.pick.set(x.k, true); }
+    if (D.sin != null) s.quita.add(D.f);
+    if (D.dev != null) s.quita.delete(D.f);
+    AP_SEL.set(claveSel('oper', x.k), s); pintar();
+  });
+  d.addEventListener('change', e => {
+    const t = e.target, D = t.dataset;
+    if (D.margen) { st.margen = Number(t.value); return pintar(); }
+    if (D.pick != null) { st.pick.set(F[+D.pick].k, t.checked); return pintar(); }
+    if (D.cu != null) {
+      const x = F[+D.cu], v = Number(t.value);
+      if (!Number.isInteger(v) || v < 1) { setEstado('La cuota debe ser un número entero mayor a 0', true); return pintar(); }
+      st.cu.set(x.k, Object.assign({}, st.cu.get(x.k), { [D.f]: v })); st.pick.set(x.k, true); setEstado(''); pintar();
+    }
+  });
+  pintar();
+  return d;
 }
 
 async function pNomina() {

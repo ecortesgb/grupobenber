@@ -131,3 +131,21 @@ table.apoyos tbody tr:hover{background:none}
 .avisoAp{margin-top:6px;padding:6px 8px;border-radius:8px;background:#fde8e8;color:var(--red);font-size:12px}
 .tachado{color:var(--muted)}
 .tachado b{text-decoration:line-through}
+
+/* operativos: revisar y apoyar */
+.card.tot{border:2px solid var(--orange)}
+@media (min-width:900px){.cards.fijas{position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0}.cards.fijas .card{padding:9px 14px}.cards.fijas .val{font-size:20px;margin-top:0}}
+.cuotas{display:flex;gap:18px;flex-wrap:wrap}
+.cuotaProd span{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+.par{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+.par button{border:0;border-radius:0;padding:8px 14px;font-weight:400}
+.par button.on{background:var(--dark);color:#fff;font-weight:600;opacity:1}
+table.apoyos input[type=number]{width:72px;padding:3px 6px}
+table.apoyos input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange)}
+table.apoyos tr.elegida td{background:#fff8f2}
+.libera{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.libera span{font-size:12px;font-weight:600}
+.libera button.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.panel details{margin-top:12px}
+.panel summary{cursor:pointer;font-weight:600;padding:8px 0}
+.barraFin{position:sticky;bottom:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px -14px -14px;padding:12px 16px;background:var(--dark);color:#fff;border-radius:0 0 var(--radius) var(--radius)}
