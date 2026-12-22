@@ -337,7 +337,7 @@ const tramo=n=>n>=8?'8 o más':n>=4?'4 a 7':n>=1?'1 a 3':'Sin tramo';
 const penalPct=f=>f>=3?35:f===2?20:f===1?10:0;                 // 1 falta -10 %, 2 -20 %, 3+ -35 %
 // Menú: [vista, nombre, grupo, ¿se ve?]. El tablero (Operación) sale de bc_tablero; RRHH y Administración usan los módulos de siempre.
 const MODS=[['resumen','Resumen','Operación',()=>can('kpis')],['tkpis','Detalle','Operación',()=>can('kpis')],['tventas','Ventas','Operación',()=>can('kpis')],['thc','Plantilla','Operación',()=>can('kpis')],['pdv','Cobertura','Operación',()=>can('kpis')],
- ['ingresos','Posibles ingresos','RRHH',()=>can('hc','crear')],['hc','Altas y fichas','RRHH',()=>can('datos_personales')||can('hc','crear')],['imss','Alta IMSS','RRHH',()=>can('imss')],['expediente','Expedientes','RRHH',()=>can('expediente')],['incidencias','Ausencias','RRHH',()=>can('incidencias')],['bajas','Bajas','RRHH',()=>can('bajas')],['comisiones','Comisiones','RRHH',()=>can('comisiones')],['nomina','Nómina','RRHH',()=>can('nomina')],
+ ['ingresos','Posibles ingresos','RRHH',()=>can('hc','crear')],['ingproc','Ingresos en proceso','RRHH',()=>can('hc','crear')],['hc','Altas y fichas','RRHH',()=>can('datos_personales')||can('hc','crear')],['imss','Alta IMSS','RRHH',()=>can('imss')],['expediente','Expedientes','RRHH',()=>can('expediente')],['incidencias','Ausencias','RRHH',()=>can('incidencias')],['bajas','Bajas','RRHH',()=>can('bajas')],['comisiones','Comisiones','RRHH',()=>can('comisiones')],['nomina','Nómina','RRHH',()=>can('nomina')],
  ['checks','Checks','App Rhyno',()=>can('checks')],['ventas','Ventas registradas','App Rhyno',()=>can('ventas')],['aclaraciones','Aclaraciones','App Rhyno',()=>can('aclaraciones')],['avisos','Avisos y promociones','App Rhyno',()=>can('avisos','crear')],
  ['rent','Rentabilidad','Administración',()=>can('rentabilidad')],['usuarios','Usuarios y permisos','Administración',()=>can('usuarios','crear')],['catalogos','Parámetros','Administración',()=>can('catalogos','editar')],
  ['inicio','Inicio','',()=>true]];
@@ -450,12 +450,14 @@ const drawAll=()=>Object.keys(TB).forEach(tdraw);
 document.addEventListener('click',e=>{const tr=e.target.closest&&e.target.closest('tr.clk');if(!tr)return;const T=TB[tr.dataset.tid];if(T&&T.onRow)T.onRow(T.view[+tr.dataset.k])});
 
 /* ===================== Regla de día válido: 480 min en turnos dentro de rango (500 m) y al menos 1 trámite ===================== */
+// Quien está en flujo de ingreso cuenta desde que termina (fecha_operacion); los demás desde su ingreso
+const iniOp=c=>c.ingreso_flujo?(c.fecha_operacion||'9999-12-31'):c.fecha_ingreso;
 const PAR0={min_minutos:480,min_minutos_domingo:480,tramites_min_dia:1,radio_m:500,dias_semana_completa:6,dias_no_encontrada:10};
 const CK={valido:'Válido',pocos:'Pocos minutos',sin_tramite:'Sin trámite',sin_salida:'Sin salida',fuera:'Fuera de rango',justificado:'Justificado',sin_check:'Sin check',descanso:'Descanso'};
 const horaMin=m=>m==null?'':`${Math.floor(m/60)}h ${pad(m%60)}`;
 // r = fila de bc_v_promotor_dia (entrada, salida, asistencia_valida, distancia_entrada_m, minutos, dia_valido) o undefined
 function clasifica(r,c,fecha,inc,P,hoy){
-  if(fecha>hoy||fecha<(c.fecha_ingreso||'0000')||(c.fecha_baja&&fecha>c.fecha_baja))return{k:fecha>hoy?'futuro':'na'};
+  if(fecha>hoy||fecha<(iniOp(c)||'0000')||(c.fecha_baja&&fecha>c.fecha_baja))return{k:fecha>hoy?'futuro':'na'};
   const dow=isoDow(fecha),min=dow===7?P.min_minutos_domingo:P.min_minutos;
   let k,minutos=null;
   if(!r||(!r.entrada&&!r.salida))k=c.dia_descanso===dow?'descanso':(fecha===hoy?'curso':'sin_check');
@@ -614,11 +616,24 @@ function demoInit(){
   D.permUsr=[{colaborador_id:'u-s2',modulo:'bajas',ver:true,crear:false,editar:false,borrar:false,alcance:'equipo'},{colaborador_id:'u-rrhh2',modulo:'usuarios',ver:false,crear:false,editar:false,borrar:false,alcance:'propio'}];
   D.catv=[['tipo_sueldo',['Promotor fijo','Fin de semana','Cubredescanso','Supervisor','Oficina','Diferenciado']],['motivo_ausencia',['Vacaciones','Incapacidad (IMSS)','Permiso especial','Tema médico (particular)','Cita médica','Trámite personal','Falla de transporte','Capacitación','Falla de la app o del check','Falta injustificada','No localizado']],['fuente_ingreso',['Referido','Bolsa de trabajo','Redes sociales','Volanteo','Reingreso','Otra']]].flatMap(([tipo,l])=>l.map((valor,i)=>({tipo,valor,orden:i+1,activo:true})));
   D.imss=D.col.filter(c=>!['admin','consulta'].includes(c.rol)).map((c,i)=>{const alta=c.fecha_ingreso<addDays(hoy,-7)&&i%6!==0;return{colaborador_id:c.id,estatus:c.estatus==='Baja'&&i%2?'Baja':alta?'Alta':'Pendiente',fecha_alta:alta?addDays(c.fecha_ingreso,1):null,fecha_baja:c.estatus==='Baja'&&i%2?c.fecha_baja:null,salario_diario:alta?278.8:null,sdi:alta?291.42:null,registro_patronal:alta?'Y12-34567-10-1':null,razon_social:alta?'Empresa Demo SA de CV':null,comentarios:null,actualizado_en:new Date().toISOString()}});
+  D.cert=[];{const base=D.col.find(c=>c.rol==='promotor'&&c.estatus==='Activo'&&c.num_tienda);
+    if(base)[['Promotora Nueva Demo',3,0],['Promotor Nuevo Demo',8,1]].forEach(([nm,d,i])=>{const id='u-ing'+i;
+      D.col.push({...base,id,usuario:'nuevo.demo'+(i+1),nombre:nm,num_empleado:'BC99'+(i+1),fecha_ingreso:addDays(hoy,-d),num_bid:null,ingreso_flujo:true,fecha_operacion:null,debe_cambiar_clave:i===0,foto_perfil:null});
+      D.imss.push({colaborador_id:id,estatus:i?'Alta':'Pendiente',fecha_alta:i?addDays(hoy,-d+1):null});
+      const t=D.tiendas.find(x=>x.num_tienda===base.num_tienda);if(i&&t)D.cert.push({colaborador_id:id,cadena:t.cadena,estatus:'Solicitada',fecha_solicitud:addDays(hoy,-2)});});}
   const tsD=D.tiendas.map(t=>t.num_tienda);
   D.pi=[['Candidata A Demo',2,'Programado','Referido'],['Candidato B Demo',1,'Confirmado','Bolsa de trabajo'],['Candidata C Demo',0,'Confirmado','Redes sociales'],['Candidato D Demo',-2,'No llegó','Volanteo'],['Candidata E Demo',-5,'Declinó','Referido'],['Candidato F Demo',-1,'No contesta','Bolsa de trabajo'],['Candidata G Demo',4,'Reagenda','Redes sociales']].map(([nombre,d,estatus,fuente],i)=>({id:900+i,nombre,telefono:'55 0000 00'+String(10+i),correo:null,puesto:'Promotor',rol:'promotor',num_tienda:tsD[i%tsD.length],fecha_programada:addDays(hoy,d),hora:'10:00',estatus,fuente,reclutador:'Reclutador Demo',motivo_no_ingreso:estatus==='No llegó'?'No se presentó a la cita':estatus==='Declinó'?'Aceptó otra oferta':null,comentarios:null,curp:i<3?'DEMO'+String(800101+i)+'HDFXXX0'+i:null,rfc:null,nss:i<2?'1234567890'+i:null,fecha_nacimiento:i<3?'1998-0'+(i+1)+'-15':null,domicilio:i<3?'Calle Demo '+(i+1):null,contacto_emergencia_nombre:i<2?'Contacto Demo':null,contacto_emergencia_telefono:null,banco:i<2?'BBVA':null,clabe:null,cuenta:null,tipo_sueldo:i<3?'Promotor fijo':null,sueldo_semanal:i<3?2100:null,bono_semanal:i<3?300:null,num_bid:null,dia_descanso:i<3?3:null,supervisor_id:null,colaborador_id:null,creado_en:new Date().toISOString()}));
   D.ready=true;
 }
 const dcol=id=>D.col.find(c=>c.id===id);
+function dPasos(c){
+  const t=D.tiendas.find(x=>x.num_tienda===c.num_tienda),im=D.imss.find(x=>x.colaborador_id===c.id),ce=(D.cert||[]).find(x=>x.colaborador_id===c.id&&t&&x.cadena===t.cadena);
+  const imOk=!!(im&&im.estatus==='Alta'),ceOk=!!(ce&&ce.estatus==='Aprobada');
+  return{colaborador_id:c.id,nombre:c.nombre,rol:c.rol,usuario:c.usuario,num_tienda:c.num_tienda,tienda:t&&t.nombre,cadena:t&&t.cadena,fecha_ingreso:c.fecha_ingreso,fecha_operacion:c.fecha_operacion||null,
+    imss:imOk,imss_fecha:im&&im.fecha_alta,cert_estatus:ce&&ce.estatus,cert_solicitud:ce&&ce.fecha_solicitud,cert_resultado:ce&&ce.fecha_resultado,certificado:ceOk,bid:!!c.num_bid,clave_cambiada:!c.debe_cambiar_clave,
+    faltan:[!t&&'Tienda asignada',!imOk&&'Alta IMSS',!ceOk&&('Certificación '+(t?t.cadena:'')).trim(),!c.num_bid&&'BID de Bradescard'].filter(Boolean)};
+}
+function dRevisa(id){const c=dcol(id);if(c&&c.ingreso_flujo&&!c.fecha_operacion&&!dPasos(c).faltan.length)c.fecha_operacion=hoyMx()}
 const incDias=rows=>rows.flatMap(i=>{const f2=i.fecha_fin||i.fecha,o=[];for(let f=i.fecha;f<=f2;f=addDays(f,1))o.push({...i,fecha:f,estado:i.estado==='Aprobada'&&i.con_goce===false?'Sin goce':i.estado});return o});
 function dperm(){ // permisos efectivos del usuario actual: rol + excepciones
   const o={};D.permRol.filter(p=>p.rol===S.rol).forEach(p=>{o[p.modulo]={ver:p.ver,crear:p.crear,editar:p.editar,borrar:p.borrar,alcance:p.alcance}});
@@ -652,7 +667,7 @@ const Cli={
     incs.forEach(i=>{if(i.estado!=='Aprobada'||!ids.has(i.colaborador_id)||!serie[i.fecha]||val.has(i.colaborador_id+'|'+i.fecha))return;jus[i.colaborador_id]=(jus[i.colaborador_id]||0)+1});
     rows.forEach(r=>{const p=cm[r.colaborador_id];
       for(let f=desde;f<=hasta;f=addDays(f,1)){const s=serie[f];s.cuota+=(cu[r.colaborador_id+'|'+mondayOf(f)]||0)/7;
-        if(p&&f<=hoy&&f>=(p.fecha_ingreso||f)&&isoDow(f)!==p.dia_descanso&&(!p.fecha_baja||f<=p.fecha_baja))s.programados++}});
+        if(p&&f<=hoy&&f>=(iniOp(p)||f)&&isoDow(f)!==p.dia_descanso&&(!p.fecha_baja||f<=p.fecha_baja))s.programados++}});
     return{desde,hasta,promotores:rows.map(r=>{const p=cm[r.colaborador_id]||{};return{...r,supervisor_id:p.supervisor_id||null,supervisor:p.supervisor||'',aprobadas:apr[r.colaborador_id]||0,dias_justificados:jus[r.colaborador_id]||0}}),serie:Object.values(serie)};
   },
   // bc_nomina_previa devuelve un jsonb por persona; el estado sale de bc_nomina_lotes y el número de empleado de bc_colaboradores
@@ -784,11 +799,17 @@ const Demo={
     if(p.banco||p.clabe||p.cuenta)D.db[cid]={colaborador_id:cid,banco:p.banco,clabe:p.clabe,cuenta:p.cuenta,titular:p.nombre};
     if(p.sueldo_semanal!=null)D.sue[cid]=[{id:D.nid++,colaborador_id:cid,sueldo_semanal:p.sueldo_semanal,bono_semanal:p.bono_semanal||0,vigente_desde:fecha,tipo:p.tipo_sueldo,creado_por:D.me.id,creado_en:new Date().toISOString()}];
     D.imss.push({colaborador_id:cid,estatus:'Pendiente',actualizado_en:new Date().toISOString()});
+    c.ingreso_flujo=p.rol==='promotor';c.fecha_operacion=null;c.debe_cambiar_clave=true;
     p.colaborador_id=cid;p.estatus='Ingresó';return cid;
   },
   async imssTodo(){const ids=new Set(dscope('imss').map(c=>c.id));return D.imss.filter(x=>ids.has(x.colaborador_id)).map(x=>({...x}))},
   async imssDe(id){const x=D.imss.find(i=>i.colaborador_id===id);return x?{...x}:null},
-  async guardarImss(o){const x=D.imss.find(i=>i.colaborador_id===o.colaborador_id);if(x)Object.assign(x,o,{actualizado_en:new Date().toISOString()});else D.imss.push({...o,actualizado_en:new Date().toISOString()})},
+  async guardarImss(o){const x=D.imss.find(i=>i.colaborador_id===o.colaborador_id);if(x)Object.assign(x,o,{actualizado_en:new Date().toISOString()});else D.imss.push({...o,actualizado_en:new Date().toISOString()});dRevisa(o.colaborador_id)},
+  async ingresosProceso(){const lim=addDays(hoyMx(),-30);return D.col.filter(c=>c.ingreso_flujo&&c.estatus==='Activo'&&(!c.fecha_operacion||c.fecha_operacion>=lim)).map(dPasos)},
+  async ingresoCert(id,cadena,estatus,fecha,com){D.cert=D.cert||[];const f=fecha||hoyMx();let x=D.cert.find(y=>y.colaborador_id===id&&y.cadena===cadena);if(!x){x={colaborador_id:id,cadena};D.cert.push(x)}
+    x.estatus=estatus;if(estatus==='Solicitada'){x.fecha_solicitud=f;x.fecha_resultado=null}else x.fecha_resultado=f;if(com)x.comentarios=com;dRevisa(id)},
+  async ingresoBid(id,bid){bid=String(bid||'').trim();if(!/^\d{6,12}$/.test(bid))throw new Error('El BID debe tener de 6 a 12 dígitos');if(D.col.some(c=>c.id!==id&&c.num_bid===bid&&c.estatus==='Activo'))throw new Error('El BID '+bid+' ya pertenece a otro colaborador activo');
+    const c=dcol(id);if(!c)throw new Error('Colaborador no encontrado');c.num_bid=bid;if(c.rol==='promotor'&&!D.col.some(o=>o.id!==id&&o.usuario===bid))c.usuario=bid;dRevisa(id);return c.usuario},
   async checksSemana(sem,uno){
     const fin=addDays(sem,6),colabs=dscope('checks').filter(c=>(!uno||c.id===uno)&&c.rol==='promotor'&&c.fecha_ingreso<=fin&&(!c.fecha_baja||c.fecha_baja>=sem)),ids=new Set(colabs.map(c=>c.id));
     return{colabs:colabs.map(c=>({...c})),dias:D.dias.filter(d=>ids.has(d.promotor_id)&&d.fecha>=sem&&d.fecha<=fin),incs:can('incidencias')?incDias(D.incs.filter(i=>ids.has(i.colaborador_id)&&i.fecha<=fin&&(i.fecha_fin||i.fecha)>=sem&&dscope('incidencias').some(c=>c.id===i.colaborador_id))).filter(i=>i.fecha>=sem&&i.fecha<=fin):[],params:{...D.par}};
@@ -815,7 +836,7 @@ const Demo={
   async kpisTabla(desde,hasta){
     const hoy=D.hoy,m0=mondayOf(desde);
     return dscope('kpis').filter(c=>c.rol==='promotor').map(c=>{
-      let prog=0;for(let f=desde>(c.fecha_ingreso||desde)?desde:c.fecha_ingreso;f<=hasta&&f<=hoy;f=addDays(f,1))if(isoDow(f)!==c.dia_descanso&&(!c.fecha_baja||f<=c.fecha_baja))prog++;
+      let prog=0;const io=iniOp(c);for(let f=desde>(io||desde)?desde:io;f<=hasta&&f<=hoy;f=addDays(f,1))if(isoDow(f)!==c.dia_descanso&&(!c.fecha_baja||f<=c.fecha_baja))prog++;
       const ds=D.dias.filter(d=>d.promotor_id===c.id&&d.fecha>=desde&&d.fecha<=hasta),vs=D.ventas.filter(v=>v.promotor_id===c.id&&mxDate(v.fecha_hora)>=desde&&mxDate(v.fecha_hora)<=hasta),act=vs.filter(v=>v.estatus==='Activada').length;
       let cu=0;Object.keys(D.cuotas).forEach(k=>{if(k.startsWith(c.id+'|')){const s=k.split('|')[1];if(s>=m0&&s<=hasta)cu+=D.cuotas[k]}});
       return{colaborador_id:c.id,nombre:c.nombre,num_tienda:c.num_tienda,tienda:c.tienda,cadena:c.cadena,region:c.region,dias_programados:prog,dias_validos:ds.filter(d=>d.dia_valido).length,registradas:vs.length,activadas:act,rechazadas:vs.filter(v=>['Rechazada','No encontrada','Duplicada'].includes(v.estatus)).length,cuota:cu,alcance_pct:cu>0?Math.round(act*1000/cu)/10:null};
@@ -933,7 +954,7 @@ const Real={
   // --- plantilla ---
   async _colabs(){
     if(!can('hc'))return[];
-    const[cs,ts]=await Promise.all([this._r(this.sb.from('bc_colaboradores').select('id,num_empleado,usuario,nombre,puesto,rol,num_tienda,supervisor_id,region,dia_descanso,foto_perfil,estatus,fecha_ingreso,fecha_baja,creado').order('nombre')),this._r(this.sb.from('bc_tiendas').select('num_tienda,nombre,cadena,region'))]);
+    const[cs,ts]=await Promise.all([this._r(this.sb.from('bc_colaboradores').select('id,num_empleado,usuario,nombre,puesto,rol,num_tienda,supervisor_id,region,dia_descanso,foto_perfil,estatus,fecha_ingreso,fecha_baja,creado,ingreso_flujo,fecha_operacion').order('nombre')),this._r(this.sb.from('bc_tiendas').select('num_tienda,nombre,cadena,region'))]);
     const tm=Object.fromEntries(ts.map(t=>[t.num_tienda,t])),nm=Object.fromEntries(cs.map(c=>[c.id,c.nombre]));
     return cs.map(c=>{const t=tm[c.num_tienda]||{};return{...c,tienda:t.nombre||'',cadena:t.cadena||'',region:c.region||t.region||'',supervisor:nm[c.supervisor_id]||''}});
   },
@@ -987,6 +1008,9 @@ const Real={
   async guardarIngreso(o){const{id,...r}=o;if(id){const d=await this._r(this.sb.from('bc_posibles_ingresos').update(r).eq('id',id).select('id'));if(!d.length)throw new Error('No se pudo guardar: el registro no existe o no tienes permiso.');return id}return(await this._r(this.sb.from('bc_posibles_ingresos').insert(r).select('id')))[0].id},
   async curpsRegistrados(curps){if(!curps.length)return[];const[a,b]=await Promise.all([this._r(this.sb.from('bc_datos_personales').select('curp').in('curp',curps)),this._r(this.sb.from('bc_posibles_ingresos').select('curp,estatus').in('curp',curps))]);return a.map(x=>({curp:x.curp,donde:'colaborador'})).concat(b.filter(x=>!['Declinó','No llegó'].includes(x.estatus)).map(x=>({curp:x.curp,donde:'posible ingreso'})))},
   async borrarIngreso(id){await this._r(this.sb.from('bc_posibles_ingresos').delete().eq('id',id))},
+  async ingresosProceso(){const{data,error}=await this.sb.rpc('bc_ingresos_proceso',{p_dias:30});if(error)throw wrap(error);return data||[]},
+  async ingresoCert(id,cadena,estatus,fecha,com){const{error}=await this.sb.rpc('bc_ingreso_certificacion',{p_id:id,p_cadena:cadena,p_estatus:estatus,p_fecha:fecha||null,p_comentarios:com||null});if(error)throw wrap(error)},
+  async ingresoBid(id,bid){const{data,error}=await this.sb.rpc('bc_ingreso_bid',{p_id:id,p_bid:bid});if(error)throw wrap(error);return data},
   async confirmarIngreso(id,usuario,clave,fecha){const{data,error}=await this.sb.rpc('bc_confirmar_ingreso',{p_id:id,p_usuario:usuario,p_clave:clave,p_fecha_ingreso:fecha||null});if(error)throw wrap(error);return data},
   async imssTodo(){return this._all(()=>this.sb.from('bc_imss').select('colaborador_id,estatus,fecha_alta,fecha_baja,salario_diario,sdi,registro_patronal,razon_social,comentarios,actualizado_en'))},
   async imssDe(id){return(await this._r(this.sb.from('bc_imss').select('colaborador_id,estatus,fecha_alta,fecha_baja,salario_diario,sdi,registro_patronal,razon_social,comentarios,actualizado_en').eq('colaborador_id',id)))[0]||null},
@@ -1084,7 +1108,7 @@ const GATE={colaboradores:'hc',datosPersonales:'datos_personales',guardarDatosPe
  ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',kpisTienda:'kpis',kpisPromotor:'kpis',cortesBi:'kpis',franjas:'kpis',franjasUltima:'kpis',ingresosBid:'kpis',rentabilidad:'rentabilidad',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
  nominaPrevia:'nomina',nominaCerrar:['nomina','crear'],tiendas:'catalogos',guardarTienda:['catalogos','editar'],cuotas:'catalogos',guardarCuota:['kpis','editar'],parametros:'catalogos',guardarParametro:['catalogos','editar'],
  permisosRol:'usuarios',guardarPermisoRol:['usuarios','editar'],permisosUsuario:'usuarios',guardarPermisoUsuario:['usuarios','editar'],borrarPermisoUsuario:['usuarios','editar'],colabsLista:'usuarios',
- posiblesIngresos:['hc','crear'],curpsRegistrados:['hc','crear'],guardarIngreso:['hc','crear'],borrarIngreso:['hc','crear'],confirmarIngreso:['hc','crear'],imssTodo:'imss',imssDe:'imss',guardarImss:['imss','crear'],guardarValor:['catalogos','editar'],
+ posiblesIngresos:['hc','crear'],curpsRegistrados:['hc','crear'],guardarIngreso:['hc','crear'],borrarIngreso:['hc','crear'],confirmarIngreso:['hc','crear'],ingresosProceso:['hc','crear'],ingresoCert:['hc','crear'],ingresoBid:['hc','crear'],imssTodo:'imss',imssDe:'imss',guardarImss:['imss','crear'],guardarValor:['catalogos','editar'],
  tablero:'kpis',roles:'usuarios',adminUsuarios:['usuarios','crear'],adminCrearUsuario:['usuarios','crear'],adminClave:['usuarios','crear'],adminRol:['usuarios','crear'],adminRolNuevo:['usuarios','crear'],adminReset:['usuarios','crear'],adminLiberarCel:['usuarios','crear'],adminBorrar:['usuarios','borrar'],
  aclaraciones:'aclaraciones',responderAclaracion:['aclaraciones','editar'],avisosTodos:'avisos',guardarAviso:['avisos','crear'],borrarAviso:['avisos','borrar']};
 const IMPL=DEMO?Demo:Real;
@@ -1202,7 +1226,7 @@ function hcDraw(){
   setHtml('hct',tbl('hc1',[
     {h:'No. empleado',t:1,v:r=>r.num_empleado},{h:'Nombre',t:1,v:r=>r.nombre},{h:'Puesto',t:1,v:r=>r.puesto},{h:'Rol',t:1,v:r=>ROL_NOM[r.rol]||r.rol},
     {h:'Tienda',t:1,v:r=>r.tienda},{h:'Cadena',t:1,v:r=>r.cadena},{h:'Región',t:1,v:r=>r.region},{h:'Supervisor',t:1,v:r=>r.supervisor},
-    {h:'Ingreso',t:1,v:r=>r.fecha_ingreso,r:r=>fCorta(r.fecha_ingreso)},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>estPill(r.estatus)}],rows,{sort:1,onRow:r=>ficha(r.id),file:'plantilla'}));
+    {h:'Ingreso',t:1,v:r=>r.fecha_ingreso,r:r=>fCorta(r.fecha_ingreso)},{h:'Estatus',t:1,v:r=>r.ingreso_flujo&&!r.fecha_operacion?'En ingreso':r.estatus,r:r=>r.ingreso_flujo&&!r.fecha_operacion&&r.estatus==='Activo'?pill('En ingreso','amar'):estPill(r.estatus)}],rows,{sort:1,onRow:r=>ficha(r.id),file:'plantilla'}));
   tdraw('hc1');
 }
 async function ficha(id){
@@ -1216,7 +1240,7 @@ async function ficha(id){
   if(can('checks')&&c.rol==='promotor')tabs.push(['ck','Checks']);
   if(can('ventas')&&c.rol==='promotor')tabs.push(['vt','Ventas']);
   if(can('bajas'))tabs.push(['bj','Bajas']);
-  const bk=modal(`<h2>${esc(c.nombre)}</h2><div class="mut" style="margin-bottom:10px">${esc(c.num_empleado)} · ${esc(c.puesto)} ${estPill(c.estatus)}</div>
+  const bk=modal(`<h2>${esc(c.nombre)}</h2><div class="mut" style="margin-bottom:10px">${esc(c.num_empleado)} · ${esc(c.puesto)} ${estPill(c.estatus)}${c.ingreso_flujo&&!c.fecha_operacion?' '+pill('En ingreso','amar'):''}</div>
    <dl class="kv"><dt>Rol</dt><dd>${esc(ROL_NOM[c.rol]||c.rol)}</dd><dt>Tienda</dt><dd>${esc(c.tienda||'—')}${c.num_tienda?` (${esc(c.num_tienda)})`:''}</dd><dt>Cadena</dt><dd>${esc(c.cadena||'—')}</dd><dt>Región</dt><dd>${esc(c.region||'—')}</dd><dt>Supervisor</dt><dd>${esc(c.supervisor||'—')}</dd><dt>Ingreso</dt><dd>${fCorta(c.fecha_ingreso)}</dd>${c.fecha_baja?`<dt>Baja</dt><dd>${fCorta(c.fecha_baja)}</dd>`:''}${c.dia_descanso?`<dt>Día de descanso</dt><dd>${DIAS_L[c.dia_descanso]}</dd>`:''}</dl>
    ${tabs.length?`<div class="tabs" role="tablist" aria-label="Secciones de la ficha">${tabs.map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="false">${n}</button>`).join('')}</div><div id="ftab" role="tabpanel"></div>`:'<p class="mut" style="margin-top:12px">Tu rol solo ve los datos generales.</p>'}`,{drawer:1,label:'Ficha de '+c.nombre});
   $$('.tabs button',bk).forEach(b=>b.onclick=()=>{$$('.tabs button',bk).forEach(x=>x.setAttribute('aria-selected',x===b));fichaTab(c,b.dataset.t,$('#ftab',bk))});
@@ -1860,6 +1884,49 @@ const PI_CLS={Programado:'gris',Confirmado:'azul','Ingresó':'verde','No llegó'
 const PI_DATOS=[['curp','CURP'],['rfc','RFC'],['nss','NSS'],['fecha_nacimiento','fecha de nacimiento'],['domicilio','domicilio'],['contacto_emergencia_nombre','contacto de emergencia'],['banco','banco'],['clabe','CLABE'],['tipo_sueldo','tipo de sueldo'],['sueldo_semanal','sueldo'],['num_bid','BID'],['dia_descanso','día de descanso']];
 const piFalta=r=>PI_DATOS.filter(([k])=>r[k]==null||r[k]==='').map(x=>x[1]);
 const piAvance=r=>Math.round((PI_DATOS.length-piFalta(r).length)*100/PI_DATOS.length);
+/* ===================== Ingresos en proceso: IMSS, certificación por cadena y BID ===================== */
+VIEWS.ingproc=async()=>{M.ip={f:'pend',rows:[]};S.post=ipCarga;
+  return `<div class="card"><p class="sub">Promotores contratados que todavía no operan. Rhyno les deja checar y capturar trámites cuando tienen los tres pasos: alta en el IMSS, certificación de Bradescard para la cadena de su tienda y BID. Mientras tanto no se les cuentan días ni faltas. Toca una fila para registrar cada paso.</p>
+   <div class="seg" id="ips" role="group" aria-label="Filtro"></div><div id="ipt" style="margin-top:10px">${spinner()}</div></div>`};
+async function ipCarga(){try{M.ip.rows=await API.ingresosProceso();ipDraw()}catch(e){setHtml('ipt',`<div class="msg err">${esc(errTxt(e))}</div>`)}}
+const ipCert=r=>r.certificado?pill('Aprobada','verde'):r.cert_estatus==='Rechazada'?pill('Rechazada','rojo'):r.cert_estatus==='Solicitada'?pill('Solicitada','azul'):pill('Sin solicitar','amar');
+function ipDraw(){
+  const m=M.ip,hoy=hoyMx(),pend=m.rows.filter(r=>!r.fecha_operacion),list=m.rows.filter(r=>r.fecha_operacion);
+  setHtml('ips',[['pend','En proceso ('+pend.length+')'],['list','Listos en los últimos 30 días ('+list.length+')']].map(([k,t])=>`<button aria-pressed="${m.f===k}" onclick="M.ip.f='${k}';ipDraw()">${t}</button>`).join(''));
+  const P=m.f==='pend',rows=(P?pend:list).map(r=>({...r,dias:r.fecha_ingreso?Math.max(0,dDif(r.fecha_ingreso,r.fecha_operacion||hoy)):null,falta:(r.faltan||[]).join(', ')}));
+  if(!rows.length){setHtml('ipt',`<div class="mut">${P?'No hay promotores en proceso. Entran aquí al usar Confirmar ingreso en Posibles ingresos.':'Nadie terminó su ingreso en los últimos 30 días.'}</div>`);return}
+  setHtml('ipt',tbl('ipt1',[{h:'Promotor',t:1,v:r=>r.nombre},{h:'Tienda',t:1,v:r=>r.tienda||'',r:r=>r.tienda?`${esc(r.tienda)} <span class="mut">${esc(r.cadena||'')}</span>`:pill('Sin tienda','rojo')},
+    {h:'Contratado',t:1,v:r=>r.fecha_ingreso,r:r=>fCorta(r.fecha_ingreso)},
+    {h:'Alta IMSS',t:1,v:r=>r.imss?'Alta':'Pendiente',r:r=>r.imss?pill(r.imss_fecha?fCorta(r.imss_fecha):'Alta','verde'):pill('Pendiente','amar')},
+    {h:'Certificación',t:1,v:r=>r.cert_estatus||'Sin solicitar',r:ipCert},
+    {h:'BID',t:1,v:r=>r.bid?'Capturado':'Pendiente',r:r=>r.bid?pill('Capturado','verde'):pill('Pendiente','amar')},
+    {h:'Rhyno',t:1,v:r=>r.clave_cambiada?'Ya entró':'Aún no entra',r:r=>`<span class="mut">${r.clave_cambiada?'Ya entró':'Aún no entra'}</span>`},
+    {h:P?'Días en proceso':'Días que tardó',v:r=>r.dias,r:r=>r.dias==null?'—':`<b style="color:${P&&r.dias>7?COL.red:'inherit'}">${r.dias}</b>`},
+    P?{h:'Falta',t:1,v:r=>r.falta}:{h:'Opera desde',t:1,v:r=>r.fecha_operacion,r:r=>fCorta(r.fecha_operacion)}],rows,{sort:2,dir:1,onRow:r=>ipForm(r.colaborador_id),file:'ingresos_en_proceso'}));
+  tdraw('ipt1');
+}
+function ipForm(id){
+  const r=M.ip.rows.find(x=>x.colaborador_id===id);if(!r)return;
+  const hoy=hoyMx(),edIm=can('imss','crear')||can('imss','editar'),sec=t=>`<h3 style="margin:18px 0 6px">${t}</h3>`;
+  const bk=modal(`<h2>${esc(r.nombre)}</h2><div class="mut">${esc(r.tienda||'Sin tienda')}${r.cadena?' · '+esc(r.cadena):''} · contratado ${fCorta(r.fecha_ingreso)}</div>
+   ${r.fecha_operacion?`<div class="msg ok" style="margin-top:10px">Listo para operar desde ${fCorta(r.fecha_operacion)}.</div>`:`<div class="msg warn" style="margin-top:10px">Falta: ${esc((r.faltan||[]).join(', '))}. Hasta completarlo, Rhyno no le deja checar ni capturar trámites.</div>`}
+   ${sec('1. Alta IMSS')}<p>${r.imss?pill('Alta','verde')+' <span class="mut">desde '+fCorta(r.imss_fecha)+'</span>':pill('Pendiente','amar')}</p>
+   ${edIm?`<button type="button" class="btn sec sm" id="ip_im">${r.imss?'Ver o editar alta IMSS':'Registrar alta IMSS'}</button>`:'<div class="mut">La registra quien tiene permiso de IMSS.</div>'}
+   ${sec('2. Certificación Bradescard'+(r.cadena?' · '+esc(r.cadena):''))}
+   ${r.cadena?`<p>${ipCert(r)}${r.cert_solicitud?' <span class="mut">solicitada '+fCorta(r.cert_solicitud)+'</span>':''}${r.cert_resultado?' <span class="mut">· resultado '+fCorta(r.cert_resultado)+'</span>':''}</p>
+     <form id="ipc" novalidate><div class="grid g2" style="margin:0"><div>${selField('Estatus','ip_ce',['Solicitada','Aprobada','Rechazada'],r.cert_estatus==='Solicitada'?'Aprobada':r.cert_estatus||'Solicitada')}</div><div>${field('Fecha','ip_cf','date',hoy,`max="${hoy}"`)}</div></div>
+     ${field('Comentarios','ip_cc','text','','maxlength="200"')}<button class="btn sm" type="submit">Guardar certificación</button></form>`:'<div class="mut">Asígnale una tienda en su ficha para saber qué cadena certificar.</div>'}
+   ${sec('3. BID de Bradescard')}${r.bid?`<p>${pill('Capturado','verde')}</p>`:`<form id="ipb" novalidate><div class="grid g2" style="margin:0"><div>${field('BID','ip_b','text','','inputmode="numeric" maxlength="12" autocomplete="off"')}</div></div><button class="btn sm" type="submit">Guardar BID</button></form>
+     <div class="mut" style="margin-top:6px">Al guardarlo, su usuario de Rhyno pasa a ser el BID. La contraseña no cambia.</div>`}
+   ${sec('4. Rhyno')}<p>Usuario: <b>${esc(r.usuario||'—')}</b> · ${r.clave_cambiada?'ya entró y cambió su contraseña':'aún no entra (contraseña inicial Rhyno2026)'}</p>
+   <div class="ferr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cerrar</button></div>`,{drawer:1,label:'Ingreso de '+r.nombre});
+  const listo=async msg=>{closeModal(bk);if(msg)toast(msg);await ipCarga();const n=M.ip.rows.find(x=>x.colaborador_id===id);if(n&&n.fecha_operacion&&!r.fecha_operacion)toast(n.nombre+' ya puede operar en Rhyno');ipForm(id)};
+  const bi=$('#ip_im',bk);if(bi)bi.onclick=async()=>{try{const x=await API.imssDe(id);closeModal(bk);imForm({...(x||{estatus:'Pendiente'}),estatus:x&&x.estatus!=='Pendiente'?x.estatus:'Alta',existe:!!x,colaborador_id:id,nombre:r.nombre,ingreso:r.fecha_ingreso},()=>listo())}catch(e){fErr(bk,errTxt(e))}};
+  const fc=$('#ipc',bk);if(fc)fc.onsubmit=async e=>{e.preventDefault();const b=$('button[type=submit]',fc);b.disabled=true;
+    try{await API.ingresoCert(id,r.cadena,$('#ip_ce',bk).value,$('#ip_cf',bk).value||null,nz($('#ip_cc',bk).value));await listo('Certificación guardada')}catch(x){b.disabled=false;fErr(bk,errTxt(x))}};
+  const fb=$('#ipb',bk);if(fb)fb.onsubmit=async e=>{e.preventDefault();const v=$('#ip_b',bk).value.trim();if(!/^\d{6,12}$/.test(v))return fErr(bk,'El BID debe tener de 6 a 12 dígitos.');
+    const b=$('button[type=submit]',fb);b.disabled=true;try{const u=await API.ingresoBid(id,v);await listo('BID guardado · usuario de Rhyno: '+u)}catch(x){b.disabled=false;fErr(bk,errTxt(x))}};
+}
 VIEWS.ingresos=async()=>{
   const hoy=hoyMx();
   const[ts,cs,fu,tsu]=await Promise.all([can('catalogos')?API.tiendas():[],API.colaboradores(),catV('fuente_ingreso'),catV('tipo_sueldo')]);
@@ -1944,7 +2011,7 @@ function piConfirmar(r,listo=piCarga){
     if(!/^[a-z0-9][a-z0-9_.-]{2,40}$/.test(u)){$('#pcerr',bk).innerHTML='<div class="msg err">Usuario: minúsculas, números, punto, guion o guion bajo (3 a 40).</div>';return}
     if(c.length<8){$('#pcerr',bk).innerHTML='<div class="msg err">La contraseña debe tener al menos 8 caracteres.</div>';return}
     const b=$('button[type=submit]',bk);b.disabled=true;
-    try{await API.confirmarIngreso(r.id,u,c,f);closeModal(bk);claveUnaVez('Alta creada',u+CFG.dominio,c);listo()}catch(x){b.disabled=false;$('#pcerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+    try{await API.confirmarIngreso(r.id,u,c,f);closeModal(bk);claveUnaVez('Alta creada',u+CFG.dominio,c);if(r.rol==='promotor')toast('Sigue su ingreso en RRHH › Ingresos en proceso: alta IMSS, certificación y BID');listo()}catch(x){b.disabled=false;$('#pcerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
 }
 
 
