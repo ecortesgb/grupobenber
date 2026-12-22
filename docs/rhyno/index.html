@@ -397,6 +397,7 @@ const Real={
   async crearAclaracion(o){const {error}=await this.sb.from('bc_aclaraciones').insert(o);if(error)throw wrap(error)},
   async aclaracionesVistas(ids){if(!ids.length)return;const {error}=await this.sb.from('bc_aclaraciones').update({visto_en:new Date().toISOString()}).in('id',ids);if(error)throw wrap(error)},
   async equipoDia(f){const {data,error}=await this.sb.rpc('bc_equipo_dia',{p_fecha:f});if(error)throw wrap(error);return data||[]},
+  async equipoPromotor(id){const {data,error}=await this.sb.rpc('bc_equipo_promotor',{p_id:id});if(error)throw wrap(error);return data||{}},
   async restablecerClave(id){const {data,error}=await this.sb.rpc('bc_restablecer_clave',{p_id:id});if(error)throw wrap(error);return data},
   async liberarCelular(id){const {data,error}=await this.sb.rpc('bc_liberar_celular',{p_id:id});if(error)throw wrap(error);return data}
 };
@@ -404,7 +405,7 @@ const Real={
 /* ---- Demo (en memoria) ---- */
 const D={tiendas:{},perfiles:{},checks:[],ventas:[],cuotas:{},fotos:{},uid:null,nextId:1,acl:[],cambio:{},
   avisos:[{id:1,tipo:'promocion',titulo:'Doble comisión el fin de semana',texto:'Sábado y domingo cada tarjeta activada cuenta doble para tu tramo. ¡Aprovecha!',desde:'2026-12-01',hasta:'2027-12-31'}],
-  cred:{demo:['demo','u-demo'],super:['super','u-super'],nuevo:[CLAVE_GEN,'u-e3']}};
+  cred:{demo:['demo','u-demo'],super:['super','u-super'],nuevo:[CLAVE_GEN,'u-e3'],general:['general','u-gen']}};
 function demoInit(){
   const hoy=hoyMx();
   const ts=(d,h,m)=>new Date(`${d}T${pad(h)}:${pad(m)}:00-06:00`).toISOString();
@@ -414,6 +415,7 @@ function demoInit(){
   const P=(id,usuario,nombre,rol,tienda,sup,desc,ing)=>({id,usuario,nombre,rol,num_tienda:tienda,dia_descanso:desc,foto_perfil:null,activo:true,fecha_ingreso:ing,fecha_baja:null,supervisor_id:sup});
   D.perfiles['u-demo']=P('u-demo','demo','Daniela Ramírez Soto','promotor','1043','u-super',7,addDays(hoy,-40));
   D.perfiles['u-super']=P('u-super','super','Marco Treviño','supervisor','1043',null,6,addDays(hoy,-200));
+  D.perfiles['u-gen']=P('u-gen','general','Consulta general','consulta',null,null,null,addDays(hoy,-200));
   D.perfiles['u-e1']=P('u-e1','luis','Luis Herrera','promotor','1043','u-super',2,addDays(hoy,-90));
   D.perfiles['u-e2']=P('u-e2','ana','Ana Sofía Pérez','promotor','2210','u-super',3,addDays(hoy,-90));
   D.perfiles['u-e3']=P('u-e3','nuevo','Jorge Villarreal','promotor','2210','u-super',4,addDays(hoy,-90));D.cambio['u-e3']=true;
@@ -520,14 +522,21 @@ const Demo={
     }).sort((a,b)=>a.nombre.localeCompare(b.nombre));
   },
   async perfilApp(){const p=D.perfiles[D.uid]||{},of=p.rol!=='promotor';
-    return {rol:p.rol,usuario:p.usuario,debe_cambiar_clave:!!D.cambio[D.uid],puede_resetear:of,es_admin:of,ve_equipo:of,atiende_aclaraciones:of,aclaraciones_sin_ver:D.acl.filter(a=>a.colaborador_id===D.uid&&a.atendido_en&&!a.visto_en).length}},
+    return {rol:p.rol,usuario:p.usuario,debe_cambiar_clave:!!D.cambio[D.uid],puede_resetear:of&&p.rol!=='consulta',es_admin:of,ve_equipo:of,atiende_aclaraciones:of,aclaraciones_sin_ver:D.acl.filter(a=>a.colaborador_id===D.uid&&a.atendido_en&&!a.visto_en).length}},
   async cambiarClave(n){if(n===CLAVE_GEN)throw new Error('La nueva contraseña no puede ser la genérica');D.cred[D.perfiles[D.uid].usuario][0]=n;D.cambio[D.uid]=false},
   async avisos(){return D.avisos.slice()},
   async aclaraciones(){return D.acl.filter(a=>a.colaborador_id===D.uid).sort((a,b)=>a.creado_en<b.creado_en?1:-1)},
   async crearAclaracion(o){D.acl.push({id:D.nextId++,colaborador_id:D.uid,...o,estatus:'Abierta',respuesta:null,atendido_en:null,visto_en:null,creado_en:new Date().toISOString()})},
   async aclaracionesVistas(ids){D.acl.forEach(a=>{if(ids.includes(a.id))a.visto_en=new Date().toISOString()})},
+  async equipoPromotor(id){
+    const hoy=hoyMx(),dias=[];
+    for(let i=0;i<14;i++){const f=addDays(hoy,-i),ch=D.checks.filter(c=>c.promotor_id===id&&mxDate(c.fecha_hora)===f).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1);if(!ch.length)continue;
+      const e=ch.find(c=>c.tipo==='entrada'),sal=ch.filter(c=>c.tipo==='salida').pop(),min=e&&sal?Math.round((new Date(sal.fecha_hora)-new Date(e.fecha_hora))/6e4):null,vt=D.ventas.filter(v=>v.promotor_id===id&&mxDate(v.fecha_hora)===f);
+      dias.push({fecha:f,entrada:e&&e.fecha_hora,salida:sal&&sal.fecha_hora,minutos:min,tramites:vt.length,en_rango:!!(e&&e.dentro_rango),valido:min!=null&&min>=480&&vt.length>0,registradas:vt.length,activadas:vt.filter(v=>v.estatus==='Activada').length})}
+    return {dias,ventas:D.ventas.filter(v=>v.promotor_id===id).sort((a,b)=>a.fecha_hora<b.fecha_hora?1:-1),semanas:[0,1,2,3].map(i=>demoSemana(id,addDays(hoy,-7*i)))};
+  },
   async equipoDia(f){
-    return Object.values(D.perfiles).filter(p=>p.rol==='promotor'&&(D.perfiles[D.uid].rol==='admin'||p.supervisor_id===D.uid)).map(p=>{
+    return Object.values(D.perfiles).filter(p=>p.rol==='promotor'&&(['admin','consulta'].includes(D.perfiles[D.uid].rol)||p.supervisor_id===D.uid)).map(p=>{
       const ch=D.checks.filter(c=>c.promotor_id===p.id&&mxDate(c.fecha_hora)===f).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1);
       const e=ch.find(c=>c.tipo==='entrada'&&c.dentro_rango),sal=ch.filter(c=>c.tipo==='salida').pop();
       const min=e&&sal?Math.round((new Date(sal.fecha_hora)-new Date(e.fecha_hora))/6e4):null;
@@ -564,7 +573,8 @@ const IC={
   perfil:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   equipo:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
 };
-const TABS=()=>[['inicio','Inicio'],['check','Check'],['venta','Venta'],['comisiones','Comisiones'],['perfil','Perfil']].concat(rolEs()?[['equipo','Equipo']]:[]);
+const soloEquipo=()=>!!(S.perfil&&S.perfil.ve_equipo&&!['promotor','supervisor'].includes(S.perfil.rol));
+const TABS=()=>soloEquipo()?[['equipo','Equipo'],['perfil','Perfil']]:[['inicio','Inicio'],['check','Check'],['venta','Venta'],['comisiones','Comisiones'],['perfil','Perfil']].concat(rolEs()?[['equipo','Equipo']]:[]);
 const tabBadge=k=>k==='perfil'&&S.perfil&&S.perfil.aclaraciones_sin_ver>0?`<span class="badge">${S.perfil.aclaraciones_sin_ver}</span>`:'';
 
 /* ===================== Hojas emergentes ===================== */
@@ -897,8 +907,22 @@ function eqVer(id){
     <h3 style="font-size:19px;margin-top:14px">Checks</h3>
     <div class="tl">${r.checks.map(c=>`<div class="p ${c.dentro===false?'no':c.dentro?'ok':''}">${c.foto?`<button class="mini" data-foto="${esc(c.foto)}" data-act="verFoto" data-path="${esc(c.foto)}" aria-label="Ver selfie de ${esc(tn[c.tipo]||c.tipo)}"></button>`:''}<div><b>${esc(tn[c.tipo]||c.tipo)} · ${hhmm(c.hora)}</b>
       <div class="mut">${c.dentro===true?'En rango':c.dentro===false?'Fuera de rango':'Sin verificar'}${c.distancia!=null?' · '+metros(c.distancia)+' m':''}${c.precision!=null?' · ±'+metros(c.precision)+' m':''} · ${c.app==='apk'?'app':'web'}${c.tienda&&c.tienda!==r.num_tienda?' · tienda '+esc(c.tienda):''}</div>${c.alerta?`<div class="expl rj">${esc(c.alerta)}</div>`:''}</div></div>`).join('')||'<div class="mut">Sin checks este día.</div>'}</div>
+    <div id="eqHist" aria-live="polite">${spinner('Cargando historial…')}</div>
     ${S.perfil&&S.perfil.puede_resetear?`<div class="sep"></div><div style="display:grid;gap:10px"><button class="btn sec" data-act="eqReset" data-id="${esc(r.id)}">Restablecer contraseña a ${CLAVE_GEN}</button><button class="btn sec" data-act="eqCel" data-id="${esc(r.id)}">Liberar su celular</button></div><div id="eqResetMsg"></div>`:''}`);
   hidratarFotos();
+  eqHistorial(r.id);
+}
+async function eqHistorial(id){
+  let h;try{h=await API.equipoPromotor(id)}catch(e){const el=$('#eqHist');if(el)el.innerHTML=`<div class="msg err">${esc(errTxt(e))}</div>`;return}
+  const el=$('#eqHist');if(!el)return;
+  const dia=d=>{const k=d.valido?['ok','Válido']:!d.entrada?['no','Sin check']:!d.salida?['no','Sin salida']:d.en_rango===false?['no','Fuera de rango']:(d.minutos!=null&&d.minutos<480)?['no','Pocos minutos']:!d.tramites?['no','Sin trámite']:['no','No válido'];
+    return `<div class="p ${k[0]}"><div><b>${esc(cap(fDia(d.fecha,{weekday:'short',day:'numeric',month:'short'})))} · ${k[1]}</b><div class="mut">${d.entrada?hhmm(d.entrada):'—'} a ${d.salida?hhmm(d.salida):'—'}${d.minutos!=null?' · '+Math.floor(d.minutos/60)+'h '+pad(d.minutos%60):''} · ${d.tramites||0} trámite${d.tramites===1?'':'s'}</div></div></div>`};
+  const dias=(h.dias||[]).map(dia).join('')||'<div class="mut">Sin checks en los últimos 14 días.</div>';
+  const vs=h.ventas==null?'':`<h3 style="font-size:19px;margin-top:16px">Registros · 30 días</h3>`+((h.ventas||[]).map(v=>`<div class="it"><div><b>${esc(v.tipo_tarjeta||'Trámite')}</b> <span class="mut">${esc(fDia(mxDate(v.fecha_hora),{day:'numeric',month:'short'}))} ${hhmm(v.fecha_hora)}${v.folio?' · folio '+esc(v.folio):''}</span></div>${pillEstatus(v.estatus)}</div>`).join('')||'<div class="mut">Sin registros.</div>');
+  const ss=h.semanas==null?'':`<h3 style="font-size:19px;margin-top:16px">Comisiones</h3>`+(h.semanas||[]).map((x,i)=>`<div class="card sem" style="margin:8px 0"><div class="row sb"><b>${fRango(x.semana_ini,x.semana_fin)}</b>${i===0?pill('Actual','azul'):''}</div>
+     <div class="cifras"><div><span class="num vd">${money(x.comision)}</span><span class="t">Comisión</span></div><div><span class="num">${x.activadas}</span><span class="t">Activadas</span></div><div><span class="num ${x.faltas?'rj':''}">${x.faltas}</span><span class="t">Faltas</span></div></div>
+     <div class="mut">Tarifa ${x.tarifa?money(x.tarifa):'—'} · registradas ${x.registradas} · pendientes ${x.pendientes||0} · asistencia ${x.asistencias} de ${x.dias_programados}${x.penalizacion>0?' · penalización -'+money(x.penalizacion):''}</div></div>`).join('');
+  el.innerHTML=`<h3 style="font-size:19px;margin-top:16px">Últimos 14 días</h3><div class="tl">${dias}</div>${vs}${ss}`;
 }
 
 const VISTAS={inicio:vInicio,check:vCheck,venta:vVenta,comisiones:vComisiones,perfil:vPerfil,equipo:vEquipo};
@@ -919,6 +943,7 @@ function mostrarApp(){
 function render(){
   if(!$('#view'))return;
   if(S.tab==='equipo'&&!rolEs())S.tab='inicio';
+  if(soloEquipo()&&!['equipo','perfil'].includes(S.tab))S.tab='equipo';
   $('#tabs').innerHTML=TABS().map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-act="go" data-tab="${k}" aria-label="${n}"${S.tab===k?' aria-current="page"':''}><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${n}${tabBadge(k)}</span></button>`).join('');
   const v=$('#view');
   if(S.loading)v.innerHTML=hdr()+spinner();
@@ -954,6 +979,7 @@ async function iniciarSesion(u){
   }
   S.loading=false;
   if(!S.err&&S.perfil&&S.perfil.debe_cambiar_clave){mostrarCambioClave();return}
+  if(!S.err&&soloEquipo()){go('equipo');return}
   render();if(!S.err)mostrarAvisos();
 }
 async function recargar(){S.loading=true;S.err=null;render();try{await cargar()}catch(e){S.err=errTxt(e)}S.loading=false;render()}
