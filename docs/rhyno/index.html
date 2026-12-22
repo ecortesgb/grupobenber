@@ -135,6 +135,30 @@ textarea{resize:vertical;min-height:72px}
 .eq .info{flex:1;min-width:0}
 .eq .info b{display:block;font-size:17px}
 .sr{position:absolute;left:-9999px}
+/* hojas emergentes */
+.hoja{position:fixed;inset:0;z-index:50;background:rgba(8,20,45,.55);display:flex;align-items:flex-end;justify-content:center}
+.hoja>.in{outline:none;background:#fff;width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:sube .22s ease-out}
+@keyframes sube{from{transform:translateY(40px);opacity:.5}}
+@media (prefers-reduced-motion:reduce){.hoja>.in{animation:none}}
+.hoja h2{font-size:24px;margin:0 44px 10px 0}
+.hoja .x{float:right;margin:-4px -4px 6px 8px;border:0;background:#E6EAF0;width:40px;height:40px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer;color:var(--navy)}
+.aviso{border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--bg)}
+.aviso b{display:block;font:800 19px/1.15 'Roboto Condensed',sans-serif;margin-bottom:3px}
+.aviso.promo{background:#FFF1CC}.aviso.ok{background:#D9F2E3}.aviso.alerta{background:#FBE1DF}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.chips button{flex:none;min-height:40px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:99px;padding:6px 14px;font:500 14px Roboto,sans-serif;cursor:pointer}
+.chips button.on{background:#fff;color:var(--navy);border-color:#fff}
+.tl{border-left:3px solid var(--linea);margin:6px 0 0 8px;padding-left:14px}
+.tl .p{position:relative;padding:8px 0;display:flex;gap:10px;align-items:flex-start}
+.tl .p::before{content:'';position:absolute;left:-21px;top:16px;width:11px;height:11px;border-radius:50%;background:var(--azul)}
+.tl .p.no::before{background:var(--rojo)}.tl .p.ok::before{background:var(--verde)}
+.mini{width:64px;height:64px;border-radius:10px;background:#E3EAF5 center/cover no-repeat;flex:none;border:0;cursor:pointer;padding:0}
+.link{background:none;border:0;color:var(--azul);font:500 14px Roboto,sans-serif;cursor:pointer;padding:6px 0;text-decoration:underline;min-height:32px}
+.badge{display:inline-block;background:var(--rojo);color:#fff;border-radius:99px;padding:0 7px;font:500 12px/18px Roboto,sans-serif;margin-left:6px}
+.expl{font-size:13px;color:var(--gris);margin-top:2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tiles .card{margin:0;padding:12px}
+.fotobig{width:100%;border-radius:14px;display:block}
 </style>
 </head>
 <body>
@@ -152,6 +176,29 @@ const PRODUCTOS=[['PLCC','Departamental (PLCC)'],['VISA','Visa (BK)'],['PP','Pr�
 const PROD_CORTO={PLCC:'PLCC',VISA:'Visa',PP:'PP'};
 const TIPOS_CHECK=[['entrada','Entrada'],['comida','Comida'],['regreso','Regreso'],['salida','Salida']];
 const DIAS_NOM=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+// App instalada (APK con Capacitor): el puente nativo da GPS con detección de ubicación falsa y huella
+const NATIVO=!!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform());
+const NAT=()=>NATIVO&&window.Capacitor.Plugins&&window.Capacitor.Plugins.RhynoNativo||null;
+const CLAVE_GEN='Rhyno2026';
+// Un celular por promotor: en la APK el identificador del equipo (ANDROID_ID); en web uno guardado en el navegador
+async function idCelular(){
+  const n=NAT();if(n){try{const r=await n.dispositivo();if(r&&r.id)return 'and-'+r.id}catch(e){}}
+  try{let v=localStorage.getItem('rhyno_dev');if(!v){v='web-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('rhyno_dev',v)}return v}catch(e){return null}
+}
+const EST_EXPL={Pendiente:'Aún no aparece en el archivo de Bradescard. Se revisa con el desglose de cada día.',
+  Aprobada:'Bradescard aprobó la tarjeta, pero el cliente todavía no hace su primera compra. Cuenta como alta cuando la haga.',
+  Activada:'Tarjeta entregada y activada con primera compra. Cuenta para tu comisión.',
+  Rechazada:'Bradescard rechazó el trámite. No cuenta para comisión.',
+  'No encontrada':'Bradescard no tiene un trámite con este número de caso. Revisa el número o pide una aclaración.',
+  Duplicada:'Este número de caso ya estaba registrado.'};
+const ACL_TIPO={check:'Check',venta:'Venta o trámite',comision:'Comisión',nomina:'Nómina',otro:'Otro'};
+const ACL_CLS={Abierta:'gris','En revisión':'azul',Resuelta:'verde',Rechazada:'rojo'};
+const MOTIVOS_ACL={
+  check:['Sí estaba en tienda y salió fuera de rango','No pude checar (falla de la app o sin señal)','Checé en otra tienda por indicación','Me contaron falta y sí trabajé','Otro'],
+  venta:['Bradescard no la reconoce (no encontrada)','El cliente sí hizo su primera compra','Aparece rechazada y no debía','Capturé mal el número de caso','Otro'],
+  comision:['Me pagaron menos de lo calculado','No me contaron una venta','Penalización por una falta que no tuve','Otro'],
+  nomina:['Pago incompleto de sueldo','Me descontaron un día que sí trabajé','No recibí mi pago','Otro'],
+  otro:['Otro']};
 const ESTATUS_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde','Válida sin Visa':'gris',Rechazada:'rojo','No encontrada':'rojo',Duplicada:'rojo'};
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -191,6 +238,35 @@ async function comprimir(file){
   if(!blob)throw new Error('No se pudo comprimir la foto');
   return blob;
 }
+async function sellar(blob,lineas){
+  let bmp;try{bmp=await createImageBitmap(blob)}catch(e){bmp=await new Promise((ok,ko)=>{const u=URL.createObjectURL(blob),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=ko;i.src=u})}
+  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');x.drawImage(bmp,0,0,w,h);
+  const fs=Math.max(13,Math.round(w/32)),f0=Math.round(fs*1.35),lh=Math.round(fs*1.32),pad=Math.round(fs*.8);
+  const bh=pad*2+Math.round(f0*1.25)+lh*(lineas.length-1);
+  x.fillStyle='rgba(6,18,42,.66)';x.fillRect(0,h-bh,w,bh);
+  x.textBaseline='alphabetic';let y=h-bh+pad+f0;
+  lineas.forEach((l,i)=>{x.font=(i===0?'bold ':'')+(i===0?f0:fs)+'px Roboto,Arial,sans-serif';x.fillStyle=i===0?'#FFFFFF':(l.startsWith('⚠')?'#FFB4AE':'#E6EDF8');x.fillText(l,pad,y,w-pad*2);y+=i===0?Math.round(f0*1.25):lh});
+  x.font='bold '+fs+'px Roboto,Arial,sans-serif';x.textAlign='right';x.fillStyle='#F5C518';x.fillText('RHYNO',w-pad,h-bh+pad+f0);
+  let q=.78,out;do{out=await new Promise(r=>c.toBlob(r,'image/jpeg',q));q-=.08}while(out&&out.size>170*1024&&q>.3);
+  if(!out)throw new Error('No se pudo sellar la foto');return out;
+}
+function lineasSello(tipo,pos,t,p){
+  const now=Date.now(),L=[`${(Object.fromEntries(TIPOS_CHECK)[tipo]||tipo).toUpperCase()} · ${hhmmss(now)}`,cap(fLarga.format(new Date(now)))];
+  if(t&&t.nombre)L.push(`Tienda ${t.num} · ${t.nombre}`);else if(S.numTienda)L.push(`Tienda ${S.numTienda.trim()}`);
+  if(t&&(t.plaza||t.region))L.push([t.plaza,t.region].filter(Boolean).join(', '));
+  L.push(`${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)} · ±${metros(pos.acc)} m`);
+  if(t&&t.lat!=null&&t.lng!=null)L.push(`A ${metros(haversine(pos.lat,pos.lng,t.lat,t.lng))} m de la tienda`);
+  L.push(`${p.nombre||''}${p.usuario?' · '+p.usuario:''} · Rhyno ${NATIVO?'app':'web'}`);
+  if(pos.mock)L.push('⚠ Ubicación falsa detectada');
+  return L;
+}
+async function actualizarSello(){
+  const c=S.chk;if(!c.base)return;
+  if(!c.pos){if(c.foto&&c.foto.sellada){URL.revokeObjectURL(c.foto.url);c.foto={blob:c.base,url:URL.createObjectURL(c.base),sellada:false}}return}
+  const b=await sellar(c.base,lineasSello(c.tipo||sugerido()||'entrada',c.pos,S.tiendaInfo&&!S.tiendaInfo.err?S.tiendaInfo:null,S.res&&S.res.promotor||{}));
+  if(c.foto)URL.revokeObjectURL(c.foto.url);c.foto={blob:b,url:URL.createObjectURL(b),sellada:true};
+}
 function fotoPrueba(txt){
   const c=document.createElement('canvas');c.width=960;c.height=720;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,960,720);g.addColorStop(0,'#3A8DEB');g.addColorStop(1,'#0B2550');x.fillStyle=g;x.fillRect(0,0,960,720);
@@ -219,6 +295,8 @@ function hidratarFotos(){
 
 /* ===================== Ubicación ===================== */
 function geo(timeout){
+  const n=NAT();
+  if(n)return n.posicion({timeout}).then(p=>({lat:p.lat,lng:p.lng,acc:p.acc,mock:!!p.mock,devOpts:!!p.devOpts}));
   return new Promise((ok,ko)=>{
     if(!navigator.geolocation)return ko(new Error('sin-geo'));
     navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),ko,{enableHighAccuracy:true,timeout,maximumAge:0});
@@ -234,6 +312,32 @@ async function obtenerPos(timeout){
     throw e;
   }
 }
+
+/* ===================== Huella o rostro ===================== */
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const Bio={
+  activa(){try{return localStorage.getItem('rhyno_bio')==='1'}catch(e){return false}},
+  async disponible(){
+    const n=NAT();if(n){try{return !!(await n.biometriaDisponible()).ok}catch(e){return false}}
+    try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}},
+  async activar(usuario){
+    const n=NAT();
+    if(n)await n.verificarBiometria({motivo:'Confirma tu huella o rostro para entrar a Rhyno'});
+    else{const cr=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Rhyno'},
+      user:{id:crypto.getRandomValues(new Uint8Array(16)),name:usuario||'rhyno',displayName:usuario||'Rhyno'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+      localStorage.setItem('rhyno_bio_id',b64(cr.rawId))}
+    localStorage.setItem('rhyno_bio','1');
+  },
+  desactivar(){try{localStorage.removeItem('rhyno_bio');localStorage.removeItem('rhyno_bio_id')}catch(e){}},
+  async verificar(){
+    const n=NAT();if(n){await n.verificarBiometria({motivo:'Entra a Rhyno'});return true}
+    const id=localStorage.getItem('rhyno_bio_id');if(!id)throw new Error('sin-credencial');
+    await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64(id)}],userVerification:'required',timeout:60000}});
+    return true;
+  }
+};
 
 /* ===================== Capa API ===================== */
 const wrap=e=>Object.assign(new Error(e.message||'Error'),{code:e.code,status:e.status});
@@ -258,7 +362,7 @@ const Real={
   async logout(){try{await this.sb.auth.signOut()}catch(e){}this.uid=null},
   async resumen(){const {data,error}=await this.sb.rpc('bc_mi_resumen');if(error)throw wrap(error);return data},
   async checks(){
-    const {data,error}=await this.sb.from('bc_checks').select('id,tipo,fecha_hora,distancia_m,dentro_rango,num_tienda')
+    const {data,error}=await this.sb.from('bc_checks').select('id,tipo,fecha_hora,distancia_m,dentro_rango,num_tienda,alerta')
       .eq('promotor_id',this.uid).gte('fecha_hora',new Date(Date.now()-36*3600e3).toISOString()).order('fecha_hora',{ascending:true});
     if(error)throw wrap(error);return data||[];
   },
@@ -268,7 +372,7 @@ const Real={
     if(error)throw wrap(error);return data||[];
   },
   async tienda(num){
-    const {data,error}=await this.sb.from('bc_tiendas').select('num_tienda,cadena,nombre,radio_m').eq('num_tienda',num).maybeSingle();
+    const {data,error}=await this.sb.from('bc_tiendas').select('num_tienda,cadena,nombre,radio_m,lat,lng,plaza,region').eq('num_tienda',num).maybeSingle();
     if(error)throw wrap(error);return data;
   },
   async subirFoto(path,blob){
@@ -280,35 +384,46 @@ const Real={
     if(error)throw wrap(error);return data.signedUrl;
   },
   async insertCheck(c){
-    const {data,error}=await this.sb.from('bc_checks').insert(c).select('fecha_hora,distancia_m,dentro_rango').single();
+    const {data,error}=await this.sb.from('bc_checks').insert(c).select('id,fecha_hora,distancia_m,dentro_rango,alerta').single();
     if(error)throw wrap(error);return data;
   },
   async insertVenta(v){const {error}=await this.sb.from('bc_ventas').insert(v);if(error)throw wrap(error)},
   async setFotoPerfil(ruta){const {error}=await this.sb.rpc('bc_set_foto_perfil',{p_ruta:ruta});if(error)throw wrap(error)},
-  async equipoHoy(){const {data,error}=await this.sb.rpc('bc_equipo_hoy');if(error)throw wrap(error);return data||[]}
+  async equipoHoy(){const {data,error}=await this.sb.rpc('bc_equipo_hoy');if(error)throw wrap(error);return data||[]},
+  async perfilApp(){const {data,error}=await this.sb.rpc('bc_app_perfil');if(error)throw wrap(error);return data||{}},
+  async cambiarClave(n){const {error}=await this.sb.auth.updateUser({password:n});if(error)throw wrap(error);const r=await this.sb.rpc('bc_clave_cambiada');if(r.error)throw wrap(r.error)},
+  async avisos(){const {data,error}=await this.sb.from('bc_avisos').select('id,tipo,titulo,texto,desde,hasta').order('creado_en',{ascending:false}).limit(10);if(error)throw wrap(error);return data||[]},
+  async aclaraciones(){const {data,error}=await this.sb.from('bc_aclaraciones').select('id,tipo,fecha,referencia,motivo,detalle,estatus,respuesta,atendido_en,visto_en,creado_en').eq('colaborador_id',this.uid).order('creado_en',{ascending:false}).limit(30);if(error)throw wrap(error);return data||[]},
+  async crearAclaracion(o){const {error}=await this.sb.from('bc_aclaraciones').insert(o);if(error)throw wrap(error)},
+  async aclaracionesVistas(ids){if(!ids.length)return;const {error}=await this.sb.from('bc_aclaraciones').update({visto_en:new Date().toISOString()}).in('id',ids);if(error)throw wrap(error)},
+  async equipoDia(f){const {data,error}=await this.sb.rpc('bc_equipo_dia',{p_fecha:f});if(error)throw wrap(error);return data||[]},
+  async restablecerClave(id){const {data,error}=await this.sb.rpc('bc_restablecer_clave',{p_id:id});if(error)throw wrap(error);return data},
+  async liberarCelular(id){const {data,error}=await this.sb.rpc('bc_liberar_celular',{p_id:id});if(error)throw wrap(error);return data}
 };
 
 /* ---- Demo (en memoria) ---- */
-const D={tiendas:{},perfiles:{},checks:[],ventas:[],cuotas:{},fotos:{},uid:null,nextId:1,
-  cred:{demo:['demo','u-demo'],super:['super','u-super']}};
+const D={tiendas:{},perfiles:{},checks:[],ventas:[],cuotas:{},fotos:{},uid:null,nextId:1,acl:[],cambio:{},
+  avisos:[{id:1,tipo:'promocion',titulo:'Doble comisión el fin de semana',texto:'Sábado y domingo cada tarjeta activada cuenta doble para tu tramo. ¡Aprovecha!',desde:'2026-12-01',hasta:'2027-12-31'}],
+  cred:{demo:['demo','u-demo'],super:['super','u-super'],nuevo:[CLAVE_GEN,'u-e3']}};
 function demoInit(){
   const hoy=hoyMx();
   const ts=(d,h,m)=>new Date(`${d}T${pad(h)}:${pad(m)}:00-06:00`).toISOString();
   let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
-  D.tiendas['1043']={num_tienda:'1043',cadena:'C&A',nombre:'C&A Galerías Monterrey',plaza:'Galerías Monterrey',region:'Noreste',lat:25.7262,lng:-100.3538,radio_m:150,activa:true};
-  D.tiendas['2210']={num_tienda:'2210',cadena:'Bodega Aurrerá',nombre:'Bodega Aurrerá Cumbres',plaza:'Cumbres',region:'Noreste',lat:25.7436,lng:-100.3917,radio_m:150,activa:true};
+  D.tiendas['1043']={num_tienda:'1043',cadena:'C&A',nombre:'C&A Galerías Monterrey',plaza:'Galerías Monterrey',region:'Noreste',lat:25.7262,lng:-100.3538,radio_m:500,activa:true};
+  D.tiendas['2210']={num_tienda:'2210',cadena:'Bodega Aurrerá',nombre:'Bodega Aurrerá Cumbres',plaza:'Cumbres',region:'Noreste',lat:25.7436,lng:-100.3917,radio_m:500,activa:true};
   const P=(id,usuario,nombre,rol,tienda,sup,desc,ing)=>({id,usuario,nombre,rol,num_tienda:tienda,dia_descanso:desc,foto_perfil:null,activo:true,fecha_ingreso:ing,fecha_baja:null,supervisor_id:sup});
   D.perfiles['u-demo']=P('u-demo','demo','Daniela Ramírez Soto','promotor','1043','u-super',7,addDays(hoy,-40));
   D.perfiles['u-super']=P('u-super','super','Marco Treviño','supervisor','1043',null,6,addDays(hoy,-200));
   D.perfiles['u-e1']=P('u-e1','luis','Luis Herrera','promotor','1043','u-super',2,addDays(hoy,-90));
   D.perfiles['u-e2']=P('u-e2','ana','Ana Sofía Pérez','promotor','2210','u-super',3,addDays(hoy,-90));
-  D.perfiles['u-e3']=P('u-e3','jorge','Jorge Villarreal','promotor','2210','u-super',4,addDays(hoy,-90));
+  D.perfiles['u-e3']=P('u-e3','nuevo','Jorge Villarreal','promotor','2210','u-super',4,addDays(hoy,-90));D.cambio['u-e3']=true;
+  D.acl.push({id:9001,colaborador_id:'u-demo',tipo:'venta',fecha:addDays(hoy,-5),referencia:'18415003',motivo:'El cliente sí hizo su primera compra',detalle:null,estatus:'Resuelta',respuesta:'Revisamos con Bradescard: la compra se registró el día 3. Ya cuenta como activada.',atendido_en:new Date().toISOString(),visto_en:null,creado_en:new Date(Date.now()-3*864e5).toISOString()});
   const lm=mondayOf(hoy);
   for(let i=0;i<4;i++)D.cuotas[addDays(lm,-7*i)]=10;
   // Una falta: primer día programado hacia atrás desde anteayer
   let falta=null;for(let k=2;k<10;k++){const d=addDays(hoy,-k);if(isoDow(d)!==7){falta=d;break}}
   const t=D.tiendas['1043'];
-  const addCheck=(pid,d,h,m,tipo,dist)=>{D.checks.push({id:D.nextId++,promotor_id:pid,num_tienda:'1043',tipo,fecha_hora:ts(d,h,m),lat:t.lat,lng:t.lng,precision_m:15,distancia_m:dist,dentro_rango:dist<=150,foto:null})};
+  const addCheck=(pid,d,h,m,tipo,dist)=>{D.checks.push({id:D.nextId++,promotor_id:pid,num_tienda:'1043',tipo,fecha_hora:ts(d,h,m),lat:t.lat,lng:t.lng,precision_m:15,distancia_m:dist,dentro_rango:dist<=500,foto:null})};
   for(let d=addDays(hoy,-40);d<hoy;d=addDays(d,1)){
     if(isoDow(d)===7||d===falta)continue;
     addCheck('u-demo',d,9,Math.floor(rnd()*20),'entrada',Math.round(10+rnd()*90));
@@ -335,7 +450,7 @@ function demoInit(){
   const fake=(pid,tienda,min,dist,vent)=>{
     if(min===null)return;
     const te=Math.min(ahora-20*60e3,new Date(ts(hoy,9,min)).getTime());
-    D.checks.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,tipo:'entrada',fecha_hora:new Date(te).toISOString(),lat:0,lng:0,precision_m:10,distancia_m:dist,dentro_rango:dist<=150,foto:'demo/'+pid});
+    D.checks.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,tipo:'entrada',fecha_hora:new Date(te).toISOString(),lat:0,lng:0,precision_m:10,distancia_m:dist,dentro_rango:dist<=500,foto:'demo/'+pid});
     for(let i=0;i<vent;i++)D.ventas.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,folio:String(18500000+(pid==='u-e1'?10:20)+i),tipo_tarjeta:PRODUCTOS[i%3][0],origen:'app',primera_compra:true,fecha_hora:new Date(ahora-(i+1)*30*60e3).toISOString(),estatus:'Pendiente'});
   };
   fake('u-e1','1043',2,28,2);fake('u-e2','2210',40,412,0);
@@ -362,7 +477,7 @@ function demoSemana(pid,sem){
 const Demo={
   async init(){if(!D.tiendas['1043'])demoInit();return null},
   async login(u,p){
-    const c=D.cred[u.trim().toLowerCase()];
+    const c=D.cred[u.trim().toLowerCase()];if(c&&c[1]==='u-e3'&&!D.perfiles['u-e3'])demoInit();
     if(!c||c[0]!==p){const e=new Error('Invalid login');throw e}
     D.uid=c[1];return {id:D.uid};
   },
@@ -379,9 +494,14 @@ const Demo={
   async insertCheck(c){
     const t=D.tiendas[c.num_tienda];
     if(!t)throw new Error(`Tienda ${c.num_tienda} no existe o está inactiva`);
+    const ch=D.checks.filter(k=>k.promotor_id===D.uid&&mxDate(k.fecha_hora)===hoyMx()).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1),u=ch[ch.length-1],ab=[...ch].reverse().find(k=>k.tipo==='entrada');
+    if(c.tipo==='entrada'&&u&&u.tipo!=='salida')throw new Error(`Tienes un check abierto en la tienda ${u.num_tienda}. Registra tu salida ahí antes de abrir una nueva entrada.`);
+    if(c.tipo!=='entrada'&&(!u||u.tipo==='salida'))throw new Error('Primero registra tu entrada.');
+    if(c.tipo!=='entrada'&&ab&&ab.num_tienda!==c.num_tienda)throw new Error(`Tu entrada está abierta en la tienda ${ab.num_tienda}. Registra tu ${c.tipo} en esa tienda.`);
     const dist=Math.round(haversine(c.lat,c.lng,t.lat,t.lng)*10)/10;
     const row={id:D.nextId++,promotor_id:D.uid,...c,fecha_hora:new Date().toISOString(),distancia_m:dist,dentro_rango:dist<=t.radio_m};
-    D.checks.push(row);return {fecha_hora:row.fecha_hora,distancia_m:row.distancia_m,dentro_rango:row.dentro_rango};
+    if(c.mock)row.dentro_rango=false;row.alerta=c.mock?'GPS falso':null;
+    D.checks.push(row);return {id:row.id,fecha_hora:row.fecha_hora,distancia_m:row.distancia_m,dentro_rango:row.dentro_rango,alerta:row.alerta};
   },
   async insertVenta(v){
     const folio=v.folio.trim().toUpperCase();
@@ -398,7 +518,26 @@ const Demo={
       return {promotor_id:p.id,nombre:p.nombre,num_tienda:p.num_tienda,tienda:D.tiendas[p.num_tienda]?.nombre,entrada:e?.fecha_hora||null,dentro_rango:e?e.dentro_rango:null,distancia_m:e?e.distancia_m:null,salida:s,
         ventas_hoy:D.ventas.filter(v=>v.promotor_id===p.id&&mxDate(v.fecha_hora)===hoy).length,foto:e?.foto||null};
     }).sort((a,b)=>a.nombre.localeCompare(b.nombre));
-  }
+  },
+  async perfilApp(){const p=D.perfiles[D.uid]||{},of=p.rol!=='promotor';
+    return {rol:p.rol,usuario:p.usuario,debe_cambiar_clave:!!D.cambio[D.uid],puede_resetear:of,es_admin:of,ve_equipo:of,atiende_aclaraciones:of,aclaraciones_sin_ver:D.acl.filter(a=>a.colaborador_id===D.uid&&a.atendido_en&&!a.visto_en).length}},
+  async cambiarClave(n){if(n===CLAVE_GEN)throw new Error('La nueva contraseña no puede ser la genérica');D.cred[D.perfiles[D.uid].usuario][0]=n;D.cambio[D.uid]=false},
+  async avisos(){return D.avisos.slice()},
+  async aclaraciones(){return D.acl.filter(a=>a.colaborador_id===D.uid).sort((a,b)=>a.creado_en<b.creado_en?1:-1)},
+  async crearAclaracion(o){D.acl.push({id:D.nextId++,colaborador_id:D.uid,...o,estatus:'Abierta',respuesta:null,atendido_en:null,visto_en:null,creado_en:new Date().toISOString()})},
+  async aclaracionesVistas(ids){D.acl.forEach(a=>{if(ids.includes(a.id))a.visto_en=new Date().toISOString()})},
+  async equipoDia(f){
+    return Object.values(D.perfiles).filter(p=>p.rol==='promotor'&&(D.perfiles[D.uid].rol==='admin'||p.supervisor_id===D.uid)).map(p=>{
+      const ch=D.checks.filter(c=>c.promotor_id===p.id&&mxDate(c.fecha_hora)===f).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1);
+      const e=ch.find(c=>c.tipo==='entrada'&&c.dentro_rango),sal=ch.filter(c=>c.tipo==='salida').pop();
+      const min=e&&sal?Math.round((new Date(sal.fecha_hora)-new Date(e.fecha_hora))/6e4):null;
+      return {id:p.id,nombre:p.nombre,usuario:p.usuario,num_tienda:p.num_tienda,tienda:D.tiendas[p.num_tienda]?.nombre,descansa:p.dia_descanso===isoDow(f),ultimo_acceso:p.id==='u-e3'?null:new Date(Date.now()-3600e3).toISOString(),debe_cambiar_clave:!!D.cambio[p.id],
+        checks:ch.map(c=>({id:c.id,tipo:c.tipo,hora:c.fecha_hora,dentro:c.dentro_rango,distancia:c.distancia_m,precision:c.precision_m,foto:c.foto,alerta:c.alerta||null,app:c.app||'web',tienda:c.num_tienda})),
+        ventas:D.ventas.filter(v=>v.promotor_id===p.id&&mxDate(v.fecha_hora)===f).length,tramites_nrt:0,incidencia:null,dia:{minutos:min,valido:min!=null&&min>=480}};
+    }).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  },
+  async restablecerClave(id){const p=D.perfiles[id];if(!p)throw new Error('Usuario no encontrado');if(D.cred[p.usuario])D.cred[p.usuario][0]=CLAVE_GEN;else D.cred[p.usuario]=[CLAVE_GEN,id];D.cambio[id]=true;return CLAVE_GEN},
+  async liberarCelular(id){return 1}
 };
 const API=DEMO?Demo:Real;
 
@@ -406,8 +545,8 @@ const API=DEMO?Demo:Real;
 const S={user:null,res:null,checks:[],ventas:[],tab:'inicio',loading:false,err:null,numTienda:'',tiendaInfo:null,timer:null,
   chk:{tipo:null,foto:null,pos:null,posErr:null,locating:false,busy:false,res:null,err:null,procesando:false},
   vta:{folio:'',folio2:'',tipo:PRODUCTOS[0][0],prim:null,notas:'',busy:false,ok:null,err:null},
-  eq:{loading:false,err:null,rows:null},perf:{busy:false,err:null}};
-const rolEs=()=>{const r=S.res?.rol||(S.res?.promotor||{}).rol;return !!r&&r!=='promotor'};
+  eq:{loading:false,err:null,rows:null,fecha:null,f:'todos'},perf:{busy:false,err:null},perfil:{},avisos:[],acl:[],avisosVistos:false};
+const rolEs=()=>{if(S.perfil&&S.perfil.ve_equipo!=null)return !!S.perfil.ve_equipo;const r=S.res?.rol||(S.res?.promotor||{}).rol;return !!r&&r!=='promotor'};
 const hoyChecks=()=>S.checks.filter(c=>mxDate(c.fecha_hora)===hoyMx());
 const semanaVentas=()=>{const ini=mondayOf(hoyMx());return S.ventas.filter(v=>{const d=mxDate(v.fecha_hora);return d>=ini&&d<=addDays(ini,6)})};
 const errTxt=e=>{
@@ -426,6 +565,119 @@ const IC={
   equipo:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
 };
 const TABS=()=>[['inicio','Inicio'],['check','Check'],['venta','Venta'],['comisiones','Comisiones'],['perfil','Perfil']].concat(rolEs()?[['equipo','Equipo']]:[]);
+const tabBadge=k=>k==='perfil'&&S.perfil&&S.perfil.aclaraciones_sin_ver>0?`<span class="badge">${S.perfil.aclaraciones_sin_ver}</span>`:'';
+
+/* ===================== Hojas emergentes ===================== */
+let hojaPrevFoco=null;
+function hoja(html,{onClose}={}){
+  cerrarHoja();hojaPrevFoco=document.activeElement;
+  const d=document.createElement('div');d.className='hoja';d.id='hoja';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML=`<div class="in"><button class="x" data-act="cerrarHoja" aria-label="Cerrar">×</button>${html}</div>`;
+  d._onClose=onClose;document.body.appendChild(d);document.body.style.overflow='hidden';
+  d.addEventListener('click',e=>{if(e.target===d)cerrarHoja()});
+  d.firstChild.tabIndex=-1;setTimeout(()=>{const f=d.querySelector('input,select,textarea');(f||d.firstChild).focus({preventScroll:true});d.firstChild.scrollTop=0},50);
+  return d;
+}
+function cerrarHoja(){const d=$('#hoja');if(!d)return;const fn=d._onClose;d.remove();document.body.style.overflow='';if(hojaPrevFoco&&hojaPrevFoco.focus)try{hojaPrevFoco.focus()}catch(e){}if(fn)fn()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#hoja'))cerrarHoja()});
+
+/* ---- Avisos al abrir ---- */
+function construirAvisos(){
+  const L=[],s=S.res&&S.res.semanas&&S.res.semanas[0];
+  if(S.perfil&&S.perfil.rol&&S.perfil.rol!=='promotor'&&!(S.res&&S.res.promotor&&S.res.promotor.rol==='promotor'))return (S.avisos||[]).map(a=>({cls:a.tipo==='promocion'?'promo':'',t:a.titulo,x:a.texto}));
+  (S.acl||[]).filter(a=>a.atendido_en&&!a.visto_en).forEach(a=>L.push({cls:a.estatus==='Resuelta'?'ok':'alerta',t:`Respuesta a tu aclaración: ${a.estatus}`,x:`${a.motivo}${a.referencia?' ('+a.referencia+')':''}. ${a.respuesta||''}`}));
+  if(!hoyChecks().some(c=>c.tipo==='entrada')){const hoyD=(s&&s.dias||[]).find(d=>d.fecha===hoyMx());if(!hoyD||!hoyD.descanso)L.push({cls:'alerta',t:'Aún no marcas tu entrada',x:'Ve a Check y registra tu entrada con selfie dentro de la tienda.'})}
+  if(s){
+    if(s.cuota>0){const f=Math.max(0,s.cuota-s.activadas);L.push({cls:f?'':'ok',t:f?`Te faltan ${f} para tu cuota`:'¡Cuota cumplida!',x:`Llevas ${s.activadas} activada${s.activadas===1?'':'s'} de ${s.cuota} esta semana (${s.alcance??0}%).`})}
+    if(s.siguiente_tramo){const f=s.siguiente_tramo-s.activadas;L.push({cls:'',t:`${f} más para subir de nivel`,x:`Con ${s.siguiente_tramo} activadas ganas $${s.siguiente_tramo===4?50:75} por cada tarjeta${s.tarifa?` (hoy vas en ${money(s.tarifa)})`:''}.`})}
+    else if(s.activadas>0)L.push({cls:'ok',t:'Estás en el nivel más alto',x:'Cada tarjeta activada te paga $75.'});
+    L.push({cls:'',t:`Llevas ${money(s.comision)} de comisión`,x:`Semana ${fRango(s.semana_ini,s.semana_fin)}. Se paga el ${fDia(s.dia_pago,{weekday:'long',day:'numeric',month:'long'})}.`});
+    if(s.pendientes>0)L.push({cls:'promo',t:`${s.pendientes} trámite${s.pendientes===1?'':'s'} sin primera compra`,x:`Si tus clientes hacen su primera compra, tu comisión sube a ${money(s.comision_si_activan_pendientes)}. Recuérdales usar su tarjeta.`});
+    if(s.faltas>0)L.push({cls:'alerta',t:`${s.faltas} falta${s.faltas===1?'':'s'} esta semana`,x:s.penalizacion_pct?`Penalización de ${s.penalizacion_pct}% sobre tu comisión. Si fue un error, pide una aclaración.`:'Si fue un error, pide una aclaración.'});
+  }
+  (S.avisos||[]).forEach(a=>L.push({cls:a.tipo==='promocion'?'promo':'',t:a.titulo,x:a.texto}));
+  return L;
+}
+function mostrarAvisos(){
+  if(S.avisosVistos)return;S.avisosVistos=true;
+  const L=construirAvisos();if(!L.length)return;
+  hoja(`<h2>Hola, ${esc(primerNombre((S.res&&S.res.promotor||{}).nombre)||'Rhyno')}</h2>${L.map(a=>`<div class="aviso ${a.cls}"><b>${esc(a.t)}</b>${esc(a.x)}</div>`).join('')}<button class="btn" data-act="cerrarHoja">Entendido</button>`,
+    {onClose:()=>{const ids=(S.acl||[]).filter(a=>a.atendido_en&&!a.visto_en).map(a=>a.id);if(ids.length)API.aclaracionesVistas(ids).then(()=>{S.acl.forEach(a=>{if(ids.includes(a.id))a.visto_en=new Date().toISOString()});if(S.perfil)S.perfil.aclaraciones_sin_ver=0;render()}).catch(()=>{})}});
+}
+
+/* ---- Aclaraciones ---- */
+function abrirAclaracion(tipo,ref,fecha){
+  const mot=MOTIVOS_ACL[tipo]||MOTIVOS_ACL.otro;
+  hoja(`<h2>Pedir aclaración</h2><div class="mut" style="margin-bottom:6px">RRHH y nómina revisan tu caso y te responden aquí mismo.</div>
+   <form id="fAcl"><label class="lbl" for="aclTipo">Sobre qué</label><select id="aclTipo">${Object.entries(ACL_TIPO).map(([k,l])=>`<option value="${k}" ${k===tipo?'selected':''}>${esc(l)}</option>`).join('')}</select>
+   <label class="lbl" for="aclMot">Motivo</label><select id="aclMot">${mot.map(m=>`<option>${esc(m)}</option>`).join('')}</select>
+   <label class="lbl" for="aclRef">Número de caso, folio o referencia (opcional)</label><input id="aclRef" value="${esc(ref||'')}" maxlength="40" autocomplete="off">
+   <label class="lbl" for="aclFecha">Fecha</label><input id="aclFecha" type="date" value="${esc(fecha||hoyMx())}" max="${hoyMx()}">
+   <label class="lbl" for="aclDet">Explica qué pasó</label><textarea id="aclDet" maxlength="1000" placeholder="Cuéntanos con detalle para poder revisarlo"></textarea>
+   <label class="btn sec" style="margin-top:12px">Agregar foto de evidencia (opcional)<input class="sr" type="file" accept="image/*" id="aclFoto"></label><div id="aclFotoInfo" class="mut" style="margin-top:4px"></div>
+   <div id="aclErr"></div><div style="margin-top:14px"><button class="btn verde" type="submit">Enviar aclaración</button></div></form>`);
+  const h=$('#hoja');let foto=null;
+  $('#aclTipo',h).onchange=e=>{$('#aclMot',h).innerHTML=(MOTIVOS_ACL[e.target.value]||MOTIVOS_ACL.otro).map(m=>`<option>${esc(m)}</option>`).join('')};
+  $('#aclFoto',h).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{foto=await comprimir(f);$('#aclFotoInfo',h).textContent='Foto lista · '+Math.round(foto.size/1024)+' KB'}catch(x){$('#aclFotoInfo',h).textContent='No se pudo leer la foto'}};
+  $('#fAcl',h).onsubmit=async e=>{e.preventDefault();const b=$('button[type=submit]',h),det=$('#aclDet',h).value.trim(),mot=$('#aclMot',h).value;
+    if(mot==='Otro'&&det.length<5){$('#aclErr',h).innerHTML='<div class="msg err">Explica qué pasó para poder revisarlo.</div>';return}
+    b.disabled=true;b.textContent='Enviando…';
+    try{let path=null;if(foto){path=`${S.user.id}/aclaracion_${stamp()}.jpg`;await API.subirFoto(path,foto)}
+      const tp=$('#aclTipo',h).value,ref=$('#aclRef',h).value.trim()||null;
+      await API.crearAclaracion({tipo:tp,motivo:mot,detalle:det||null,referencia:ref,fecha:$('#aclFecha',h).value||null,foto:path,
+        check_id:tp==='check'&&/^\d+$/.test(ref||'')&&S.checks.some(c=>String(c.id)===ref)?+ref:null,venta_id:tp==='venta'?(S.ventas.find(v=>v.folio===ref)||{}).id||null:null});
+      S.acl=await API.aclaraciones();cerrarHoja();hoja(`<h2>Aclaración enviada</h2><div class="msg info">La revisan RRHH y nómina. Te avisamos aquí cuando tengan respuesta.</div><div style="margin-top:14px"><button class="btn" data-act="cerrarHoja">Listo</button></div>`);
+    }catch(x){b.disabled=false;b.textContent='Enviar aclaración';$('#aclErr',h).innerHTML=`<div class="msg err">No se pudo enviar. ${esc(errTxt(x))}</div>`}};
+}
+function verVenta(id){
+  const v=S.ventas.find(x=>String(x.id)===String(id));if(!v)return;
+  hoja(`<h2>Caso ${esc(v.folio)}</h2><div class="row" style="margin-bottom:8px">${pillEstatus(v.estatus)}<span class="mut">${esc(PROD_CORTO[v.tipo_tarjeta]||v.tipo_tarjeta||'')}</span></div>
+    <div class="msg ${v.estatus==='Activada'?'info':v.estatus==='Aprobada'||v.estatus==='Pendiente'?'warn':'err'}">${esc(EST_EXPL[v.estatus]||'')}</div>
+    <div class="card lista" style="box-shadow:none;padding:0;margin-top:12px"><div class="it"><span class="mut">Registrada</span><b>${fDia(mxDate(v.fecha_hora),{weekday:'short',day:'numeric',month:'short'})} ${hhmm(v.fecha_hora)}</b></div>
+    <div class="it"><span class="mut">Tienda</span><b>${esc(v.num_tienda||'—')}</b></div>${v.origen==='bradescard'?'':`<div class="it"><span class="mut">Primera compra (según tú)</span><b>${v.primera_compra?'Sí':'No'}</b></div>`}
+    <div class="it"><span class="mut">Origen</span><b>${v.origen==='bradescard'?'Reportada por Bradescard':'Registrada en la app'}</b></div></div>
+    ${v.estatus!=='Activada'?`<button class="btn sec" style="margin-top:14px" data-act="aclarar" data-tipo="venta" data-ref="${esc(v.folio)}" data-fecha="${mxDate(v.fecha_hora)}">Pedir aclaración</button>`:''}`);
+}
+function verAclaraciones(){
+  const L=S.acl||[];
+  hoja(`<h2>Mis aclaraciones</h2>${L.map(a=>`<div class="aviso ${a.estatus==='Resuelta'?'ok':a.estatus==='Rechazada'?'alerta':''}"><div class="row sb"><b style="margin:0">${esc(ACL_TIPO[a.tipo]||a.tipo)}</b>${pill(a.estatus,ACL_CLS[a.estatus]||'gris')}</div>
+    <div>${esc(a.motivo)}${a.referencia?' · '+esc(a.referencia):''}</div><div class="mut">${fDia(mxDate(a.creado_en),{day:'numeric',month:'short'})}${a.detalle?' · '+esc(a.detalle):''}</div>${a.respuesta?`<div style="margin-top:6px"><b style="font-size:15px;display:inline">Respuesta:</b> ${esc(a.respuesta)}</div>`:''}</div>`).join('')||'<div class="mut">Aún no has pedido aclaraciones.</div>'}
+    <button class="btn" style="margin-top:6px" data-act="aclarar" data-tipo="otro">Nueva aclaración</button>`);
+}
+
+/* ---- Cambio de contraseña y bloqueo ---- */
+function formClave(forzado){
+  return `<form id="fClave" autocomplete="off">${forzado?'<div class="msg warn" style="margin-top:0">Entraste con la contraseña genérica. Crea una nueva para seguir.</div>':''}
+   <label class="lbl" for="c1">Nueva contraseña</label><input id="c1" type="password" autocomplete="new-password" minlength="8" required>
+   <label class="lbl" for="c2">Repite la nueva contraseña</label><input id="c2" type="password" autocomplete="new-password" minlength="8" required>
+   <div class="mut" style="margin-top:6px">Mínimo 8 caracteres, con letras y números.</div><div id="cErr"></div>
+   <div style="margin-top:14px"><button class="btn verde" type="submit">Guardar contraseña</button></div></form>`;
+}
+function validaClave(a,b){if(a.length<8)return 'Debe tener al menos 8 caracteres';if(!/[A-Za-z]/.test(a)||!/\d/.test(a))return 'Usa letras y números';if(a===CLAVE_GEN)return 'No puede ser la contraseña genérica';if(a!==b)return 'Las dos contraseñas no coinciden';return null}
+async function guardarClave(root,despues){
+  const a=$('#c1',root).value,b=$('#c2',root).value,e=validaClave(a,b),err=$('#cErr',root),btn=$('button[type=submit]',root);
+  if(e){err.innerHTML=`<div class="msg err">${esc(e)}</div>`;return}
+  btn.disabled=true;btn.textContent='Guardando…';
+  try{await API.cambiarClave(a);if(S.perfil)S.perfil.debe_cambiar_clave=false;despues()}
+  catch(x){btn.disabled=false;btn.textContent='Guardar contraseña';err.innerHTML=`<div class="msg err">${esc(/same|different/i.test(x.message||'')?'La nueva contraseña debe ser distinta a la anterior':errTxt(x))}</div>`}
+}
+function mostrarCambioClave(){
+  $('#app').innerHTML=`<div class="login"><img class="logo" src="logo_bm.webp" alt="Black Mermaid Capital"><img class="ry" src="rhyno.webp" alt="Rhyno"><h1>Crea tu <b>contraseña</b></h1><div class="card" id="cambioCard">${formClave(true)}</div>
+    <button class="link" style="color:#fff" data-act="salir">Salir</button></div>`;
+  $('#fClave').onsubmit=e=>{e.preventDefault();guardarClave($('#cambioCard'),async()=>{mostrarApp();render();await ofrecerBio()})};
+}
+async function ofrecerBio(){
+  if(Bio.activa()||!(await Bio.disponible())){mostrarAvisos();return}
+  hoja(`<h2>Entra más rápido</h2><div class="mut">Usa la huella o el rostro de tu celular para entrar a Rhyno sin escribir tu contraseña.</div><div id="bioErr"></div>
+    <div style="margin-top:14px;display:grid;gap:10px"><button class="btn verde" data-act="bioActivar">Activar huella o rostro</button><button class="btn gris" data-act="cerrarHoja">Ahora no</button></div>`,{onClose:()=>mostrarAvisos()});
+}
+function mostrarBloqueo(s){
+  $('#app').innerHTML=`<div class="login"><img class="logo" src="logo_bm.webp" alt="Black Mermaid Capital"><img class="ry" src="rhyno.webp" alt="Rhyno"><h1>Rhy<b>no</b></h1>
+    <div class="card"><div class="mut" style="margin-bottom:12px;text-align:center">Usa tu huella o rostro para entrar</div><button class="btn" id="bDesb">Desbloquear</button><div id="desbErr"></div></div>
+    <button class="link" style="color:#fff" data-act="usarClave">Entrar con usuario y contraseña</button></div>`;
+  const ir=async()=>{try{await Bio.verificar();await iniciarSesion(s)}catch(e){const el=$('#desbErr');if(el)el.innerHTML='<div class="msg err">No se pudo verificar. Inténtalo otra vez o entra con tu contraseña.</div>'}};
+  $('#bDesb').onclick=ir;if(NATIVO)ir();
+}
 
 /* ===================== Vistas ===================== */
 const hdr=()=>`<header class="hdr"><img src="logo_bm.webp" alt="Black Mermaid Capital"><span class="marca">Rhy<b>no</b></span></header>`;
@@ -482,9 +734,17 @@ function vInicio(){
 }
 
 /* ---- Check ---- */
+function turno(){
+  const ch=hoyChecks(),u=ch[ch.length-1];
+  if(!u||u.tipo==='salida')return {abierto:false,permitidos:['entrada']};
+  const ent=[...ch].reverse().find(k=>k.tipo==='entrada');
+  return {abierto:true,tienda:ent&&ent.num_tienda,fuera:ent&&ent.dentro_rango===false,ultimo:u.tipo,
+    permitidos:u.tipo==='comida'?['regreso','salida']:['comida','salida']};
+}
 function sugerido(){
-  const ch=hoyChecks();if(!ch.length)return 'entrada';
-  const u=ch[ch.length-1].tipo;return {entrada:'comida',comida:'regreso',regreso:'salida'}[u]||null;
+  const t=turno();if(!t.abierto)return 'entrada';
+  if(t.fuera)return 'salida';
+  return {entrada:'comida',comida:'regreso',regreso:'salida'}[t.ultimo]||'salida';
 }
 function tiendaInfoHtml(){
   const t=S.tiendaInfo;
@@ -494,30 +754,32 @@ function tiendaInfoHtml(){
   return t.err?`<span class="rj">${esc(t.err)}</span>`:`<span class="vd">✔ ${esc(t.nombre)}</span>`;
 }
 function vCheck(){
-  const c=S.chk;if(!c.tipo)c.tipo=sugerido()||'entrada';
-  const sug=sugerido(),ok=c.foto&&c.pos&&S.numTienda.trim()&&!c.busy;
+  const c=S.chk,tu=turno();if(!c.tipo||!tu.permitidos.includes(c.tipo))c.tipo=sugerido();
+  if(tu.abierto&&tu.tienda&&S.numTienda.trim()!==tu.tienda){S.numTienda=tu.tienda;S.tiendaInfo=null;setTimeout(()=>{verTienda()},0)}
+  const sug=sugerido(),otraTienda=tu.abierto&&tu.tienda&&S.numTienda.trim()!==tu.tienda,ok=c.foto&&c.pos&&!c.pos.mock&&S.numTienda.trim()&&!c.busy&&!otraTienda;
+  const avisoTurno=tu.abierto?`<div class="msg ${tu.fuera?'warn':'info'}" style="margin-top:10px">${tu.fuera?`<b>Tu entrada en la tienda ${esc(tu.tienda)} quedó fuera de rango.</b> Registra tu salida y vuelve a marcar entrada ya dentro de la tienda (a menos de 500 m).`:`Tienes tu turno abierto en la tienda <b>${esc(tu.tienda)}</b>. Para cambiar de tienda primero registra tu salida.`}</div>`:'';
   const r=c.res;let res='';
   if(r){
     const e=S.tiendaInfo&&S.tiendaInfo.radio_m||150;
     if(r.dentro_rango===true)res=`<div class="res ok"><div class="g">✔ En rango · ${metros(r.distancia_m)} m de la tienda</div><div class="s">${esc(r.tipoNom)} registrada a las ${hhmmss(r.fecha_hora)} (hora del servidor)</div></div>`;
-    else if(r.dentro_rango===false)res=`<div class="res no"><div class="g">Fuera de rango · ${metros(r.distancia_m)} m (máximo ${e} m)</div><div class="s">${esc(r.tipoNom)} registrada a las ${hhmmss(r.fecha_hora)} (hora del servidor)</div>${r.tipo==='entrada'?'<div class="s">Esta entrada no cuenta como asistencia. Acércate a la tienda y vuelve a marcar.</div>':''}</div>`;
+    else if(r.dentro_rango===false)res=`<div class="res no"><div class="g">Fuera de rango · ${metros(r.distancia_m)} m (máximo ${e} m)</div><div class="s">${esc(r.tipoNom)} registrada a las ${hhmmss(r.fecha_hora)} (hora del servidor)</div>${r.tipo==='entrada'?'<div class="s">Este turno no cuenta. Registra tu salida y vuelve a marcar entrada ya dentro de la tienda.</div>':''}</div>`;
     else res=`<div class="res na"><div class="g">Registro guardado</div><div class="s">${esc(r.tipoNom)} a las ${hhmmss(r.fecha_hora)}. Esta tienda aún no tiene ubicación para validar la distancia.</div></div>`;
   }
-  const lista=hoyChecks().map(k=>`<div class="it"><div><b>${esc(Object.fromEntries(TIPOS_CHECK)[k.tipo])}</b> <span class="mut">${hhmm(k.fecha_hora)} · tienda ${esc(k.num_tienda)}</span></div>${k.dentro_rango===true?pill(`En rango · ${metros(k.distancia_m)} m`,'verde'):k.dentro_rango===false?pill(`Fuera · ${metros(k.distancia_m)} m`,'rojo'):pill('Sin verificar','gris')}</div>`).join('');
+  const lista=hoyChecks().map(k=>`<div class="it"><div><b>${esc(Object.fromEntries(TIPOS_CHECK)[k.tipo])}</b> <span class="mut">${hhmm(k.fecha_hora)} · tienda ${esc(k.num_tienda)}</span>${k.alerta?`<div class="expl rj">${esc(k.alerta)}</div>`:''}${k.dentro_rango===false?`<div><button class="link" data-act="aclarar" data-tipo="check" data-ref="${k.id}" data-fecha="${mxDate(k.fecha_hora)}">Pedir aclaración</button></div>`:''}</div>${k.dentro_rango===true?pill(`En rango · ${metros(k.distancia_m)} m`,'verde'):k.dentro_rango===false?pill(`Fuera · ${metros(k.distancia_m)} m`,'rojo'):pill('Sin verificar','gris')}</div>`).join('');
   return `${hdr()}<div class="pad"><h1 class="tit">Registrar check</h1>
    <div class="card"><div class="fecha" id="fecha">${esc(cap(fLarga.format(new Date())))}</div><div class="reloj num" id="reloj">${hhmmss(Date.now())}</div><div class="mut">Hora de la Ciudad de México</div></div>
    <div class="card"><label class="lbl" for="tienda" style="margin-top:0">Tienda</label>
-     <input id="tienda" data-bind="tienda" inputmode="numeric" autocomplete="off" value="${esc(S.numTienda)}" placeholder="Número de tienda">
+     <input id="tienda" data-bind="tienda" inputmode="numeric" autocomplete="off" value="${esc(S.numTienda)}" placeholder="Número de tienda" ${tu.abierto?'readonly aria-readonly="true" style="background:#EEF3FB"':''}>
      <div id="tiendaInfo" style="margin-top:6px;font-weight:500">${tiendaInfoHtml()}</div>
      <div class="lbl">¿Qué vas a registrar?</div>
-     <div class="tipos">${TIPOS_CHECK.map(([k,n])=>`<button class="tipo ${c.tipo===k?'on':''}" data-act="tipo" data-v="${k}">${n}${sug===k?'<small>Sugerido</small>':''}</button>`).join('')}</div></div>
+     <div class="tipos">${TIPOS_CHECK.map(([k,n])=>`<button class="tipo ${c.tipo===k?'on':''}" data-act="tipo" data-v="${k}" ${tu.permitidos.includes(k)?'':'disabled style="opacity:.4"'}>${n}${sug===k?'<small>Sugerido</small>':''}</button>`).join('')}</div>${avisoTurno}</div>
    <div class="card"><div class="paso"><span class="n ${c.foto?'ok':''}">${c.foto?'✓':'1'}</span><h2 style="margin:0">Tu selfie en tienda</h2></div>
      <label class="btn ${c.foto?'sec':''}" ${c.procesando?'aria-disabled="true"':''}>${c.procesando?'Procesando…':c.foto?'Volver a tomar selfie':'Tomar selfie'}<input class="sr" type="file" accept="image/*" capture="user" data-file="check"></label>
      ${DEMO?`<button class="btn gris" style="margin-top:8px" data-act="fotoPrueba">Usar foto de prueba</button>`:''}
-     ${c.foto?`<img class="prev" src="${c.foto.url}" alt="Vista previa de tu selfie"><div class="mut" style="margin-top:4px">Foto lista · ${Math.round(c.foto.blob.size/1024)} KB</div>`:''}
+     ${c.foto?`<img class="prev" style="object-fit:contain;max-height:420px" src="${c.foto.url}" alt="Vista previa de tu selfie"><div class="mut" style="margin-top:4px">${c.foto.sellada?'Foto con sello de fecha, hora y ubicación':'Al obtener tu ubicación se agrega el sello de fecha, hora y ubicación'} · ${Math.round(c.foto.blob.size/1024)} KB</div>`:''}
      ${c.fotoErr?`<div class="msg err">${esc(c.fotoErr)}</div>`:''}</div>
    <div class="card"><div class="paso"><span class="n ${c.pos?'ok':''}">${c.pos?'✓':'2'}</span><h2 style="margin:0">Tu ubicación</h2></div>
-     ${c.pos?`<div class="msg info" style="margin:0 0 10px">Ubicación lista · precisión ±${metros(c.pos.acc)} m${c.pos.sim?' (simulada en demo)':''}</div>`:''}
+     ${c.pos?(c.pos.mock?`<div class="msg err" style="margin:0 0 10px"><b>Detectamos una ubicación falsa.</b> Desactiva cualquier app de GPS falso o de ubicación simulada y vuelve a intentarlo.</div>`:`<div class="msg info" style="margin:0 0 10px">Ubicación lista · precisión ±${metros(c.pos.acc)} m${c.pos.sim?' (simulada en demo)':''}${c.pos.acc>150?'<br>La precisión es baja: sal a un lugar con mejor señal o activa el Wi-Fi.':''}</div>`):''}
      <button class="btn ${c.pos?'sec':''}" data-act="ubicar" ${c.locating?'disabled':''}>${c.locating?'Buscando ubicación…':c.pos?'Actualizar ubicación':'Obtener mi ubicación'}</button>
      ${c.posErr?`<div class="msg err"><b>No pudimos obtener tu ubicación.</b><br>Activa la ubicación (GPS) de tu celular y permite el acceso a este sitio: en Ajustes del navegador, busca "Ubicación" y elige "Permitir". Luego toca el botón otra vez. Sin ubicación no puedes enviar tu check.</div>`:''}</div>
    <button class="btn verde" data-act="enviarCheck" ${ok?'':'disabled'}>${c.busy?'Enviando…':'Enviar '+Object.fromEntries(TIPOS_CHECK)[c.tipo].toLowerCase()}</button>
@@ -528,7 +790,7 @@ function vCheck(){
 /* ---- Venta ---- */
 function pillEstatus(e){return pill(e,ESTATUS_CLS[e]||'gris')}
 function vVenta(){
-  const v=S.vta,lista=semanaVentas();
+  const v=S.vta,lista=S.ventas.slice().sort((a,b)=>a.fecha_hora<b.fecha_hora?1:-1);
   let form;
   if(v.ok){
     form=`<div class="card conf"><img src="rhyno.webp" alt="Rhyno"><h2 class="vd" style="font-size:26px">¡Venta registrada!</h2><div class="mut" style="margin:6px 0 14px">Número de caso <b style="color:var(--navy)">${esc(v.ok)}</b>. Quedó como Pendiente hasta que Bradescard la confirme.</div><button class="btn" data-act="otraVenta">Registrar otra venta</button></div>`;
@@ -547,9 +809,9 @@ function vVenta(){
       ${v.err?`<div class="msg err">${esc(v.err)}</div>`:''}
       <div class="mut" style="margin-top:8px">Tienda ${esc(S.numTienda)||'—'}. Si hay ubicación disponible se guarda con la venta.</div></div>`;
   }
-  const items=lista.map(x=>`<div class="it"><div><b>${esc(x.folio)}</b><div class="mut">${esc(PROD_CORTO[x.tipo_tarjeta]||x.tipo_tarjeta)} · ${fDia(mxDate(x.fecha_hora),{weekday:'short',day:'numeric'})} ${hhmm(x.fecha_hora)}${x.primera_compra?'':' · sin primera compra'}${x.origen==='bradescard'?' · <span class="pill azul" style="font-size:11px;padding:1px 7px">Reportada por Bradescard</span>':''}</div></div>${pillEstatus(x.estatus)}</div>`).join('');
+  const items=lista.map(x=>`<div class="it" data-act="verVenta" data-id="${x.id}" role="button" tabindex="0" style="cursor:pointer"><div><b>${esc(x.folio)}</b><div class="mut">${esc(PROD_CORTO[x.tipo_tarjeta]||x.tipo_tarjeta)} · ${fDia(mxDate(x.fecha_hora),{weekday:'short',day:'numeric'})} ${hhmm(x.fecha_hora)}${x.primera_compra?'':' · sin primera compra'}${x.origen==='bradescard'?' · <span class="pill azul" style="font-size:11px;padding:1px 7px">Reportada por Bradescard</span>':''}</div>${x.estatus!=='Activada'?`<div class="expl">${esc((EST_EXPL[x.estatus]||'').split('.')[0])}.</div>`:''}</div>${pillEstatus(x.estatus)}</div>`).join('');
   return `${hdr()}<div class="pad"><h1 class="tit">Registrar venta</h1>${form}
-    <div class="card"><h2>Mis ventas de la semana</h2><div class="mut" style="margin-bottom:6px">Se confirma con el desglose de Bradescard.</div><div class="lista">${items||'<div class="mut">Aún no tienes ventas esta semana.</div>'}</div></div></div>`;
+    <div class="card"><h2>Mis ventas recientes</h2><div class="mut" style="margin-bottom:6px">Se confirma con el desglose de Bradescard. Toca una venta para ver el detalle o pedir aclaración.</div><div class="lista">${items||'<div class="mut">Aún no tienes ventas esta semana.</div>'}</div></div></div>`;
 }
 
 /* ---- Comisiones ---- */
@@ -574,7 +836,11 @@ function vComisiones(){
       <div class="mut" style="margin-top:4px">Del total de tu comisión.</div>
       <h3 style="font-size:18px;margin-top:14px">Nota</h3>
       <ul><li>El cliente debe hacer una primera compra para que sea alta comisionable.</li><li>Las comisiones son semanales y se pagan el lunes 15 días después del cierre de la semana.</li><li>Para cobrar debes estar activo en la semana de pago.</li></ul>
-      <div class="mut" style="margin-top:12px;text-align:center"><i>Sujeto a cambios sin previo aviso</i></div></div></div>`;
+      <h3 style="font-size:18px;margin-top:12px">¿Cuándo cuenta tu día?</h3>
+      <ul><li>8 horas (480 minutos) en tienda entre entrada y salida, las dos a menos de 500 m de la tienda. La comida no se descuenta.</li><li>Al menos un trámite en el día.</li><li>Si marcaste fuera de rango o en otra tienda, registra tu salida y vuelve a marcar entrada en la tienda correcta.</li><li>La comida debe durar de 5 a 75 minutos.</li><li>Cada promotor checa desde su propio celular.</li></ul>
+      <div class="mut" style="margin-top:12px;text-align:center"><i>Sujeto a cambios sin previo aviso</i></div></div>
+    <div class="card"><h2>¿Algo no cuadra?</h2><div class="mut" style="margin-bottom:10px">Si una venta, un check o tu pago no aparece como debería, pide una aclaración. RRHH y nómina te responden en la app.</div>
+      <div style="display:grid;gap:10px"><button class="btn sec" data-act="aclarar" data-tipo="comision">Aclaración de comisión</button><button class="btn sec" data-act="aclarar" data-tipo="nomina">Aclaración de nómina</button></div></div></div>`;
 }
 
 /* ---- Perfil ---- */
@@ -592,23 +858,47 @@ function vPerfil(){
      <div class="it"><span class="mut">Cadena</span><b>${esc(t&&t.cadena||'—')}</b></div>
      <div class="it"><span class="mut">Día de descanso</span><b>${esc(DIAS_NOM[p.dia_descanso]||'—')}</b></div>
      <div class="it"><span class="mut">Rol</span><b>${esc(cap(p.rol||'promotor'))}</b></div></div>
-   <button class="btn rojo" data-act="salir">Cerrar sesión</button></div>`;
+   <div class="card"><h2>Seguridad</h2><div id="bioCard" class="mut" style="margin-bottom:10px">${Bio.activa()?'Entras con tu huella o rostro.':'Puedes entrar con la huella o el rostro de tu celular.'}</div>
+     <div style="display:grid;gap:10px">${Bio.activa()?'<button class="btn gris" data-act="bioDesactivar">Desactivar huella o rostro</button>':'<button class="btn sec" data-act="bioActivar">Activar huella o rostro</button>'}<button class="btn sec" data-act="cambiarClave">Cambiar contraseña</button></div><div id="bioErr"></div></div>
+   <div class="card"><div class="row sb"><h2 style="margin:0">Mis aclaraciones${S.perfil&&S.perfil.aclaraciones_sin_ver>0?`<span class="badge">${S.perfil.aclaraciones_sin_ver} nueva${S.perfil.aclaraciones_sin_ver>1?'s':''}</span>`:''}</h2><span class="mut">${(S.acl||[]).filter(a=>['Abierta','En revisión'].includes(a.estatus)).length} abiertas</span></div>
+     <div style="display:grid;gap:10px;margin-top:10px"><button class="btn sec" data-act="verAclaraciones">Ver mis aclaraciones</button><button class="btn sec" data-act="aclarar" data-tipo="otro">Nueva aclaración</button></div></div>
+   <button class="btn rojo" data-act="salir">Cerrar sesión</button>${NATIVO?'':'<div class="mut" style="text-align:center;margin-top:10px;color:#B9CDEE">Versión web</div>'}</div>`;
 }
 
-/* ---- Equipo ---- */
+/* ---- Equipo (supervisores y administradores) ---- */
+const eqSinEntrada=r=>!r.descansa&&!r.incidencia&&!r.checks.some(c=>c.tipo==='entrada');
+const eqSinVenta=r=>!r.descansa&&!r.incidencia&&!r.ventas&&!r.tramites_nrt;
+const eqAlerta=r=>r.checks.some(c=>c.alerta||c.dentro===false);
 function vEquipo(){
-  const e=S.eq;let cuerpo;
+  const e=S.eq,hoy=hoyMx(),f=e.fecha||hoy;let cuerpo;
   if(e.loading&&!e.rows)cuerpo=spinner('Cargando equipo…');
   else if(e.err)cuerpo=errorCard(e.err,'cargarEquipo');
   else{
-    const rows=e.rows||[],val=rows.filter(r=>r.entrada&&r.dentro_rango).length;
-    cuerpo=`<div class="card"><div class="row sb"><div><span class="num big az">${val}</span><span class="num kpi"> de ${rows.length}</span><div class="mut">con entrada válida hoy</div></div><button class="btn sec" style="width:auto" data-act="cargarEquipo" ${e.loading?'disabled':''}>${e.loading?'…':'Actualizar'}</button></div></div>
-    <div class="card eq">${rows.map(r=>{
-      const est=!r.entrada?pill('Sin entrada','gris'):r.dentro_rango?pill('En rango · '+metros(r.distancia_m)+' m','verde'):r.dentro_rango===false?pill('Fuera · '+metros(r.distancia_m)+' m','rojo'):pill('Sin verificar','gris');
-      return `<div class="it"><div class="av sm" ${r.foto?`data-foto="${esc(r.foto)}"`:''}>${esc(r.nombre.charAt(0))}</div><div class="info"><b>${esc(r.nombre)}</b><div class="mut">${esc(r.tienda||'Sin tienda')} ${r.num_tienda?'('+esc(r.num_tienda)+')':''}</div>
-        <div style="margin-top:4px">${est}</div><div class="mut" style="margin-top:4px">${r.entrada?'Entrada '+hhmm(r.entrada):'—'}${r.salida?' · Salida '+hhmm(r.salida):''} · ${r.ventas_hoy} venta${r.ventas_hoy===1?'':'s'}</div></div></div>`;}).join('')||'<div class="mut">No hay promotores en tu equipo.</div>'}</div>`;
+    const rows=e.rows||[],val=rows.filter(r=>r.dia&&r.dia.valido).length,se=rows.filter(eqSinEntrada).length,sv=rows.filter(eqSinVenta).length,al=rows.filter(eqAlerta).length;
+    const flt={todos:()=>true,sinEntrada:eqSinEntrada,sinVenta:eqSinVenta,alertas:eqAlerta}[e.f]||(()=>true);
+    const tile=(n,t,cls)=>`<div class="card"><div class="num kpi ${cls||''}">${n}</div><div class="mut">${t}</div></div>`;
+    cuerpo=`<div class="chips" role="group" aria-label="Día">${[[hoy,'Hoy'],[addDays(hoy,-1),'Ayer'],[addDays(hoy,-2),fDia(addDays(hoy,-2),{weekday:'short',day:'numeric'})]].map(([d,t])=>`<button class="${f===d?'on':''}" data-act="eqFecha" data-v="${d}">${esc(t)}</button>`).join('')}</div>
+    <div class="tiles">${tile(rows.length,'promotores')}${tile(se,'sin entrada',se?'rj':'vd')}${tile(sv,'sin ventas ni trámites',sv?'rj':'vd')}${tile(al,'con alerta o fuera de rango',al?'rj':'vd')}</div>
+    <div class="chips" role="group" aria-label="Filtro">${[['todos','Todos'],['sinEntrada','Sin entrada'],['sinVenta','Sin ventas'],['alertas','Alertas']].map(([k,t])=>`<button class="${e.f===k?'on':''}" data-act="eqFiltro" data-v="${k}">${t}</button>`).join('')}<button data-act="cargarEquipo" ${e.loading?'disabled':''}>${e.loading?'…':'Actualizar'}</button></div>
+    <div class="card eq">${rows.filter(flt).map(r=>{
+      const ent=r.checks.find(c=>c.tipo==='entrada'&&c.dentro)||r.checks.find(c=>c.tipo==='entrada'),sal=r.checks.filter(c=>c.tipo==='salida').pop();
+      const est=r.descansa?pill('Descanso','gris'):r.incidencia?pill(r.incidencia,'azul'):!ent?pill('Sin entrada','rojo'):ent.dentro?pill('En rango · '+metros(ent.distancia)+' m','verde'):ent.dentro===false?pill('Fuera · '+metros(ent.distancia)+' m','rojo'):pill('Sin verificar','gris');
+      return `<div class="it" data-act="eqVer" data-id="${esc(r.id)}" role="button" tabindex="0" style="cursor:pointer"><div class="av sm" ${ent&&ent.foto?`data-foto="${esc(ent.foto)}"`:''}>${esc(r.nombre.charAt(0))}</div><div class="info"><b>${esc(r.nombre)}</b><div class="mut">${esc(r.tienda||'Sin tienda')} ${r.num_tienda?'('+esc(r.num_tienda)+')':''}</div>
+        <div style="margin-top:4px">${est}${eqAlerta(r)&&r.checks.some(c=>c.alerta)?' '+pill('Alerta','rojo'):''}</div><div class="mut" style="margin-top:4px">${ent?'Entrada '+hhmm(ent.hora):'—'}${sal?' · Salida '+hhmm(sal.hora):''} · ${r.ventas} venta${r.ventas===1?'':'s'}${r.tramites_nrt?' · '+r.tramites_nrt+' trámites Bradescard':''}</div></div></div>`;}).join('')||'<div class="mut">Nadie en este filtro.</div>'}</div>`;
   }
-  return `${hdr()}<div class="pad"><h1 class="tit">Mi equipo hoy</h1>${cuerpo}</div>`;
+  return `${hdr()}<div class="pad"><h1 class="tit">Mi equipo</h1>${cuerpo}</div>`;
+}
+function eqVer(id){
+  const r=(S.eq.rows||[]).find(x=>String(x.id)===String(id));if(!r)return;
+  const tn=Object.fromEntries(TIPOS_CHECK);
+  hoja(`<h2>${esc(r.nombre)}</h2><div class="mut">${esc(r.usuario||'')} · ${esc(r.tienda||'Sin tienda')}${r.num_tienda?' ('+esc(r.num_tienda)+')':''}</div>
+    <div class="mut" style="margin-top:4px">Último acceso: ${r.ultimo_acceso?fDia(mxDate(r.ultimo_acceso),{day:'numeric',month:'short'})+' '+hhmm(r.ultimo_acceso):'nunca ha entrado'}${r.debe_cambiar_clave?' · aún con contraseña genérica':''}</div>
+    <div class="cifras"><div><span class="num">${r.dia&&r.dia.minutos!=null?Math.floor(r.dia.minutos/60)+'h '+pad(r.dia.minutos%60):'—'}</span><span class="t">En tienda</span></div><div><span class="num">${r.ventas}</span><span class="t">Ventas app</span></div><div><span class="num">${r.tramites_nrt||0}</span><span class="t">Trámites Bradescard</span></div></div>
+    <h3 style="font-size:19px;margin-top:14px">Checks</h3>
+    <div class="tl">${r.checks.map(c=>`<div class="p ${c.dentro===false?'no':c.dentro?'ok':''}">${c.foto?`<button class="mini" data-foto="${esc(c.foto)}" data-act="verFoto" data-path="${esc(c.foto)}" aria-label="Ver selfie de ${esc(tn[c.tipo]||c.tipo)}"></button>`:''}<div><b>${esc(tn[c.tipo]||c.tipo)} · ${hhmm(c.hora)}</b>
+      <div class="mut">${c.dentro===true?'En rango':c.dentro===false?'Fuera de rango':'Sin verificar'}${c.distancia!=null?' · '+metros(c.distancia)+' m':''}${c.precision!=null?' · ±'+metros(c.precision)+' m':''} · ${c.app==='apk'?'app':'web'}${c.tienda&&c.tienda!==r.num_tienda?' · tienda '+esc(c.tienda):''}</div>${c.alerta?`<div class="expl rj">${esc(c.alerta)}</div>`:''}</div></div>`).join('')||'<div class="mut">Sin checks este día.</div>'}</div>
+    ${S.perfil&&S.perfil.puede_resetear?`<div class="sep"></div><div style="display:grid;gap:10px"><button class="btn sec" data-act="eqReset" data-id="${esc(r.id)}">Restablecer contraseña a ${CLAVE_GEN}</button><button class="btn sec" data-act="eqCel" data-id="${esc(r.id)}">Liberar su celular</button></div><div id="eqResetMsg"></div>`:''}`);
+  hidratarFotos();
 }
 
 const VISTAS={inicio:vInicio,check:vCheck,venta:vVenta,comisiones:vComisiones,perfil:vPerfil,equipo:vEquipo};
@@ -616,11 +906,12 @@ const VISTAS={inicio:vInicio,check:vCheck,venta:vVenta,comisiones:vComisiones,pe
 /* ===================== Render ===================== */
 function mostrarLogin(msg){
   $('#app').innerHTML=`<div class="login"><img class="logo" src="logo_bm.webp" alt="Black Mermaid Capital"><img class="ry" src="rhyno.webp" alt="Rhyno"><h1>Rhy<b>no</b></h1>
-   <form class="card" id="fLogin" autocomplete="on"><label class="lbl" for="u" style="margin-top:0">Usuario</label><input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Tu usuario">
+   <form class="card" id="fLogin" autocomplete="on"><label class="lbl" for="u" style="margin-top:0">Usuario</label><input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Tu BID de Bradescard">
+   <div class="mut" style="margin-top:4px">Promotores: tu BID. Primera vez: contraseña <b>${CLAVE_GEN}</b>.</div>
    <label class="lbl" for="p">Contraseña</label><input id="p" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña">
    <div id="loginErr" class="msg err" style="${msg?'':'display:none'}">${esc(msg||'')}</div>
    <div style="margin-top:14px"><button class="btn" id="bLogin" type="submit">Entrar</button></div></form>
-   ${DEMO?'<div class="demo">Modo demo · usuario <b>demo</b> / contraseña <b>demo</b><br>Supervisor: <b>super</b> / <b>super</b></div>':''}</div>`;
+   ${DEMO?`<div class="demo">Modo demo · usuario <b>demo</b> / contraseña <b>demo</b><br>Supervisor: <b>super</b> / <b>super</b> · Primer ingreso: <b>nuevo</b> / <b>${CLAVE_GEN}</b></div>`:''}</div>`;
 }
 function mostrarApp(){
   $('#app').innerHTML=`<main id="view"></main><nav id="tabs" aria-label="Secciones"></nav>`;
@@ -628,7 +919,7 @@ function mostrarApp(){
 function render(){
   if(!$('#view'))return;
   if(S.tab==='equipo'&&!rolEs())S.tab='inicio';
-  $('#tabs').innerHTML=TABS().map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-act="go" data-tab="${k}" aria-label="${n}"${S.tab===k?' aria-current="page"':''}><svg viewBox="0 0 24 24">${IC[k]}</svg>${n}</button>`).join('');
+  $('#tabs').innerHTML=TABS().map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-act="go" data-tab="${k}" aria-label="${n}"${S.tab===k?' aria-current="page"':''}><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${n}${tabBadge(k)}</span></button>`).join('');
   const v=$('#view');
   if(S.loading)v.innerHTML=hdr()+spinner();
   else if(S.err)v.innerHTML=hdr()+`<div class="pad">${errorCard(S.err)}</div>`;
@@ -648,9 +939,10 @@ function go(tab){
 async function recargaChecks(){S.checks=(await API.checks()).filter(c=>mxDate(c.fecha_hora)>=addDays(hoyMx(),-1))}
 async function recargaVentas(){S.ventas=await API.ventas()}
 async function cargar(){
-  S.res=await API.resumen();
+  const[res,perfil]=await Promise.all([API.resumen(),API.perfilApp().catch(()=>({}))]);S.res=res;S.perfil=perfil||{};
+  const[av,acl]=await Promise.all([API.avisos().catch(()=>[]),API.aclaraciones().catch(()=>[])]);S.avisos=av;S.acl=acl;
   S.numTienda=S.numTienda||(S.res.promotor&&S.res.promotor.num_tienda)||'';
-  if(S.res.tienda&&S.res.tienda.num_tienda===S.numTienda)S.tiendaInfo={num:S.numTienda,nombre:S.res.tienda.nombre,radio_m:S.res.tienda.radio_m};
+  if(S.res.tienda&&S.res.tienda.num_tienda===S.numTienda){const t=S.res.tienda;S.tiendaInfo={num:S.numTienda,nombre:t.nombre,radio_m:t.radio_m,lat:t.lat,lng:t.lng,plaza:t.plaza,region:t.region}}
   await Promise.all([recargaChecks(),recargaVentas()]);
 }
 async function iniciarSesion(u){
@@ -660,12 +952,14 @@ async function iniciarSesion(u){
     if(/Sin acceso a Bradescard/i.test(e.message||'')){await API.logout();S.user=null;S.loading=false;mostrarLogin('Tu usuario no tiene acceso a esta app');return}
     S.err=errTxt(e);
   }
-  S.loading=false;render();
+  S.loading=false;
+  if(!S.err&&S.perfil&&S.perfil.debe_cambiar_clave){mostrarCambioClave();return}
+  render();if(!S.err)mostrarAvisos();
 }
 async function recargar(){S.loading=true;S.err=null;render();try{await cargar()}catch(e){S.err=errTxt(e)}S.loading=false;render()}
 async function cargarEquipo(){
   S.eq.loading=true;S.eq.err=null;if(S.tab==='equipo')render();
-  try{S.eq.rows=await API.equipoHoy()}catch(e){S.eq.err=errTxt(e)}
+  try{S.eq.rows=await API.equipoDia(S.eq.fecha||hoyMx())}catch(e){S.eq.err=errTxt(e)}
   S.eq.loading=false;if(S.tab==='equipo')render();
 }
 let tiendaSeq=0;
@@ -676,7 +970,7 @@ async function verTienda(){
   try{
     const t=await API.tienda(num);
     if(my!==tiendaSeq)return;
-    S.tiendaInfo=t?{num,nombre:t.nombre,radio_m:t.radio_m}:{num,err:'No encontramos esa tienda'};
+    S.tiendaInfo=t?{num,nombre:t.nombre,radio_m:t.radio_m,lat:t.lat,lng:t.lng,plaza:t.plaza,region:t.region}:{num,err:'No encontramos esa tienda'};
   }catch(e){if(my!==tiendaSeq)return;S.tiendaInfo={num,err:'No pudimos verificar la tienda'}}
   const el=$('#tiendaInfo');if(el)el.innerHTML=tiendaInfoHtml();
 }
@@ -687,7 +981,7 @@ async function ponerFoto(file,destino){
   if(destino==='check'){c.procesando=true;c.fotoErr=null;render()}
   try{
     const blob=await comprimir(file);
-    if(destino==='check'){if(c.foto)URL.revokeObjectURL(c.foto.url);c.foto={blob,url:URL.createObjectURL(blob)};c.procesando=false;render()}
+    if(destino==='check'){if(c.foto)URL.revokeObjectURL(c.foto.url);c.base=blob;c.foto={blob,url:URL.createObjectURL(blob),sellada:false};await actualizarSello();c.procesando=false;render()}
     else await subirPerfil(blob);
   }catch(e){
     if(destino==='check'){c.procesando=false;c.fotoErr='No pudimos procesar la foto. Intenta de nuevo.';render()}
@@ -707,18 +1001,21 @@ async function subirPerfil(blob){
 async function ubicar(){
   const c=S.chk;c.locating=true;c.posErr=null;render();
   try{c.pos=await obtenerPos(20000)}catch(e){c.pos=null;c.posErr=true}
+  try{await actualizarSello()}catch(e){}
   c.locating=false;render();
 }
 async function enviarCheck(){
   const c=S.chk;if(c.busy||!c.foto||!c.pos)return;
+  if(c.pos.mock){c.err='No se puede enviar: detectamos una ubicación falsa.';return render()}
   const num=S.numTienda.trim();if(!num)return;
   c.busy=true;c.err=null;c.res=null;render();
   try{
+    try{await actualizarSello()}catch(e){}
     const path=`${S.user.id}/check_${stamp()}.jpg`;
     await API.subirFoto(path,c.foto.blob);
-    const r=await API.insertCheck({num_tienda:num,tipo:c.tipo,lat:c.pos.lat,lng:c.pos.lng,precision_m:c.pos.acc,foto:path,dispositivo:navigator.userAgent.slice(0,120)});
+    const r=await API.insertCheck({num_tienda:num,tipo:c.tipo,lat:c.pos.lat,lng:c.pos.lng,precision_m:c.pos.acc,foto:path,dispositivo:navigator.userAgent.slice(0,120),mock:!!c.pos.mock,app:NATIVO?'apk':'web',device_id:await idCelular()});
     c.res=Object.assign({},r,{tipo:c.tipo,tipoNom:Object.fromEntries(TIPOS_CHECK)[c.tipo]});
-    URL.revokeObjectURL(c.foto.url);c.foto=null;c.pos=null;c.tipo=null;
+    URL.revokeObjectURL(c.foto.url);c.foto=null;c.base=null;c.pos=null;c.tipo=null;
     try{await Promise.all([recargaChecks(),API.resumen().then(r=>{S.res=r})])}catch(e){}
     c.tipo=sugerido()||'entrada';
   }catch(e){
@@ -750,8 +1047,8 @@ async function salir(){
   Object.assign(S,{user:null,res:null,checks:[],ventas:[],tab:'inicio',numTienda:'',tiendaInfo:null,err:null});
   S.chk={tipo:null,foto:null,pos:null,posErr:null,locating:false,busy:false,res:null,err:null,procesando:false};
   S.vta={folio:'',folio2:'',tipo:PRODUCTOS[0][0],prim:null,notas:'',busy:false,ok:null,err:null};
-  S.eq={loading:false,err:null,rows:null};S.perf={busy:false,err:null};
-  mostrarLogin();
+  S.eq={loading:false,err:null,rows:null,fecha:null,f:'todos'};S.perf={busy:false,err:null};S.perfil={};S.avisos=[];S.acl=[];S.avisosVistos=false;
+  cerrarHoja();mostrarLogin();
 }
 
 /* ===================== Eventos ===================== */
@@ -760,9 +1057,9 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.act;
   if(a==='go')go(b.dataset.tab);
   else if(a==='recargar')recargar();
-  else if(a==='tipo'){S.chk.tipo=b.dataset.v;render()}
+  else if(a==='tipo'){S.chk.tipo=b.dataset.v;try{await actualizarSello()}catch(x){}render()}
   else if(a==='ubicar')ubicar();
-  else if(a==='fotoPrueba'){const bl=await comprimir(await fotoPrueba('FOTO DE PRUEBA'));if(S.chk.foto)URL.revokeObjectURL(S.chk.foto.url);S.chk.foto={blob:bl,url:URL.createObjectURL(bl)};S.chk.fotoErr=null;render()}
+  else if(a==='fotoPrueba'){const bl=await comprimir(await fotoPrueba('FOTO DE PRUEBA'));if(S.chk.foto)URL.revokeObjectURL(S.chk.foto.url);S.chk.base=bl;S.chk.foto={blob:bl,url:URL.createObjectURL(bl),sellada:false};S.chk.fotoErr=null;await actualizarSello();render()}
   else if(a==='fotoPerfilPrueba')subirPerfil(await comprimir(await fotoPrueba('MI FOTO')));
   else if(a==='enviarCheck')enviarCheck();
   else if(a==='prim'){S.vta.prim=b.dataset.v==='1';render()}
@@ -770,7 +1067,22 @@ document.addEventListener('click',async e=>{
   else if(a==='otraVenta'){S.vta.ok=null;S.vta.err=null;render()}
   else if(a==='cargarEquipo')cargarEquipo();
   else if(a==='salir')salir();
+  else if(a==='cerrarHoja')cerrarHoja();
+  else if(a==='aclarar')abrirAclaracion(b.dataset.tipo||'otro',b.dataset.ref||'',b.dataset.fecha||'');
+  else if(a==='verVenta')verVenta(b.dataset.id);
+  else if(a==='verAclaraciones')verAclaraciones();
+  else if(a==='eqFecha'){S.eq.fecha=b.dataset.v;S.eq.rows=null;cargarEquipo()}
+  else if(a==='eqFiltro'){S.eq.f=b.dataset.v;render()}
+  else if(a==='eqVer')eqVer(b.dataset.id);
+  else if(a==='verFoto'){const u=await fotoUrl(b.dataset.path);if(u)hoja(`<h2>Selfie</h2><img class="fotobig" src="${esc(u)}" alt="Selfie del check">`)}
+  else if(a==='eqReset'){b.disabled=true;const m=$('#eqResetMsg');try{const c=await API.restablecerClave(b.dataset.id);m.innerHTML=`<div class="msg info">Listo. Su contraseña ahora es <b>${esc(c)}</b> y deberá cambiarla al entrar.</div>`}catch(x){b.disabled=false;m.innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}}
+  else if(a==='eqCel'){b.disabled=true;const m=$('#eqResetMsg');try{await API.liberarCelular(b.dataset.id);m.innerHTML='<div class="msg info">Listo. Su próximo check registra el celular que use.</div>'}catch(x){b.disabled=false;m.innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}}
+  else if(a==='cambiarClave'){hoja(`<h2>Cambiar contraseña</h2>${formClave(false)}`);const h=$('#hoja');$('#fClave',h).onsubmit=e=>{e.preventDefault();guardarClave(h,()=>{cerrarHoja();hoja('<h2>Contraseña actualizada</h2><div class="msg info">Usa tu nueva contraseña la próxima vez que entres.</div><div style="margin-top:14px"><button class="btn" data-act="cerrarHoja">Listo</button></div>')})}}
+  else if(a==='bioActivar'){const el=$('#bioErr');try{await Bio.activar((S.res&&S.res.promotor||{}).usuario);if($('#hoja')&&$('#hoja').contains(b))cerrarHoja();render()}catch(x){if(el)el.innerHTML='<div class="msg err">No se pudo activar. Revisa que tu celular tenga huella o rostro configurado.</div>'}}
+  else if(a==='bioDesactivar'){Bio.desactivar();render()}
+  else if(a==='usarClave'){Bio.desactivar();await API.logout();mostrarLogin()}
 });
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('div[data-act][role=button]')){e.preventDefault();e.target.click()}});
 document.addEventListener('input',e=>{
   const k=e.target.dataset&&e.target.dataset.bind;if(!k)return;
   if(k==='tienda'){S.numTienda=e.target.value;const el=$('#tiendaInfo');if(el)el.innerHTML=tiendaInfoHtml()}
@@ -801,7 +1113,7 @@ document.addEventListener('submit',async e=>{
 (async function(){
   try{
     const s=await API.init();
-    if(s)await iniciarSesion(s);else mostrarLogin();
+    if(s&&Bio.activa()&&!DEMO)mostrarBloqueo(s);else if(s)await iniciarSesion(s);else mostrarLogin();
   }catch(e){mostrarLogin()}
 })();
 </script>

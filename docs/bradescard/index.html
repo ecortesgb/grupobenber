@@ -148,7 +148,7 @@ table.dt tfoot td{font-weight:700;background:#F3F7FD;position:sticky;bottom:0}
 button.ck:hover{filter:brightness(.96);border-color:var(--navy)}
 .cg td.t{white-space:normal;min-width:110px}
 .ck small{display:block;font-weight:400;font-size:11px}
-.ck.valido{background:#D9F2E3;color:#0F5B2E}.ck.pocos{background:#FFF1CC;color:#6B4D00}.ck.sin_salida{background:#FDE5CF;color:#7A3B00}.ck.fuera{background:#FBE1DF;color:#9B1F1A}.ck.justificado{background:#DCEBFD;color:#124B96}.ck.sin_check{background:#3F4E63;color:#fff}.ck.descanso{background:#F4F6FA;color:#55657D;border:1.5px dashed #B3BFD3;font-weight:500}.ck.curso{background:#fff;color:#124B96;border:1.5px solid #8CA0BE;font-weight:500}.ck.futuro{color:#8CA0BE;font-weight:400}
+.ck.valido{background:#D9F2E3;color:#0F5B2E}.ck.pocos{background:#FFF1CC;color:#6B4D00}.ck.sin_tramite{background:#F3E3FA;color:#5B1F7A}.ck.sin_salida{background:#FDE5CF;color:#7A3B00}.ck.fuera{background:#FBE1DF;color:#9B1F1A}.ck.justificado{background:#DCEBFD;color:#124B96}.ck.sin_check{background:#3F4E63;color:#fff}.ck.descanso{background:#F4F6FA;color:#55657D;border:1.5px dashed #B3BFD3;font-weight:500}.ck.curso{background:#fff;color:#124B96;border:1.5px solid #8CA0BE;font-weight:500}.ck.futuro{color:#8CA0BE;font-weight:400}
 .leg{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;font-size:12.5px}
 .leg .ck{width:auto;min-width:0;padding:3px 10px;display:inline-block;font-weight:500}
 .selfie{width:100%;max-width:260px;aspect-ratio:4/3;border-radius:12px;background:linear-gradient(135deg,#3A8DEB,#0B2550);display:flex;align-items:center;justify-content:center;color:#fff;font:800 18px 'Roboto Condensed',sans-serif;text-align:center;padding:10px}
@@ -338,12 +338,13 @@ const penalPct=f=>f>=3?35:f===2?20:f===1?10:0;                 // 1 falta -10 %,
 // Menú: [vista, nombre, grupo, ¿se ve?]. El tablero (Operación) sale de bc_tablero; RRHH y Administración usan los módulos de siempre.
 const MODS=[['resumen','Resumen','Operación',()=>can('kpis')],['tkpis','Detalle','Operación',()=>can('kpis')],['tventas','Ventas','Operación',()=>can('kpis')],['thc','Plantilla','Operación',()=>can('kpis')],['pdv','Cobertura','Operación',()=>can('kpis')],
  ['ingresos','Posibles ingresos','RRHH',()=>can('hc','crear')],['hc','Altas y fichas','RRHH',()=>can('datos_personales')||can('hc','crear')],['imss','Alta IMSS','RRHH',()=>can('imss')],['expediente','Expedientes','RRHH',()=>can('expediente')],['incidencias','Ausencias','RRHH',()=>can('incidencias')],['bajas','Bajas','RRHH',()=>can('bajas')],['comisiones','Comisiones','RRHH',()=>can('comisiones')],['nomina','Nómina','RRHH',()=>can('nomina')],
+ ['checks','Checks','App Rhyno',()=>can('checks')],['ventas','Ventas registradas','App Rhyno',()=>can('ventas')],['aclaraciones','Aclaraciones','App Rhyno',()=>can('aclaraciones')],['avisos','Avisos y promociones','App Rhyno',()=>can('avisos','crear')],
  ['rent','Rentabilidad','Administración',()=>can('rentabilidad')],['usuarios','Usuarios y permisos','Administración',()=>can('usuarios','crear')],['catalogos','Parámetros','Administración',()=>can('catalogos','editar')],
  ['inicio','Inicio','',()=>true]];
-const GRUPOS=['Operación','RRHH','Administración'];
+const GRUPOS=['Operación','RRHH','App Rhyno','Administración'];
 const mVis=k=>{const m=MODS.find(x=>x[0]===k);return!!(m&&m[3]())};
-const TODOS_MOD=['hc','checks','ventas','comisiones','kpis','incidencias','expediente','datos_personales','datos_bancarios','sueldos','imss','bajas','nomina','catalogos','usuarios','rentabilidad'];
-const MOD_NOM={hc:'Plantilla',checks:'Checks',ventas:'Ventas',comisiones:'Comisiones',kpis:'KPIs',incidencias:'Ausencias',expediente:'Expediente',datos_personales:'Datos personales',datos_bancarios:'Datos bancarios',sueldos:'Sueldos',imss:'Alta IMSS',ingresos:'Posibles ingresos',bajas:'Bajas',nomina:'Nómina',catalogos:'Catálogos',usuarios:'Usuarios',rentabilidad:'Rentabilidad'};
+const TODOS_MOD=['hc','checks','ventas','comisiones','kpis','incidencias','expediente','datos_personales','datos_bancarios','sueldos','imss','bajas','nomina','catalogos','usuarios','rentabilidad','aclaraciones','avisos'];
+const MOD_NOM={hc:'Plantilla',checks:'Checks',ventas:'Ventas',comisiones:'Comisiones',kpis:'KPIs',incidencias:'Ausencias',expediente:'Expediente',datos_personales:'Datos personales',datos_bancarios:'Datos bancarios',sueldos:'Sueldos',imss:'Alta IMSS',ingresos:'Posibles ingresos',bajas:'Bajas',nomina:'Nómina',catalogos:'Catálogos',usuarios:'Usuarios',rentabilidad:'Rentabilidad',aclaraciones:'Aclaraciones',avisos:'Avisos y promociones'};
 let ROLES=['admin','direccion','nomina','rrhh','gerente','supervisor','consulta','promotor'];
 const ROL_NOM={admin:'Administrador',direccion:'Dirección',nomina:'Nómina',rrhh:'Recursos Humanos',gerente:'Gerente',supervisor:'Supervisor',consulta:'Consulta general',promotor:'Promotor'};
 const IC={
@@ -368,6 +369,8 @@ const IC={
  filtro:'<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
  copiar:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
  imagen:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+ aclaraciones:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="7" x2="12" y2="11"/><line x1="12" y1="14" x2="12.01" y2="14"/>',
+ avisos:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
  menu:'<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>'
 };
 const svgI=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||''}</svg>`;
@@ -446,9 +449,9 @@ function descargar(nombre,txt,tipo){const a=document.createElement('a');a.href=U
 const drawAll=()=>Object.keys(TB).forEach(tdraw);
 document.addEventListener('click',e=>{const tr=e.target.closest&&e.target.closest('tr.clk');if(!tr)return;const T=TB[tr.dataset.tid];if(T&&T.onRow)T.onRow(T.view[+tr.dataset.k])});
 
-/* ===================== Regla de día válido (igual que Telefónica: 420 min, 360 en domingo) ===================== */
-const PAR0={min_minutos:420,min_minutos_domingo:360,dias_semana_completa:6,dias_no_encontrada:10};
-const CK={valido:'Válido',pocos:'Pocos minutos',sin_salida:'Sin salida',fuera:'Fuera de rango',justificado:'Justificado',sin_check:'Sin check',descanso:'Descanso'};
+/* ===================== Regla de día válido: 480 min en turnos dentro de rango (500 m) y al menos 1 trámite ===================== */
+const PAR0={min_minutos:480,min_minutos_domingo:480,tramites_min_dia:1,radio_m:500,dias_semana_completa:6,dias_no_encontrada:10};
+const CK={valido:'Válido',pocos:'Pocos minutos',sin_tramite:'Sin trámite',sin_salida:'Sin salida',fuera:'Fuera de rango',justificado:'Justificado',sin_check:'Sin check',descanso:'Descanso'};
 const horaMin=m=>m==null?'':`${Math.floor(m/60)}h ${pad(m%60)}`;
 // r = fila de bc_v_promotor_dia (entrada, salida, asistencia_valida, distancia_entrada_m, minutos, dia_valido) o undefined
 function clasifica(r,c,fecha,inc,P,hoy){
@@ -462,13 +465,14 @@ function clasifica(r,c,fecha,inc,P,hoy){
     if(!r.entrada)k='sin_check';
     else if(!r.salida)k=fecha===hoy?'curso':'sin_salida';
     else if(r.dia_valido)k='valido';
+    else if(r.en_rango!=null){k=!r.en_rango?'fuera':(minutos!=null&&minutos<min)?'pocos':(r.tramites===0&&fecha===hoy)?'curso':'sin_tramite'}
     else if(entFuera||(minutos!=null&&minutos>=min))k='fuera';
     else k='pocos';
   }
-  if(inc&&['pocos','sin_salida','fuera','sin_check'].includes(k))k='justificado';
+  if(inc&&['pocos','sin_salida','fuera','sin_check','sin_tramite'].includes(k))k='justificado';
   return{k,minutos,min};
 }
-const esFalta=k=>['pocos','sin_salida','fuera','sin_check'].includes(k);
+const esFalta=k=>['pocos','sin_salida','fuera','sin_check','sin_tramite'].includes(k);
 function calcComision(act,faltas){const t=tarifa(act),bruto=act*t,p=penalPct(faltas),pen=Math.round(bruto*p)/100;return{tarifa:t,tramo:tramo(act),pct:p,bruto,pen,comision:bruto-pen}}
 function lunes(sem,n){return addDays(sem,7*n)}
 
@@ -496,12 +500,12 @@ function comisionFila(c,sem,dias,ventas,incs,P,hoy){
 const D={ready:false,col:[],tiendas:[],dias:[],checks:[],ventas:[],incs:[],cuotas:{},par:{...PAR0},docs:[],exp:[],bajas:[],motivos:[],dp:{},db:{},sue:{},lotes:{},permRol:[],permUsr:[],desglose:[],me:null,nid:1000,hoy:null};
 const DEMO_USR={admin:'u-admin',direccion:'u-direccion',nomina:'u-nomina',rrhh:'u-rrhh',gerente:'u-g1',supervisor:'u-s1',consulta:'u-consulta',promotor:'u-p0'};
 const PERM_DEF={
-  promotor:{hc:'v:propio',checks:'v:propio',ventas:'v:propio',comisiones:'v:propio'},
-  supervisor:{hc:'v:equipo',checks:'v:equipo',ventas:'v:equipo',kpis:'v:equipo'},
-  gerente:{hc:'v:region',checks:'v:region',ventas:'v:region',kpis:'v:region',catalogos:'v:todo'},
-  rrhh:{hc:'vce:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'vce:todo',expediente:'vce:todo',datos_personales:'vce:todo',datos_bancarios:'vc:todo',sueldos:'vc:todo',imss:'vce:todo',bajas:'vce:todo',nomina:'v:todo',catalogos:'v:todo'},
-  nomina:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'ve:todo',expediente:'v:todo',datos_personales:'v:todo',datos_bancarios:'vce:todo',sueldos:'vce:todo',imss:'vce:todo',bajas:'v:todo',nomina:'vce:todo',catalogos:'v:todo'},
-  direccion:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',kpis:'v:todo',catalogos:'v:todo',rentabilidad:'v:todo'},
+  promotor:{hc:'v:propio',checks:'v:propio',ventas:'v:propio',comisiones:'v:propio',aclaraciones:'vc:propio'},
+  supervisor:{hc:'v:equipo',checks:'v:equipo',ventas:'v:equipo',kpis:'v:equipo',aclaraciones:'vc:equipo'},
+  gerente:{hc:'v:region',checks:'v:region',ventas:'v:region',kpis:'v:region',catalogos:'v:todo',aclaraciones:'vc:region'},
+  rrhh:{hc:'vce:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'vce:todo',expediente:'vce:todo',datos_personales:'vce:todo',datos_bancarios:'vc:todo',sueldos:'vc:todo',imss:'vce:todo',bajas:'vce:todo',nomina:'v:todo',catalogos:'v:todo',aclaraciones:'vce:todo',avisos:'vceb:todo'},
+  nomina:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',comisiones:'v:todo',kpis:'v:todo',incidencias:'ve:todo',expediente:'v:todo',datos_personales:'v:todo',datos_bancarios:'vce:todo',sueldos:'vce:todo',imss:'vce:todo',bajas:'v:todo',nomina:'vce:todo',catalogos:'v:todo',aclaraciones:'vce:todo'},
+  direccion:{hc:'v:todo',checks:'v:todo',ventas:'v:todo',kpis:'v:todo',catalogos:'v:todo',rentabilidad:'v:todo',aclaraciones:'v:todo',avisos:'v:todo'},
   consulta:{kpis:'v:todo',catalogos:'v:todo'},
   admin:Object.fromEntries(TODOS_MOD.map(m=>[m,'vceb:todo']))
 };
@@ -561,7 +565,7 @@ function demoInit(){
         const rows=[['entrada',en,dist]];
         if(sa&&minutos>300){rows.push(['comida',new Date(new Date(en).getTime()+270*60000).toISOString(),30]);rows.push(['regreso',new Date(new Date(en).getTime()+315*60000).toISOString(),30])}
         if(sa)rows.push(['salida',sa,kind==='fuera'?dist:Math.round(10+rnd()*90)]);
-        rows.forEach(([tipo,fh,d])=>D.checks.push({id:cid++,promotor_id:c.id,num_tienda:c.num_tienda,tipo,fecha_hora:fh,lat:t.lat+d/111320,lng:t.lng,distancia_m:d,dentro_rango:d<=t.radio_m,precision_m:10,dispositivo:'demo',foto:'demo/'+c.id+'/'+f+'_'+tipo}));
+        rows.forEach(([tipo,fh,d])=>D.checks.push({id:cid++,promotor_id:c.id,num_tienda:c.num_tienda,tipo,fecha_hora:fh,lat:t.lat+d/111320,lng:t.lng,distancia_m:d,dentro_rango:d<=t.radio_m,precision_m:d>400?220:10,app:d>400?'web':'apk',alerta:d>400?'Precisión baja ±220 m':null,dispositivo:'demo',foto:'demo/'+c.id+'/'+f+'_'+tipo}));
         D.dias.push({promotor_id:c.id,usuario:c.usuario,nombre:c.nombre,num_tienda:c.num_tienda,cadena:c.cadena,region:c.region,fecha:f,entrada:en,salida:sa,asistencia_valida:dist<=t.radio_m,distancia_entrada_m:dist,registradas:0,activadas:0,rechazadas:0,minutos:sa?minutos:null,dia_valido:false});
       }
       const bad=['pocos','sin_salida','fuera','nada'].includes(kind);
@@ -886,6 +890,19 @@ const Demo={
   async adminCrearUsuario(o){if(D.col.some(c=>c.usuario===o.usuario))throw new Error('El usuario '+o.usuario+' ya existe');const id='u-n'+(D.nid++);D.col.push({id,usuario:o.usuario,nombre:o.nombre,puesto:o.puesto||ROL_NOM[o.rol],rol:o.rol,num_empleado:null,num_tienda:o.num_tienda||null,supervisor_id:o.supervisor||null,region:o.region||null,dia_descanso:o.dia_descanso||null,estatus:'Activo',fecha_ingreso:o.fecha_ingreso||hoyMx(),fecha_baja:null,foto_perfil:null,creado:hoyMx()});return id},
   async adminClave(id,clave){if(String(clave).length<8)throw new Error('La contraseña debe tener al menos 8 caracteres')},
   async adminRol(id,rol){const c=dcol(id);if(c)c.rol=rol},
+  async adminReset(id){if(!dcol(id))throw new Error('Usuario no encontrado');return 'Rhyno2026'},
+  async adminLiberarCel(id){return 1},
+  async adminBorrar(id){const c=dcol(id);if(!c)throw new Error('Usuario no encontrado');if(D.checks.some(x=>x.promotor_id===id)||D.ventas.some(x=>x.promotor_id===id))throw new Error('Tiene checks, ventas o nómina registrados: dalo de baja en lugar de borrarlo');D.col=D.col.filter(x=>x.id!==id)},
+  _aclSeed(){if(D.acl)return;const ps=D.col.filter(c=>c.rol==='promotor'&&c.estatus==='Activo'),h=D.hoy,ts=(d,hh)=>d+'T'+String(hh).padStart(2,'0')+':15:00-06:00';
+    D.acl=[{id:1,colaborador_id:ps[0].id,tipo:'check',fecha:addDays(h,-2),referencia:null,motivo:'Sí estaba en tienda y salió fuera de rango',detalle:'El GPS marcaba la plaza de enfrente, estaba en el módulo desde las 9.',foto:null,estatus:'Abierta',respuesta:null,atendido_en:null,visto_en:null,creado_en:ts(addDays(h,-2),11)},
+      {id:2,colaborador_id:ps[1].id,tipo:'venta',fecha:addDays(h,-6),referencia:'18415077',motivo:'Bradescard no la reconoce (no encontrada)',detalle:'Tengo foto de la solicitud firmada.',foto:null,estatus:'En revisión',respuesta:'Lo estamos validando con Bradescard.',atendido_en:ts(addDays(h,-1),10),visto_en:null,creado_en:ts(addDays(h,-5),13)},
+      {id:3,colaborador_id:ps[2].id,tipo:'comision',fecha:addDays(h,-9),referencia:null,motivo:'Me pagaron menos de lo calculado',detalle:null,foto:null,estatus:'Resuelta',respuesta:'Se te pagaron 2 tarjetas que se activaron después del corte. Van en la próxima nómina.',atendido_en:ts(addDays(h,-3),12),visto_en:ts(addDays(h,-2),9),creado_en:ts(addDays(h,-8),18)}];
+    D.avisos=[{id:1,tipo:'promocion',titulo:'Doble comisión el fin de semana',texto:'Sábado y domingo cada tarjeta activada cuenta doble para tu tramo.',desde:addDays(h,-3),hasta:addDays(h,6),roles:['promotor'],activo:true,creado_en:ts(addDays(h,-3),9)}]},
+  async aclaraciones(desde){this._aclSeed();return D.acl.filter(a=>!desde||a.creado_en.slice(0,10)>=desde).map(a=>{const c=dcol(a.colaborador_id)||{};return{...a,nombre:c.nombre,usuario:c.usuario,num_tienda:c.num_tienda}})},
+  async responderAclaracion(id,estatus,respuesta){this._aclSeed();const a=D.acl.find(x=>x.id===id);if(!a)throw new Error('No encontrada');if(['Resuelta','Rechazada'].includes(estatus)&&!String(respuesta||'').trim())throw new Error('Escribe la respuesta para el colaborador');Object.assign(a,{estatus,respuesta:respuesta||null,atendido_en:new Date().toISOString(),visto_en:null})},
+  async avisosTodos(){this._aclSeed();return D.avisos.map(a=>({...a}))},
+  async guardarAviso(o){this._aclSeed();if(o.id){Object.assign(D.avisos.find(a=>a.id===o.id),o)}else D.avisos.unshift({...o,id:D.nid++,creado_en:new Date().toISOString()})},
+  async borrarAviso(id){this._aclSeed();D.avisos=D.avisos.filter(a=>a.id!==id)},
   async adminRolNuevo(rol,descripcion){await this.roles();rol=rol.trim().toLowerCase();if(!/^[a-z][a-z0-9_]{2,30}$/.test(rol))throw new Error('Nombre de rol inválido');if(!D.roles.some(r=>r.rol===rol))D.roles.push({rol,descripcion});else D.roles.find(r=>r.rol===rol).descripcion=descripcion}
 };
 
@@ -944,7 +961,7 @@ const Real={
   // --- checks ---
   async checksSemana(sem,uno){
     const fin=addDays(sem,6);
-    const dias=await this._all(()=>{let q=this.sb.from('bc_v_promotor_dia').select('promotor_id,usuario,nombre,num_tienda,cadena,region,fecha,entrada,salida,asistencia_valida,distancia_entrada_m,registradas,activadas,rechazadas,minutos,dia_valido').gte('fecha',sem).lte('fecha',fin).order('promotor_id').order('fecha');if(uno)q=q.eq('promotor_id',uno);return q});
+    const dias=await this._all(()=>{let q=this.sb.from('bc_v_promotor_dia').select('promotor_id,usuario,nombre,num_tienda,cadena,region,fecha,entrada,salida,asistencia_valida,distancia_entrada_m,registradas,activadas,rechazadas,minutos,dia_valido,en_rango,tramites').gte('fecha',sem).lte('fecha',fin).order('promotor_id').order('fecha');if(uno)q=q.eq('promotor_id',uno);return q});
     let colabs=(await this._colabs()).filter(c=>c.rol==='promotor'&&(!uno||c.id===uno));
     if(!colabs.length){const m=new Map();dias.forEach(d=>m.set(d.promotor_id,{id:d.promotor_id,nombre:d.nombre,num_tienda:d.num_tienda,tienda:'',cadena:d.cadena,region:d.region,rol:'promotor',dia_descanso:null,fecha_ingreso:'0000',fecha_baja:null,num_empleado:''}));colabs=[...m.values()]}
     let incs=[];if(can('incidencias'))incs=incDias(await this._r(this.sb.from('bc_incidencias').select('id,colaborador_id,fecha,fecha_fin,con_goce,motivo,estado,capturado_por,capturado_en,revisado_por,revisado_en').lte('fecha',fin).gte('fecha_fin',sem))).filter(i=>i.fecha>=sem&&i.fecha<=fin);
@@ -952,7 +969,7 @@ const Real={
     const params={...PAR0};pr.forEach(p=>{params[p.clave]=+p.valor});
     return{colabs,dias,incs,params};
   },
-  async checksDia(id,f){return this._r(this.sb.from('bc_checks').select('id,tipo,fecha_hora,distancia_m,dentro_rango,num_tienda,foto').eq('promotor_id',id).gte('fecha_hora',f+'T00:00:00-06:00').lt('fecha_hora',addDays(f,1)+'T00:00:00-06:00').order('fecha_hora'))},
+  async checksDia(id,f){return this._r(this.sb.from('bc_checks').select('id,tipo,fecha_hora,distancia_m,dentro_rango,num_tienda,foto,precision_m,app,mock,alerta').eq('promotor_id',id).gte('fecha_hora',f+'T00:00:00-06:00').lt('fecha_hora',addDays(f,1)+'T00:00:00-06:00').order('fecha_hora'))},
   async urlFoto(path){const{data,error}=await this.sb.storage.from('bc-fotos').createSignedUrl(path,3600);if(error)throw wrap(error);return data.signedUrl},
   // --- incidencias ---
   async incidencias(){
@@ -1012,7 +1029,7 @@ const Real={
   async ingresosBid(){const r=await this._all(()=>this.sb.from('bc_staff_bid').select('num_bid,fecha_ingreso').order('num_bid'));return Object.fromEntries(r.filter(x=>x.num_bid&&x.fecha_ingreso).map(x=>[x.num_bid,x.fecha_ingreso]))},
   // bc_rentabilidad(p_mes): un solo objeto jsonb (estado de resultados del mes)
   async rentabilidad(mes){const{data,error}=await this.sb.rpc('bc_rentabilidad',{p_mes:mes});if(error)throw wrap(error);return data},
-  async vistaDias(desde,hasta){return this._all(()=>this.sb.from('bc_v_promotor_dia').select('promotor_id,usuario,nombre,num_tienda,cadena,region,fecha,entrada,salida,asistencia_valida,distancia_entrada_m,registradas,activadas,rechazadas,minutos,dia_valido').gte('fecha',desde).lte('fecha',hasta).order('promotor_id').order('fecha'))},
+  async vistaDias(desde,hasta){return this._all(()=>this.sb.from('bc_v_promotor_dia').select('promotor_id,usuario,nombre,num_tienda,cadena,region,fecha,entrada,salida,asistencia_valida,distancia_entrada_m,registradas,activadas,rechazadas,minutos,dia_valido,en_rango,tramites').gte('fecha',desde).lte('fecha',hasta).order('promotor_id').order('fecha'))},
   async cuotasRaw(desde,hasta){return this._all(()=>this.sb.from('bc_cuotas').select('promotor_id,semana,cuota').gte('semana',mondayOf(desde)).lte('semana',hasta).order('promotor_id').order('semana'))},
   // --- bajas ---
   async bajas(){return this._r(this.sb.from('bc_bajas').select('id,colaborador_id,fecha_baja,ultimo_dia,motivo,comentarios,capturado_por,capturado_en,anulada,anulada_por,anulada_en,motivo_anulacion,colaborador:bc_colaboradores!colaborador_id(nombre,num_empleado)').order('fecha_baja',{ascending:false})).then(r=>r.map(b=>({...b,nombre:(b.colaborador||{}).nombre||'',num_empleado:(b.colaborador||{}).num_empleado||''})))},
@@ -1046,6 +1063,15 @@ const Real={
   async adminUsuarios(){const{data,error}=await this.sb.rpc('bc_admin_usuarios');if(error)throw wrap(error);return data||[]},
   async adminCrearUsuario(o){const{data,error}=await this.sb.rpc('bc_admin_crear_usuario',{p_usuario:o.usuario,p_nombre:o.nombre,p_rol:o.rol,p_clave:o.clave,p_puesto:o.puesto||null,p_num_tienda:o.num_tienda||null,p_region:o.region||null,p_supervisor:o.supervisor||null,p_dia_descanso:o.dia_descanso||null,p_fecha_ingreso:o.fecha_ingreso||null,p_num_bid:o.num_bid||null});if(error)throw wrap(error);return data},
   async adminClave(id,clave){const{error}=await this.sb.rpc('bc_admin_clave',{p_id:id,p_clave:clave});if(error)throw wrap(error)},
+  async adminReset(id){const{data,error}=await this.sb.rpc('bc_restablecer_clave',{p_id:id});if(error)throw wrap(error);return data},
+  async adminLiberarCel(id){const{data,error}=await this.sb.rpc('bc_liberar_celular',{p_id:id});if(error)throw wrap(error);return data},
+  async adminBorrar(id){const{error}=await this.sb.rpc('bc_borrar_usuario',{p_id:id});if(error)throw wrap(error)},
+  async aclaraciones(desde){let q=this.sb.from('bc_aclaraciones').select('*,c:bc_colaboradores!bc_aclaraciones_colaborador_id_fkey(nombre,usuario,num_tienda)').order('creado_en',{ascending:false}).limit(1000);if(desde)q=q.gte('creado_en',desde+'T00:00:00-06:00');
+    return (await this._r(q)).map(a=>({...a,nombre:a.c&&a.c.nombre,usuario:a.c&&a.c.usuario,num_tienda:a.c&&a.c.num_tienda}))},
+  async responderAclaracion(id,estatus,respuesta){const{error}=await this.sb.from('bc_aclaraciones').update({estatus,respuesta:respuesta||null}).eq('id',id);if(error)throw wrap(error)},
+  async avisosTodos(){return this._r(this.sb.from('bc_avisos').select('*').order('creado_en',{ascending:false}).limit(200))},
+  async guardarAviso(o){const{id,...r}=o;const{error}=id?await this.sb.from('bc_avisos').update(r).eq('id',id):await this.sb.from('bc_avisos').insert(r);if(error)throw wrap(error)},
+  async borrarAviso(id){const{error}=await this.sb.from('bc_avisos').delete().eq('id',id);if(error)throw wrap(error)},
   async adminRol(id,rol){const{error}=await this.sb.rpc('bc_admin_rol',{p_id:id,p_rol:rol});if(error)throw wrap(error)},
   async adminRolNuevo(rol,descripcion){const{error}=await this.sb.rpc('bc_admin_rol_nuevo',{p_rol:rol,p_descripcion:descripcion});if(error)throw wrap(error)}
 };
@@ -1059,7 +1085,8 @@ const GATE={colaboradores:'hc',datosPersonales:'datos_personales',guardarDatosPe
  nominaPrevia:'nomina',nominaCerrar:['nomina','crear'],tiendas:'catalogos',guardarTienda:['catalogos','editar'],cuotas:'catalogos',guardarCuota:['kpis','editar'],parametros:'catalogos',guardarParametro:['catalogos','editar'],
  permisosRol:'usuarios',guardarPermisoRol:['usuarios','editar'],permisosUsuario:'usuarios',guardarPermisoUsuario:['usuarios','editar'],borrarPermisoUsuario:['usuarios','editar'],colabsLista:'usuarios',
  posiblesIngresos:['hc','crear'],curpsRegistrados:['hc','crear'],guardarIngreso:['hc','crear'],borrarIngreso:['hc','crear'],confirmarIngreso:['hc','crear'],imssTodo:'imss',imssDe:'imss',guardarImss:['imss','crear'],guardarValor:['catalogos','editar'],
- tablero:'kpis',roles:'usuarios',adminUsuarios:['usuarios','crear'],adminCrearUsuario:['usuarios','crear'],adminClave:['usuarios','crear'],adminRol:['usuarios','crear'],adminRolNuevo:['usuarios','crear']};
+ tablero:'kpis',roles:'usuarios',adminUsuarios:['usuarios','crear'],adminCrearUsuario:['usuarios','crear'],adminClave:['usuarios','crear'],adminRol:['usuarios','crear'],adminRolNuevo:['usuarios','crear'],adminReset:['usuarios','crear'],adminLiberarCel:['usuarios','crear'],adminBorrar:['usuarios','borrar'],
+ aclaraciones:'aclaraciones',responderAclaracion:['aclaraciones','editar'],avisosTodos:'avisos',guardarAviso:['avisos','crear'],borrarAviso:['avisos','borrar']};
 const IMPL=DEMO?Demo:Real;
 const API=new Proxy(IMPL,{get(t,k){
   const f=t[k];if(typeof f!=='function')return f;
@@ -1298,9 +1325,9 @@ async function fichaSU(c,el,nuevo){
   if(cr)$('#fnuevo',el).onclick=()=>fichaSU(c,el,true);
 }
 /* ===================== Detalle de checks ===================== */
-const CK_TXT={valido:'Válido',pocos:'Pocos min.',sin_salida:'Sin salida',fuera:'Fuera de rango',justificado:'Justificado',sin_check:'Sin check',descanso:'Descanso',curso:'En curso',futuro:'—',na:'—'};
+const CK_TXT={valido:'Válido',pocos:'Pocos min.',sin_tramite:'Sin trámite',sin_salida:'Sin salida',fuera:'Fuera de rango',justificado:'Justificado',sin_check:'Sin check',descanso:'Descanso',curso:'En curso',futuro:'—',na:'—'};
 const ckCell=(x,attrs)=>{const t=`<span>${CK_TXT[x.k]||'—'}</span>${x.minutos!=null&&['valido','pocos'].includes(x.k)?`<small>${horaMin(x.minutos)}</small>`:''}`;return `<${attrs?'button':'div'} class="ck ${x.k}" ${attrs||''}>${t}</${attrs?'button':'div'}>`};
-const ckLeyenda=()=>`<div class="leg" aria-label="Leyenda">${['valido','pocos','sin_salida','fuera','justificado','sin_check','descanso'].map(k=>`<span class="ck ${k}">${CK[k]}</span>`).join('')}</div>`;
+const ckLeyenda=()=>`<div class="leg" aria-label="Leyenda">${['valido','pocos','sin_tramite','sin_salida','fuera','justificado','sin_check','descanso'].map(k=>`<span class="ck ${k}">${CK[k]}</span>`).join('')}</div>`;
 VIEWS.checks=async()=>{M.ck={sem:mondayOf(hoyMx())};S.post=ckDraw;return `<div class="card"><div id="cksn"></div><div id="ckleg"></div><div id="ckt">${spinner()}</div></div>`};
 async function ckNav(d){const W0=mondayOf(hoyMx());M.ck.sem=d===0?W0:addDays(M.ck.sem,7*d);if(M.ck.sem>W0)M.ck.sem=W0;ckDraw()}
 async function ckDraw(){
@@ -1316,7 +1343,7 @@ async function ckDraw(){
     for(let i=0;i<7;i++){const f=addDays(sem,i);cols.push({h:`${DIAS_C[i+1]} ${f.slice(8)}`,v:r=>{const x=r.days[f];return(CK_TXT[x.k]||'')+(x.minutos!=null?' '+horaMin(x.minutos):'')},r:r=>{const x=r.days[f];return['futuro','na'].includes(x.k)?'<span class="mut">—</span>':ckCell(x,`onclick="ckDetalle('${r.c.id}','${f}')" aria-label="${esc(r.c.nombre)}, ${fDia(f)}: ${CK_TXT[x.k]}"`)}})}
     cols.push({h:'Días pagables',v:r=>r.val},{h:'Faltas',v:r=>r.falt,r:r=>r.falt?`<b style="color:#9B1F1A">${r.falt}</b>`:'0'});
     cols.forEach(c=>{if(c.h.match(/^(Lun|Mar|Mié|Jue|Vie|Sáb|Dom) /))c.cls='d'});
-    setHtml('ckt',`<p class="sub">Válido = entrada y salida en rango con ${b.params.min_minutos} minutos o más (${b.params.min_minutos_domingo} en domingo). Toca una celda para ver el detalle.</p>`+tbl('ckg',cols,rows,{sort:0,file:'checks_'+sem,maxh:'66vh',cls:'cg'}));tdraw('ckg');
+    setHtml('ckt',`<p class="sub">Válido = ${b.params.min_minutos} minutos o más en turnos con entrada y salida a menos de ${b.params.radio_m||500} m, y al menos ${b.params.tramites_min_dia||1} trámite en el día. Toca una celda para ver el detalle.</p>`+tbl('ckg',cols,rows,{sort:0,file:'checks_'+sem,maxh:'66vh',cls:'cg'}));tdraw('ckg');
   }catch(e){setHtml('ckt',`<div class="msg err">${esc(errTxt(e))}</div>`)}
 }
 async function ckDetalle(id,f){
@@ -1327,8 +1354,8 @@ async function ckDetalle(id,f){
     const ch=await API.checksDia(id,f),en=ch.find(k=>k.tipo==='entrada'),sa=[...ch].reverse().find(k=>k.tipo==='salida');
     const fotos=await Promise.all([en,sa].map(async k=>{if(!k||!k.foto)return null;try{return await API.urlFoto(k.foto)}catch(e){return null}}));
     const selfie=(k,u,t)=>k?`<div><div class="mut" style="font-size:12px">Selfie de ${t}</div>${u?`<img src="${esc(u)}" alt="Selfie de ${t}" style="width:100%;max-width:260px;border-radius:12px">`:'<div class="selfie">Selfie (demo)</div>'}</div>`:'';
-    setHtml('ckd',`<dl class="kv"><dt>Entrada</dt><dd>${hhmm(en&&en.fecha_hora)}${en?` · ${en.dentro_rango?'en rango':'fuera de rango'}`:''}</dd><dt>Salida</dt><dd>${sa?hhmm(sa.fecha_hora)+` · ${sa.dentro_rango?'en rango':'fuera de rango'}`:'—'}</dd><dt>Minutos en tienda</dt><dd>${x.minutos!=null?`${x.minutos} (${horaMin(x.minutos)})`:'—'}${x.min?` · mínimo ${x.min}`:''}</dd><dt>Distancia a la tienda</dt><dd>${en?`${Math.round(en.distancia_m)} m (radio permitido 150 m)`:'—'}</dd>${inc?`<dt>Incidencia</dt><dd>${esc(inc.motivo)} · ${pill(inc.estado,inc.estado==='Aprobada'?'verde':'amar')}</dd>`:''}</dl>
-      ${ch.length?`<h4 style="margin:14px 0 6px">Registros del día</h4><table class="dt"><thead><tr><th class="t"><button>Tipo</button></th><th class="t"><button>Hora</button></th><th><button>Distancia</button></th><th class="t"><button>Rango</button></th></tr></thead><tbody>${ch.map(k=>`<tr><td class="t">${esc(k.tipo[0].toUpperCase()+k.tipo.slice(1))}</td><td class="t">${hhmm(k.fecha_hora)}</td><td>${Math.round(k.distancia_m)} m</td><td class="t">${k.dentro_rango?pill('En rango','verde'):pill('Fuera','rojo')}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">No hay registros de check ese día.</p>'}
+    setHtml('ckd',`<dl class="kv"><dt>Entrada</dt><dd>${hhmm(en&&en.fecha_hora)}${en?` · ${en.dentro_rango?'en rango':'fuera de rango'}`:''}</dd><dt>Salida</dt><dd>${sa?hhmm(sa.fecha_hora)+` · ${sa.dentro_rango?'en rango':'fuera de rango'}`:'—'}</dd><dt>Minutos en tienda</dt><dd>${x.minutos!=null?`${x.minutos} (${horaMin(x.minutos)})`:'—'}${x.min?` · mínimo ${x.min}`:''}</dd><dt>Distancia a la tienda</dt><dd>${en?`${Math.round(en.distancia_m)} m (radio permitido ${b.params.radio_m||500} m)`:'—'}</dd><dt>Trámites del día</dt><dd>${r&&r.tramites!=null?r.tramites:'—'} · mínimo ${b.params.tramites_min_dia||1}</dd><dt>Cómo se cuenta</dt><dd>Suma de turnos entrada→salida con las dos marcas en rango. La comida no se descuenta.</dd>${inc?`<dt>Incidencia</dt><dd>${esc(inc.motivo)} · ${pill(inc.estado,inc.estado==='Aprobada'?'verde':'amar')}</dd>`:''}</dl>
+      ${ch.length?`<h4 style="margin:14px 0 6px">Registros del día</h4><table class="dt"><thead><tr><th class="t"><button>Tipo</button></th><th class="t"><button>Hora</button></th><th><button>Distancia</button></th><th><button>Precisión</button></th><th class="t"><button>Rango</button></th><th class="t"><button>Origen</button></th><th class="t"><button>Alerta</button></th></tr></thead><tbody>${ch.map(k=>`<tr><td class="t">${esc(k.tipo[0].toUpperCase()+k.tipo.slice(1))}</td><td class="t">${hhmm(k.fecha_hora)}</td><td>${Math.round(k.distancia_m)} m</td><td>${k.precision_m!=null?'±'+Math.round(k.precision_m)+' m':'—'}</td><td class="t">${k.dentro_rango?pill('En rango','verde'):pill('Fuera','rojo')}</td><td class="t">${k.app==='apk'?'App':'Web'}</td><td class="t">${k.alerta?pill(k.alerta,'rojo'):'<span class="mut">—</span>'}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">No hay registros de check ese día.</p>'}
       <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px">${selfie(en,fotos[0],'entrada')}${selfie(sa,fotos[1],'salida')}</div>`);
   }catch(e){setHtml('ckd',`<div class="msg err">${esc(errTxt(e))}</div>`)}
 }
@@ -1911,7 +1938,7 @@ function piConfirmar(r,listo=piCarga){
   const bk=modal(`<h2>Confirmar ingreso</h2><p><b>${esc(r.nombre)}</b> · ${esc(r.puesto||'')}${r.num_tienda?' · tienda '+esc(r.num_tienda):''}</p>
    ${falta.length?`<div class="msg warn">Faltan datos: ${esc(falta.join(', '))}. Puedes confirmar y completarlos después en su ficha.</div>`:'<div class="msg ok">Datos completos.</div>'}
    <form id="pcf" autocomplete="off">${field('Usuario','pc_u','text',usrSug(r.nombre),'required pattern="[a-z0-9][a-z0-9_.\\-]{2,40}" autocapitalize="off" spellcheck="false"')}<div class="mut" style="font-size:12.5px">Entra con usuario${esc(CFG.dominio)}</div>
-   ${claveField('pc_c')}${field('Fecha de ingreso','pc_f','date',r.fecha_programada&&r.fecha_programada<=hoy?r.fecha_programada:hoy,`max="${addDays(hoy,30)}" required`)}
+   ${r.rol==='promotor'?`<input type="hidden" id="pc_c" value="Rhyno2026"><div class="msg info">Contraseña inicial: <b>Rhyno2026</b>. Al entrar a Rhyno se le pide cambiarla. Su usuario pasa a ser su BID de Bradescard en cuanto lo captures en su ficha.</div>`:claveField('pc_c')}${field('Fecha de ingreso','pc_f','date',r.fecha_programada&&r.fecha_programada<=hoy?r.fecha_programada:hoy,`max="${addDays(hoy,30)}" required`)}
    <div id="pcerr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn verde" type="submit">Crear alta</button></div></form>`,{label:'Confirmar ingreso'});
   $('#pcf',bk).onsubmit=async e=>{e.preventDefault();const u=$('#pc_u',bk).value.trim().toLowerCase(),c=$('#pc_c',bk).value.trim(),f=$('#pc_f',bk).value;
     if(!/^[a-z0-9][a-z0-9_.-]{2,40}$/.test(u)){$('#pcerr',bk).innerHTML='<div class="msg err">Usuario: minúsculas, números, punto, guion o guion bajo (3 a 40).</div>';return}
@@ -2010,7 +2037,7 @@ function certPrevia(bk,rows,listo){
   const corre=async alta=>{$$('#cx_r button',bk).forEach(b=>b.disabled=true);const fi=$('#cx_fi',bk).value,res=[];
     for(const r of ok){setHtml('cx_e',`<div class="msg info">Procesando ${res.length+1} de ${ok.length}…</div>`);
       let id=null;try{id=await API.guardarIngreso(aIngreso(r));
-        if(alta){const c=genClave();await API.confirmarIngreso(id,r.usuario,c,fi||r.fecha_ingreso);res.push({nombre:r.nombre,usuario:r.usuario,correo_acceso:r.usuario+CFG.dominio,clave:c,res:'Alta creada'})}
+        if(alta){const c=r.rol==='promotor'?'Rhyno2026':genClave();await API.confirmarIngreso(id,r.usuario,c,fi||r.fecha_ingreso);res.push({nombre:r.nombre,usuario:r.usuario,correo_acceso:r.usuario+CFG.dominio,clave:c,res:'Alta creada'})}
         else res.push({nombre:r.nombre,usuario:'',correo_acceso:'',clave:'',res:'Guardado como posible ingreso'})}
       catch(x){res.push({nombre:r.nombre,usuario:'',correo_acceso:'',clave:'',res:(id?'Quedó como posible ingreso; no se creó el alta: ':'Error: ')+errTxt(x)})}}
     closeModal(bk);const nOk=res.filter(x=>x.res==='Alta creada').length;
@@ -2116,6 +2143,55 @@ function catParam(p){
 /* ===================== Usuarios y permisos ===================== */
 const ALC={todo:'todo',region:'región',equipo:'equipo',propio:'propio'};
 const permTxt=p=>!p||!p.ver?'—':['V',p.crear&&'C',p.editar&&'E',p.borrar&&'B'].filter(Boolean).join(' ')+' · '+ALC[p.alcance];
+/* ===================== Aclaraciones (desde la app Rhyno) ===================== */
+const ACL_TIPO={check:'Check',venta:'Venta o trámite',comision:'Comisión',nomina:'Nómina',otro:'Otro'};
+const ACL_EST=['Abierta','En revisión','Resuelta','Rechazada'],ACL_CLS={Abierta:'amar','En revisión':'azul',Resuelta:'verde',Rechazada:'rojo'};
+VIEWS.aclaraciones=async()=>{M.acl={desde:addDays(hoyMx(),-60),est:'pend',tipo:'',rows:[]};S.post=aclCarga;
+  return `<div class="card"><p class="sub">Lo que los promotores piden revisar desde la app: checks fuera de rango, ventas que Bradescard no reconoce, comisiones o nómina. La respuesta les llega como aviso al abrir Rhyno.</p><div class="fil">${finp('Desde','aclD','date',M.acl.desde,"M.acl.desde=this.value;aclCarga()",`max="${hoyMx()}"`)}<div><label for="aclT">Tipo</label><select id="aclT" onchange="M.acl.tipo=this.value;aclDraw()"><option value="">Todos</option>${Object.entries(ACL_TIPO).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></div></div><div id="aclc"></div><div id="aclt">${spinner()}</div></div>`};
+async function aclCarga(){setHtml('aclt',spinner());try{M.acl.rows=await API.aclaraciones(M.acl.desde);aclDraw()}catch(e){setHtml('aclt',`<div class="msg err">${esc(errTxt(e))}</div>`)}}
+function aclDraw(){
+  const m=M.acl,base=m.rows.filter(a=>!m.tipo||a.tipo===m.tipo),pend=a=>a.estatus==='Abierta'||a.estatus==='En revisión';
+  const F={pend:[pend,'Pendientes'],Resuelta:[a=>a.estatus==='Resuelta','Resueltas'],Rechazada:[a=>a.estatus==='Rechazada','Rechazadas'],todas:[()=>true,'Todas']};
+  setHtml('aclc',`<div class="seg" role="group" aria-label="Filtrar por estatus">${Object.entries(F).map(([k,[f,t]])=>`<button aria-pressed="${m.est===k}" onclick="M.acl.est='${k}';aclDraw()">${t} (${base.filter(f).length})</button>`).join('')}</div>`);
+  const rows=base.filter(F[m.est][0]),ed=can('aclaraciones','editar');
+  setHtml('aclt',tbl('aclg',[{h:'Fecha',t:1,v:r=>r.creado_en,r:r=>fCorta(mxDate(r.creado_en))},{h:'Colaborador',t:1,v:r=>r.nombre||''},{h:'Tienda',t:1,v:r=>r.num_tienda||''},{h:'Tipo',t:1,v:r=>ACL_TIPO[r.tipo]||r.tipo},{h:'Motivo',t:1,v:r=>r.motivo},{h:'Referencia',t:1,v:r=>r.referencia||''},{h:'Del día',t:1,v:r=>r.fecha||'',r:r=>r.fecha?fCorta(r.fecha):'—'},
+    {h:'Estatus',t:1,v:r=>r.estatus,r:r=>pill(r.estatus,ACL_CLS[r.estatus]||'gris')},{h:'Respuesta',t:1,v:r=>r.respuesta||'',r:r=>r.respuesta?esc(r.respuesta.length>60?r.respuesta.slice(0,60)+'…':r.respuesta)+(r.atendido_en&&!r.visto_en?' <span class="mut">(sin leer)</span>':''):'<span class="mut">—</span>'},
+    {h:'',t:1,v:()=>'',r:r=>`<button class="btn sec sm" onclick="aclVer(${r.id})">${ed?'Atender':'Ver'}</button>`}],rows,{sort:0,dir:-1,file:'aclaraciones',cls:'fc'})+(rows.length?'':'<p class="mut">No hay aclaraciones en este filtro.</p>'));tdraw('aclg');
+}
+async function aclVer(id){
+  const a=M.acl.rows.find(x=>x.id===id);if(!a)return;const ed=can('aclaraciones','editar');
+  const bk=modal(`<h2>${esc(ACL_TIPO[a.tipo]||a.tipo)} · ${esc(a.nombre||'')}</h2><div class="mut">${esc(a.usuario||'')}${a.num_tienda?' · tienda '+esc(a.num_tienda):''} · enviada ${fCorta(mxDate(a.creado_en))} ${hhmm(a.creado_en)}</div>
+    <dl class="kv" style="margin-top:10px"><dt>Motivo</dt><dd>${esc(a.motivo)}</dd><dt>Referencia</dt><dd>${esc(a.referencia||'—')}</dd><dt>Día</dt><dd>${a.fecha?esc(fDia(a.fecha,{weekday:'long',day:'numeric',month:'long'})):'—'}</dd><dt>Explicación</dt><dd>${esc(a.detalle||'—')}</dd></dl><div id="aclf"></div>
+    ${ed?`<form id="aclfm">${selField('Estatus','acl_e',ACL_EST,a.estatus==='Abierta'?'En revisión':a.estatus)}${field('Respuesta para el promotor','acl_r','textarea',a.respuesta||'','maxlength="1000" rows="3" placeholder="Explica qué se revisó y qué se va a hacer"')}<div id="aclerr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`
+      :`<dl class="kv"><dt>Estatus</dt><dd>${pill(a.estatus,ACL_CLS[a.estatus]||'gris')}</dd><dt>Respuesta</dt><dd>${esc(a.respuesta||'—')}</dd></dl><div class="acts"><button class="btn sec" data-close>Cerrar</button></div>`}`,{label:'Aclaración'});
+  if(a.foto){try{const u=await API.urlFoto(a.foto);setHtml('aclf',`<div class="mut" style="font-size:12px">Evidencia</div><img src="${esc(u)}" alt="Foto de evidencia" style="width:100%;max-width:320px;border-radius:12px">`)}catch(e){}}
+  if(ed)$('#aclfm',bk).onsubmit=async e=>{e.preventDefault();try{await API.responderAclaracion(id,$('#acl_e',bk).value,$('#acl_r',bk).value.trim());closeModal(bk);toast('Aclaración guardada');aclCarga()}catch(x){$('#aclerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
+
+/* ===================== Avisos y promociones (ventana al abrir la app) ===================== */
+VIEWS.avisos=async()=>{M.av={rows:[]};S.post=avCarga;return `<div class="card"><p class="sub">Los promotores ven estos avisos en una ventana al abrir la app Rhyno, solo durante la vigencia. Las cuotas, el nivel de comisión y los trámites sin primera compra se les avisan solos.</p>${can('avisos','crear')?'<div class="tools"><button class="btn" onclick="avForm()">Nuevo aviso</button></div>':''}<div id="avt">${spinner()}</div></div>`};
+async function avCarga(){try{M.av.rows=await API.avisosTodos();avDraw()}catch(e){setHtml('avt',`<div class="msg err">${esc(errTxt(e))}</div>`)}}
+function avDraw(){
+  const hoy=hoyMx(),vig=a=>a.activo&&a.desde<=hoy&&a.hasta>=hoy,ed=can('avisos','editar'),br=can('avisos','borrar');
+  setHtml('avt',tbl('avg',[{h:'Tipo',t:1,v:r=>r.tipo,r:r=>pill(r.tipo==='promocion'?'Promoción':'Aviso',r.tipo==='promocion'?'amar':'azul')},{h:'Título',t:1,v:r=>r.titulo},{h:'Texto',t:1,v:r=>r.texto,r:r=>esc(r.texto.length>70?r.texto.slice(0,70)+'…':r.texto)},
+    {h:'Vigencia',t:1,v:r=>r.desde,r:r=>fCorta(r.desde)+' – '+fCorta(r.hasta)},{h:'Para',t:1,v:r=>(r.roles||[]).map(x=>ROL_NOM[x]||x).join(', ')},{h:'Estado',t:1,v:r=>vig(r)?'Visible':r.activo?'Fuera de vigencia':'Apagado',r:r=>vig(r)?pill('Visible hoy','verde'):pill(r.activo?'Fuera de vigencia':'Apagado','gris')},
+    {h:'',t:1,v:()=>'',r:r=>`${ed?`<button class="btn sec sm" onclick="avForm(${r.id})">Editar</button> <button class="btn sec sm" onclick="avOnOff(${r.id})">${r.activo?'Apagar':'Encender'}</button>`:''}${br?` <button class="btn sec sm" onclick="avBorrar(${r.id})">Borrar</button>`:''}`}],M.av.rows,{sort:3,dir:-1,file:'avisos',cls:'fc'})+(M.av.rows.length?'':'<p class="mut">Aún no hay avisos.</p>'));tdraw('avg');
+}
+function avForm(id){
+  const hoy=hoyMx(),a=id?M.av.rows.find(x=>x.id===id):{tipo:'promocion',titulo:'',texto:'',desde:hoy,hasta:addDays(hoy,7),roles:['promotor'],activo:true};
+  const bk=modal(`<h2>${id?'Editar aviso':'Nuevo aviso'}</h2><form id="avf">${selField('Tipo','av_t',[['promocion','Promoción'],['aviso','Aviso']],a.tipo)}${field('Título','av_ti','text',a.titulo,'required minlength="3" maxlength="80"')}${field('Texto','av_x','textarea',a.texto,'required maxlength="600" rows="3"')}
+    <div class="fil">${field('Desde','av_d','date',a.desde,'required')}${field('Hasta','av_h','date',a.hasta,'required')}</div>
+    <div class="lb">Lo ven</div><div class="seg" style="gap:14px;margin:6px 0">${['promotor','supervisor','gerente'].map(r=>`<label><input type="checkbox" class="av_r" value="${r}" ${(a.roles||[]).includes(r)?'checked':''}> ${ROL_NOM[r]}</label>`).join('')}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="av_a" style="width:auto;min-height:0" ${a.activo?'checked':''}> Encendido</label><div id="averr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`,{label:'Aviso'});
+  $('#avf',bk).onsubmit=async e=>{e.preventDefault();const roles=$$('.av_r',bk).filter(x=>x.checked).map(x=>x.value),d=$('#av_d',bk).value,h=$('#av_h',bk).value;
+    if(!roles.length){$('#averr',bk).innerHTML='<div class="msg err">Elige al menos a quién va dirigido.</div>';return}
+    if(h<d){$('#averr',bk).innerHTML='<div class="msg err">La fecha final no puede ser antes de la inicial.</div>';return}
+    try{await API.guardarAviso({...(id?{id}:{}),tipo:$('#av_t',bk).value,titulo:$('#av_ti',bk).value.trim(),texto:$('#av_x',bk).value.trim(),desde:d,hasta:h,roles,activo:$('#av_a',bk).checked});closeModal(bk);toast('Aviso guardado');avCarga()}
+    catch(x){$('#averr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
+async function avOnOff(id){const a=M.av.rows.find(x=>x.id===id);try{await API.guardarAviso({id,activo:!a.activo});avCarga()}catch(e){toast(errTxt(e))}}
+async function avBorrar(id){if(!await confirmar('Borrar aviso','El aviso deja de mostrarse y se borra.','Borrar','rojo'))return;try{await API.borrarAviso(id);toast('Aviso borrado');avCarga()}catch(e){toast(errTxt(e))}}
+
 VIEWS.usuarios=async()=>{M.us={tab:'cuentas'};S.post=usDraw;return `<div class="card"><div class="seg" id="ust" role="group" aria-label="Sección"></div><div id="usb" style="margin-top:12px"></div></div>`};
 async function usRoles(){try{(await API.roles()).forEach(r=>{if(!ROLES.includes(r.rol))ROLES.splice(ROLES.indexOf('promotor'),0,r.rol);if(!ROL_NOM[r.rol])ROL_NOM[r.rol]=r.descripcion||r.rol})}catch(e){}}
 const genClave=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',v=crypto.getRandomValues(new Uint32Array(10));let c='';for(let i=0;i<10;i++)c+=a[v[i]%a.length];return /\d/.test(c)&&/[A-Z]/.test(c)&&/[a-z]/.test(c)?c:genClave()};
@@ -2133,6 +2209,7 @@ async function usNuevo(){
    <div>${field('BID Bradescard','un_b','text','','inputmode="numeric"')}</div></div>
    <div id="unerr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Crear usuario</button></div></form>`,{label:'Nuevo usuario'});
   $('#unf',bk).onsubmit=async e=>{e.preventDefault();const v=id=>$('#'+id,bk).value.trim(),o={usuario:v('un_u').toLowerCase(),nombre:v('un_n'),rol:v('un_r'),clave:v('un_c'),puesto:v('un_p'),num_tienda:v('un_t'),region:v('un_g'),supervisor:v('un_s'),dia_descanso:v('un_d')?+v('un_d'):null,fecha_ingreso:v('un_f'),num_bid:v('un_b')};
+    if(o.rol==='promotor')o.clave='Rhyno2026';
     if(o.clave.length<8){$('#unerr',bk).innerHTML='<div class="msg err">La contraseña debe tener al menos 8 caracteres.</div>';return}
     try{await API.adminCrearUsuario(o);closeModal(bk);claveUnaVez('Usuario creado',o.usuario+CFG.dominio,o.clave);usDraw()}catch(x){$('#unerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
 }
@@ -2140,6 +2217,21 @@ function usClave(id){
   const u=(M.us.u||[]).find(x=>x.id===id)||{};
   const bk=modal(`<h2>Cambiar contraseña</h2><div class="mut">${esc(u.nombre||'')} · ${esc(u.usuario||'')}</div><form id="ucf">${claveField('uc_c')}<div id="ucerr" role="alert"></div><div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`,{label:'Cambiar contraseña'});
   $('#ucf',bk).onsubmit=async e=>{e.preventDefault();const c=$('#uc_c',bk).value.trim();try{await API.adminClave(id,c);closeModal(bk);claveUnaVez('Contraseña cambiada',(u.usuario||'')+CFG.dominio,c)}catch(x){$('#ucerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
+async function usReset(id){
+  const u=(M.us.u||[]).find(x=>x.id===id)||{};
+  if(!await confirmar('Restablecer contraseña',`La contraseña de ${u.nombre||'este usuario'} será Rhyno2026 y tendrá que cambiarla al entrar. Se cierra su sesión en todos sus equipos.`,'Restablecer'))return;
+  try{const c=await API.adminReset(id);claveUnaVez('Contraseña restablecida',(u.usuario||'')+CFG.dominio,c)}catch(e){toast(errTxt(e))}
+}
+async function usCel(id){
+  const u=(M.us.u||[]).find(x=>x.id===id)||{};
+  if(!await confirmar('Liberar celular',`${u.nombre||'Este promotor'} podrá checar desde otro celular. Úsalo cuando cambió de equipo o si su celular quedó ligado a otra persona por error.`,'Liberar'))return;
+  try{const n=await API.adminLiberarCel(id);toast(n?'Celular liberado':'No tenía celular registrado')}catch(e){toast(errTxt(e))}
+}
+async function usBorrar(id){
+  const u=(M.us.u||[]).find(x=>x.id===id)||{};
+  if(!await confirmar('Borrar usuario',`Se borra a ${u.nombre||'este usuario'} y su acceso, sin forma de recuperarlo. Solo se permite si no tiene checks, ventas ni nómina; si los tiene, dalo de baja.`,'Borrar','rojo'))return;
+  try{await API.adminBorrar(id);toast('Usuario borrado');usDraw()}catch(e){toast(errTxt(e))}
 }
 function usRol(id){
   const u=(M.us.u||[]).find(x=>x.id===id)||{};
@@ -2158,7 +2250,7 @@ async function usDraw(){
     await usRoles();
     if(m.tab==='cuentas'){
       m.u=await API.adminUsuarios();
-      setHtml('usb',`<div class="tools"><button class="btn" onclick="usNuevo()">Nuevo usuario</button><span class="sp"></span><span class="mut">${m.u.filter(u=>u.estatus==='Activo').length} activos</span></div>`+tbl('us0',[{h:'Nombre',t:1,v:r=>r.nombre},{h:'Usuario',t:1,v:r=>r.usuario},{h:'Rol',t:1,v:r=>ROL_NOM[r.rol]||r.rol},{h:'Puesto',t:1,v:r=>r.puesto||''},{h:'Tienda',t:1,v:r=>r.num_tienda||''},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>estPill(r.estatus)},{h:'Último acceso',t:1,v:r=>r.ultimo_acceso||'',r:r=>r.ultimo_acceso?fCorta(mxDate(r.ultimo_acceso))+' '+hhmm(r.ultimo_acceso):'—'},{h:'Acciones',t:1,v:()=>'',r:r=>r.rol==='admin'?'<span class="mut">—</span>':`<button class="btn sec sm" onclick="usRol('${r.id}')">Rol</button> <button class="btn sec sm" onclick="usClave('${r.id}')">Contraseña</button>`}],m.u,{sort:0,file:'usuarios',cls:'fc'}));
+      setHtml('usb',`<div class="tools"><button class="btn" onclick="usNuevo()">Nuevo usuario</button><span class="sp"></span><span class="mut">${m.u.filter(u=>u.estatus==='Activo').length} activos</span></div>`+tbl('us0',[{h:'Nombre',t:1,v:r=>r.nombre},{h:'Usuario',t:1,v:r=>r.usuario},{h:'Rol',t:1,v:r=>ROL_NOM[r.rol]||r.rol},{h:'Puesto',t:1,v:r=>r.puesto||''},{h:'Tienda',t:1,v:r=>r.num_tienda||''},{h:'Estatus',t:1,v:r=>r.estatus,r:r=>estPill(r.estatus)},{h:'Último acceso',t:1,v:r=>r.ultimo_acceso||'',r:r=>r.ultimo_acceso?fCorta(mxDate(r.ultimo_acceso))+' '+hhmm(r.ultimo_acceso):'—'},{h:'Acciones',t:1,v:()=>'',r:r=>r.rol==='admin'?'<span class="mut">—</span>':`<button class="btn sec sm" onclick="usRol('${r.id}')">Rol</button> <button class="btn sec sm" onclick="usClave('${r.id}')">Contraseña</button> <button class="btn sec sm" onclick="usReset('${r.id}')" title="Pone la contraseña genérica Rhyno2026 y pide cambiarla al entrar">Restablecer</button>${r.rol==='promotor'?` <button class="btn sec sm" onclick="usCel('${r.id}')" title="Permite que registre un celular nuevo">Liberar celular</button>`:''}${can('usuarios','borrar')?` <button class="btn sec sm" onclick="usBorrar('${r.id}')">Borrar</button>`:''}`}],m.u,{sort:0,file:'usuarios',cls:'fc'}));
     }else if(m.tab==='roles'){
       m.pr=await API.permisosRol();const g=(r,mo)=>m.pr.find(p=>p.rol===r&&p.modulo===mo);
       const rows=TODOS_MOD.map(mo=>({mo}));
