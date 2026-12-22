@@ -769,12 +769,13 @@ const Demo={
   async catalogoValores(tipo){return D.catv.filter(x=>!tipo||x.tipo===tipo).map(x=>({...x}))},
   async guardarValor(o){const x=D.catv.find(v=>v.tipo===o.tipo&&v.valor===o.valor);if(x)Object.assign(x,o);else D.catv.push({orden:99,activo:true,...o});Object.keys(CATV).forEach(k=>delete CATV[k])},
   async posiblesIngresos(desde,hasta){return D.pi.filter(p=>p.fecha_programada>=desde&&p.fecha_programada<=hasta).map(p=>({...p}))},
-  async guardarIngreso(o){if(o.id){const p=D.pi.find(x=>x.id===o.id);if(!p)throw new Error('Posible ingreso no encontrado');if(p.colaborador_id)throw new Error('Este ingreso ya tiene alta');Object.assign(p,o)}else{const{id,...r}=o;D.pi.push({...r,id:D.nid++,colaborador_id:null,creado_en:new Date().toISOString()})}},
+  async guardarIngreso(o){if(o.id){const p=D.pi.find(x=>x.id===o.id);if(!p)throw new Error('Posible ingreso no encontrado');if(p.colaborador_id)throw new Error('Este ingreso ya tiene alta');Object.assign(p,o);return p.id}const{id,...r}=o,nid=D.nid++;D.pi.push({...r,id:nid,colaborador_id:null,creado_en:new Date().toISOString()});return nid},
+  async curpsRegistrados(curps){const S2=new Set(curps);return Object.values(D.dp).filter(d=>S2.has(d.curp)).map(d=>({curp:d.curp,donde:'colaborador'})).concat(D.pi.filter(p=>S2.has(p.curp)&&!['Declinó','No llegó'].includes(p.estatus)).map(p=>({curp:p.curp,donde:'posible ingreso'})))},
   async borrarIngreso(id){const p=D.pi.find(x=>x.id===id);if(p&&p.colaborador_id)throw new Error('Este ingreso ya tiene alta');D.pi=D.pi.filter(x=>x.id!==id)},
   async confirmarIngreso(id,usuario,clave,fecha){
     const p=D.pi.find(x=>x.id===id);if(!p)throw new Error('Posible ingreso no encontrado');if(p.colaborador_id)throw new Error('Este ingreso ya tiene alta');
     const t=D.tiendas.find(x=>x.num_tienda===p.num_tienda),cid=await Demo.adminCrearUsuario({usuario,nombre:p.nombre,rol:p.rol,clave,puesto:p.puesto,num_tienda:p.num_tienda,region:t&&t.region,supervisor:p.supervisor_id,dia_descanso:p.dia_descanso,fecha_ingreso:fecha});
-    const c=dcol(cid);if(t){c.tienda=t.nombre;c.cadena=t.cadena}
+    const c=dcol(cid);if(t){c.tienda=t.nombre;c.cadena=t.cadena}if(p.num_empleado){if(D.col.some(x=>x.id!==cid&&x.num_empleado===p.num_empleado))throw new Error('El número de empleado '+p.num_empleado+' ya está asignado a otro colaborador');c.num_empleado=p.num_empleado}
     D.dp[cid]={colaborador_id:cid,curp:p.curp,rfc:p.rfc,nss:p.nss,fecha_nacimiento:p.fecha_nacimiento,telefono:p.telefono,correo:p.correo,domicilio:p.domicilio,contacto_emergencia_nombre:p.contacto_emergencia_nombre,contacto_emergencia_telefono:p.contacto_emergencia_telefono,tiene_infonavit:false};
     if(p.banco||p.clabe||p.cuenta)D.db[cid]={colaborador_id:cid,banco:p.banco,clabe:p.clabe,cuenta:p.cuenta,titular:p.nombre};
     if(p.sueldo_semanal!=null)D.sue[cid]=[{id:D.nid++,colaborador_id:cid,sueldo_semanal:p.sueldo_semanal,bono_semanal:p.bono_semanal||0,vigente_desde:fecha,tipo:p.tipo_sueldo,creado_por:D.me.id,creado_en:new Date().toISOString()}];
@@ -966,7 +967,8 @@ const Real={
   async catalogoValores(tipo){let q=this.sb.from('bc_catalogo_valores').select('tipo,valor,orden,activo').order('tipo').order('orden');if(tipo)q=q.eq('tipo',tipo);return this._r(q)},
   async guardarValor(o){await this._r(this.sb.from('bc_catalogo_valores').upsert(o,{onConflict:'tipo,valor'}));Object.keys(CATV).forEach(k=>delete CATV[k])},
   async posiblesIngresos(desde,hasta){return this._all(()=>this.sb.from('bc_posibles_ingresos').select('*').gte('fecha_programada',desde).lte('fecha_programada',hasta).order('fecha_programada').order('id'))},
-  async guardarIngreso(o){const{id,...r}=o;if(id){const d=await this._r(this.sb.from('bc_posibles_ingresos').update(r).eq('id',id).select('id'));if(!d.length)throw new Error('No se pudo guardar: el registro no existe o no tienes permiso.')}else await this._r(this.sb.from('bc_posibles_ingresos').insert(r))},
+  async guardarIngreso(o){const{id,...r}=o;if(id){const d=await this._r(this.sb.from('bc_posibles_ingresos').update(r).eq('id',id).select('id'));if(!d.length)throw new Error('No se pudo guardar: el registro no existe o no tienes permiso.');return id}return(await this._r(this.sb.from('bc_posibles_ingresos').insert(r).select('id')))[0].id},
+  async curpsRegistrados(curps){if(!curps.length)return[];const[a,b]=await Promise.all([this._r(this.sb.from('bc_datos_personales').select('curp').in('curp',curps)),this._r(this.sb.from('bc_posibles_ingresos').select('curp,estatus').in('curp',curps))]);return a.map(x=>({curp:x.curp,donde:'colaborador'})).concat(b.filter(x=>!['Declinó','No llegó'].includes(x.estatus)).map(x=>({curp:x.curp,donde:'posible ingreso'})))},
   async borrarIngreso(id){await this._r(this.sb.from('bc_posibles_ingresos').delete().eq('id',id))},
   async confirmarIngreso(id,usuario,clave,fecha){const{data,error}=await this.sb.rpc('bc_confirmar_ingreso',{p_id:id,p_usuario:usuario,p_clave:clave,p_fecha_ingreso:fecha||null});if(error)throw wrap(error);return data},
   async imssTodo(){return this._all(()=>this.sb.from('bc_imss').select('colaborador_id,estatus,fecha_alta,fecha_baja,salario_diario,sdi,registro_patronal,razon_social,comentarios,actualizado_en'))},
@@ -1056,7 +1058,7 @@ const GATE={colaboradores:'hc',datosPersonales:'datos_personales',guardarDatosPe
  ventas:'ventas',desgloseSinVenta:'ventas',comisiones:'comisiones',kpis:'kpis',kpisTienda:'kpis',kpisPromotor:'kpis',cortesBi:'kpis',franjas:'kpis',franjasUltima:'kpis',ingresosBid:'kpis',rentabilidad:'rentabilidad',bajas:'bajas',plantillaBajas:'bajas',motivosBaja:'bajas',registrarBaja:['bajas','crear'],anularBaja:['bajas','editar'],
  nominaPrevia:'nomina',nominaCerrar:['nomina','crear'],tiendas:'catalogos',guardarTienda:['catalogos','editar'],cuotas:'catalogos',guardarCuota:['kpis','editar'],parametros:'catalogos',guardarParametro:['catalogos','editar'],
  permisosRol:'usuarios',guardarPermisoRol:['usuarios','editar'],permisosUsuario:'usuarios',guardarPermisoUsuario:['usuarios','editar'],borrarPermisoUsuario:['usuarios','editar'],colabsLista:'usuarios',
- posiblesIngresos:['hc','crear'],guardarIngreso:['hc','crear'],borrarIngreso:['hc','crear'],confirmarIngreso:['hc','crear'],imssTodo:'imss',imssDe:'imss',guardarImss:['imss','crear'],guardarValor:['catalogos','editar'],
+ posiblesIngresos:['hc','crear'],curpsRegistrados:['hc','crear'],guardarIngreso:['hc','crear'],borrarIngreso:['hc','crear'],confirmarIngreso:['hc','crear'],imssTodo:'imss',imssDe:'imss',guardarImss:['imss','crear'],guardarValor:['catalogos','editar'],
  tablero:'kpis',roles:'usuarios',adminUsuarios:['usuarios','crear'],adminCrearUsuario:['usuarios','crear'],adminClave:['usuarios','crear'],adminRol:['usuarios','crear'],adminRolNuevo:['usuarios','crear']};
 const IMPL=DEMO?Demo:Real;
 const API=new Proxy(IMPL,{get(t,k){
@@ -1164,7 +1166,8 @@ const setHtml=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};
 VIEWS.hc=async()=>{
   const rows=await API.colaboradores();M.hc={rows,f:{region:'',sup:'',est:''}};
   S.post=hcDraw;
-  return `<div class="card"><div class="fil">${fsel('Región','hcR',optsDe(rows.map(r=>r.region),'Todas'),'',"hcF('region',this.value)")}${fsel('Supervisor','hcS',optsDe(rows.map(r=>r.supervisor),'Todos'),'',"hcF('sup',this.value)")}${fsel('Estatus','hcE',[['','Todos'],['Activo','Activo'],['Baja','Baja']],'',"hcF('est',this.value)")}</div><div id="hct"></div></div>`;
+  const nv=can('hc','crear')?`<div class="tools"><span class="sp"></span><button class="btn sec" onclick="certSubir(redraw)">Subir Excel de Bradescard</button><button class="btn" onclick="hcNueva()">Nueva alta</button></div>`:'';
+  return `<div class="card">${nv}<div class="fil">${fsel('Región','hcR',optsDe(rows.map(r=>r.region),'Todas'),'',"hcF('region',this.value)")}${fsel('Supervisor','hcS',optsDe(rows.map(r=>r.supervisor),'Todos'),'',"hcF('sup',this.value)")}${fsel('Estatus','hcE',[['','Todos'],['Activo','Activo'],['Baja','Baja']],'',"hcF('est',this.value)")}</div><div id="hct"></div></div>`;
 };
 const hcF=(k,v)=>{M.hc.f[k]=v;hcDraw()};
 function hcDraw(){
@@ -1836,7 +1839,7 @@ VIEWS.ingresos=async()=>{
   M.pi={desde:addDays(hoy,-30),hasta:addDays(hoy,30),est:'',rows:[],ts,fu,tsu,sup:cs.filter(c=>['supervisor','gerente'].includes(c.rol)&&c.estatus==='Activo')};
   S.post=piCarga;
   return `<div class="card"><p class="sub">Candidatos con cita de ingreso. Captura sus datos aquí; al confirmar el ingreso se crea su alta con usuario, datos personales, bancarios, sueldo e IMSS pendiente.</p>
-   <div class="tools"><div class="fil" style="margin:0">${finp('Cita desde','pid','date',M.pi.desde,"M.pi.desde=this.value;piCarga()")}${finp('Hasta','pih','date',M.pi.hasta,"M.pi.hasta=this.value;piCarga()")}</div><span class="sp"></span><button class="btn" onclick="piForm(null)">Nuevo posible ingreso</button></div>
+   <div class="tools"><div class="fil" style="margin:0">${finp('Cita desde','pid','date',M.pi.desde,"M.pi.desde=this.value;piCarga()")}${finp('Hasta','pih','date',M.pi.hasta,"M.pi.hasta=this.value;piCarga()")}</div><span class="sp"></span><button class="btn sec" onclick="certSubir(piCarga)">Subir Excel de Bradescard</button><button class="btn" onclick="piForm(null)">Nuevo posible ingreso</button></div>
    <div class="seg" id="pis" role="group" aria-label="Filtrar por estatus"></div><div id="pit" style="margin-top:10px">${spinner()}</div></div>`;
 };
 async function piCarga(){
@@ -1852,16 +1855,18 @@ function piDraw(){
     {h:'Alta',t:1,v:r=>r.colaborador_id?'Sí':'',r:r=>r.colaborador_id?pill('Con alta','verde'):'—'}],rows,{sort:0,dir:1,onRow:r=>piForm(m.rows.find(x=>x.id===r.id)),file:'posibles_ingresos'}));
   tdraw('pit1');
 }
-function piForm(r){
-  const m=M.pi,v=r||{fecha_programada:hoyMx(),estatus:'Programado',puesto:'Promotor',rol:'promotor'},alta=!!(r&&r.colaborador_id);
+async function piBase(){if(M.pi&&M.pi.tsu)return;const[ts,cs,fu,tsu]=await Promise.all([can('catalogos')?API.tiendas():[],API.colaboradores(),catV('fuente_ingreso'),catV('tipo_sueldo')]);M.pi={...(M.pi||{rows:[]}),ts,fu,tsu,sup:cs.filter(c=>['supervisor','gerente'].includes(c.rol)&&c.estatus==='Activo')}}
+async function hcNueva(){try{await piBase()}catch(e){toast(errTxt(e));return}piForm(null,{directo:1,listo:redraw})}
+function piForm(r,op={}){
+  const m=M.pi,listo=op.listo||piCarga,v=r||{fecha_programada:hoyMx(),estatus:op.directo?'Confirmado':'Programado',puesto:'Promotor',rol:'promotor',fuente:op.directo?'':undefined},alta=!!(r&&r.colaborador_id);
   const est=PI_EST.filter(e=>e!=='Ingresó'||v.estatus==='Ingresó');
   const tiendas=[['','Sin tienda']].concat((m.ts||[]).filter(t=>t.activa!==false).map(t=>[t.num_tienda,t.nombre+' ('+t.num_tienda+')']));
   const g2=h=>`<div class="grid g2" style="margin:0">${h}</div>`,sec=t=>`<h3 style="margin:18px 0 4px">${t}</h3>`;
-  const bk=modal(`<h2>${r?esc(r.nombre):'Nuevo posible ingreso'}</h2>${alta?'<div class="msg ok">Ya tiene alta. Sus datos se editan en Altas y fichas.</div>':''}
+  const bk=modal(`<h2>${r?esc(r.nombre):op.directo?'Nueva alta':'Nuevo posible ingreso'}</h2>${op.directo?'<p class="mut">Captura los datos y da clic en Continuar; después eliges usuario y contraseña. Lo que falte se completa luego en su ficha.</p>':''}${alta?'<div class="msg ok">Ya tiene alta. Sus datos se editan en Altas y fichas.</div>':''}
    <form id="pif" novalidate><fieldset ${alta?'disabled':''} style="border:0;padding:0;margin:0">
-   ${sec('Cita')}${g2(`<div>${field('Nombre completo','pf_nombre','text',v.nombre||'','required maxlength="120"')}</div><div>${field('Teléfono','pf_telefono','tel',v.telefono||'','maxlength="20"')}</div>
+   ${sec(op.directo?'Ingreso':'Cita')}${g2(`<div>${field('Nombre completo','pf_nombre','text',v.nombre||'','required maxlength="120"')}</div><div>${field('Teléfono','pf_telefono','tel',v.telefono||'','maxlength="20"')}</div>
      <div>${selField('Puesto','pf_rol',[['promotor','Promotor'],['supervisor','Supervisor']],v.rol||'promotor')}</div><div>${selField('Tienda','pf_tienda',tiendas,v.num_tienda||'')}</div>
-     <div>${field('Fecha de la cita','pf_fecha','date',v.fecha_programada||'','required')}</div><div>${field('Hora','pf_hora','time',v.hora||'')}</div>
+     <div>${field(op.directo?'Fecha de capacitación o cita':'Fecha de la cita','pf_fecha','date',v.fecha_programada||'','required')}</div><div>${field('Hora','pf_hora','time',v.hora||'')}</div>
      <div>${selField('Estatus','pf_est',est,v.estatus)}</div><div>${selField('Fuente','pf_fuente',optsV(m.fu||[],'—'),v.fuente||'')}</div>
      <div>${field('Reclutador','pf_recl','text',v.reclutador||'','maxlength="80"')}</div><div>${field('Correo','pf_correo','email',v.correo||'','maxlength="120"')}</div>`)}
    ${field('Motivo si no ingresó','pf_motivo','text',v.motivo_no_ingreso||'','maxlength="200"')}${field('Comentarios','pf_com','textarea',v.comentarios||'','maxlength="500" rows="2"')}
@@ -1873,16 +1878,16 @@ function piForm(r){
      <div>${field('Cuenta','pf_cuenta','text',v.cuenta||'','maxlength="20" inputmode="numeric" autocomplete="off"')}</div>`)}
    ${sec('Sueldo y operación')}${g2(`<div>${selField('Tipo de sueldo','pf_tsu',optsV(m.tsu||[],'—'),v.tipo_sueldo||'')}</div><div>${field('Sueldo semanal','pf_sue','number',v.sueldo_semanal??'','min="0" step="0.01" inputmode="decimal"')}</div>
      <div>${field('Bono semanal','pf_bono','number',v.bono_semanal??'','min="0" step="0.01" inputmode="decimal"')}</div><div>${field('BID Bradescard','pf_bid','text',v.num_bid||'','inputmode="numeric" maxlength="12"')}</div>
-     <div>${selField('Día de descanso','pf_desc',[['','—']].concat([1,2,3,4,5,6,7].map(d=>[d,DIAS_L[d]])),v.dia_descanso||'')}</div><div>${selField('Supervisor','pf_sup',[['','Sin supervisor']].concat((m.sup||[]).map(s=>[s.id,s.nombre])),v.supervisor_id||'')}</div>`)}
+     <div>${selField('Día de descanso','pf_desc',[['','—']].concat([1,2,3,4,5,6,7].map(d=>[d,DIAS_L[d]])),v.dia_descanso||'')}</div><div>${selField('Supervisor','pf_sup',[['','Sin supervisor']].concat((m.sup||[]).map(s=>[s.id,s.nombre])),v.supervisor_id||'')}</div><div>${field('No. de empleado','pf_nemp','text',v.num_empleado||'','maxlength="20" autocomplete="off"')}</div>`)}
    </fieldset><div class="ferr" role="alert"></div>
-   <div class="acts">${r&&!alta?'<button type="button" class="btn sm rojo" id="pf_del">Eliminar</button><span class="sp"></span>':''}<button type="button" class="btn sec" data-close>Cerrar</button>${alta?'':'<button class="btn" type="submit">Guardar</button>'}${r&&!alta?'<button type="button" class="btn verde" id="pf_conf">Confirmar ingreso</button>':''}</div></form>`,{drawer:1,label:r?'Posible ingreso de '+r.nombre:'Nuevo posible ingreso'});
+   <div class="acts">${r&&!alta?'<button type="button" class="btn sm rojo" id="pf_del">Eliminar</button><span class="sp"></span>':''}<button type="button" class="btn sec" data-close>Cerrar</button>${alta?'':`<button class="btn${op.directo?' verde':''}" type="submit">${op.directo?'Continuar':'Guardar'}</button>`}${r&&!alta?'<button type="button" class="btn verde" id="pf_conf">Confirmar ingreso</button>':''}</div></form>`,{drawer:1,label:r?'Posible ingreso de '+r.nombre:'Nuevo posible ingreso'});
   if(alta)return;
   const lee=()=>{const g=i=>$('#'+i,bk).value,num=i=>g(i)===''?null:+(+g(i)).toFixed(2),rol=g('pf_rol');
     return{id:r?r.id:undefined,nombre:g('pf_nombre').trim(),telefono:nz(g('pf_telefono')),correo:nz(g('pf_correo')),rol,puesto:rol==='supervisor'?'Supervisor':'Promotor',num_tienda:nz(g('pf_tienda')),
       fecha_programada:g('pf_fecha'),hora:nz(g('pf_hora')),estatus:g('pf_est'),fuente:nz(g('pf_fuente')),reclutador:nz(g('pf_recl')),motivo_no_ingreso:nz(g('pf_motivo')),comentarios:nz(g('pf_com')),
       curp:(nz(g('pf_curp'))||'').toUpperCase()||null,rfc:(nz(g('pf_rfc'))||'').toUpperCase()||null,nss:nz(g('pf_nss')),fecha_nacimiento:nz(g('pf_nac')),domicilio:nz(g('pf_dom')),
       contacto_emergencia_nombre:nz(g('pf_cen')),contacto_emergencia_telefono:nz(g('pf_cet')),banco:nz(g('pf_banco')),clabe:nz(g('pf_clabe')),cuenta:nz(g('pf_cuenta')),
-      tipo_sueldo:nz(g('pf_tsu')),sueldo_semanal:num('pf_sue'),bono_semanal:num('pf_bono'),num_bid:nz(g('pf_bid')),dia_descanso:g('pf_desc')?+g('pf_desc'):null,supervisor_id:nz(g('pf_sup'))}};
+      tipo_sueldo:nz(g('pf_tsu')),sueldo_semanal:num('pf_sue'),bono_semanal:num('pf_bono'),num_bid:nz(g('pf_bid')),dia_descanso:g('pf_desc')?+g('pf_desc'):null,supervisor_id:nz(g('pf_sup')),num_empleado:nz(g('pf_nemp'))}};
   const valida=o=>{
     if(!o.nombre)return 'Escribe el nombre completo.';
     if(!o.fecha_programada)return 'Indica la fecha de la cita.';
@@ -1894,14 +1899,15 @@ function piForm(r){
     if(['No llegó','Declinó'].includes(o.estatus)&&!o.motivo_no_ingreso)return 'Escribe el motivo por el que no ingresó.';
     return null};
   const guarda=async()=>{const o=lee(),e=valida(o);if(e){fErr(bk,e);return null}
-    try{await API.guardarIngreso(o);return o}catch(x){fErr(bk,errTxt(x));return null}};
-  $('#pif',bk).onsubmit=async e=>{e.preventDefault();const b=$('button[type=submit]',bk);b.disabled=true;const o=await guarda();b.disabled=false;if(o){closeModal(bk);toast('Posible ingreso guardado');piCarga()}};
-  const bc=$('#pf_conf',bk);if(bc)bc.onclick=async()=>{const o=await guarda();if(!o)return;closeModal(bk);await piCarga();piConfirmar(M.pi.rows.find(x=>x.id===r.id)||{...r,...o})};
-  const bd=$('#pf_del',bk);if(bd)bd.onclick=async()=>{if(!await confirmar('Eliminar posible ingreso',`Se elimina el registro de <b>${esc(r.nombre)}</b>.`,'Eliminar','rojo'))return;try{await API.borrarIngreso(r.id);closeModal(bk);toast('Registro eliminado');piCarga()}catch(x){fErr(bk,errTxt(x))}};
+    if(op.directo&&o.rol==='promotor'&&!o.num_tienda){fErr(bk,'Elige la tienda del promotor.');return null}
+    try{o.id=await API.guardarIngreso(o);return o}catch(x){fErr(bk,errTxt(x));return null}};
+  $('#pif',bk).onsubmit=async e=>{e.preventDefault();const b=$('button[type=submit]',bk);b.disabled=true;const o=await guarda();b.disabled=false;if(o){closeModal(bk);if(op.directo){piConfirmar(o,listo);return}toast('Posible ingreso guardado');listo()}};
+  const bc=$('#pf_conf',bk);if(bc)bc.onclick=async()=>{const o=await guarda();if(!o)return;closeModal(bk);await piCarga();piConfirmar(M.pi.rows.find(x=>x.id===r.id)||{...r,...o},listo)};
+  const bd=$('#pf_del',bk);if(bd)bd.onclick=async()=>{if(!await confirmar('Eliminar posible ingreso',`Se elimina el registro de <b>${esc(r.nombre)}</b>.`,'Eliminar','rojo'))return;try{await API.borrarIngreso(r.id);closeModal(bk);toast('Registro eliminado');listo()}catch(x){fErr(bk,errTxt(x))}};
 }
-function piConfirmar(r){
+function piConfirmar(r,listo=piCarga){
   const falta=piFalta(r),hoy=hoyMx();
-  if(r.rol==='promotor'&&!r.num_tienda){toast('Elige la tienda antes de confirmar el ingreso');piForm(r);return}
+  if(r.rol==='promotor'&&!r.num_tienda){toast('Elige la tienda antes de confirmar el ingreso');piForm(r,{listo});return}
   const bk=modal(`<h2>Confirmar ingreso</h2><p><b>${esc(r.nombre)}</b> · ${esc(r.puesto||'')}${r.num_tienda?' · tienda '+esc(r.num_tienda):''}</p>
    ${falta.length?`<div class="msg warn">Faltan datos: ${esc(falta.join(', '))}. Puedes confirmar y completarlos después en su ficha.</div>`:'<div class="msg ok">Datos completos.</div>'}
    <form id="pcf" autocomplete="off">${field('Usuario','pc_u','text',usrSug(r.nombre),'required pattern="[a-z0-9][a-z0-9_.\\-]{2,40}" autocapitalize="off" spellcheck="false"')}<div class="mut" style="font-size:12.5px">Entra con usuario${esc(CFG.dominio)}</div>
@@ -1911,7 +1917,109 @@ function piConfirmar(r){
     if(!/^[a-z0-9][a-z0-9_.-]{2,40}$/.test(u)){$('#pcerr',bk).innerHTML='<div class="msg err">Usuario: minúsculas, números, punto, guion o guion bajo (3 a 40).</div>';return}
     if(c.length<8){$('#pcerr',bk).innerHTML='<div class="msg err">La contraseña debe tener al menos 8 caracteres.</div>';return}
     const b=$('button[type=submit]',bk);b.disabled=true;
-    try{await API.confirmarIngreso(r.id,u,c,f);closeModal(bk);claveUnaVez('Alta creada',u+CFG.dominio,c);piCarga()}catch(x){b.disabled=false;$('#pcerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+    try{await API.confirmarIngreso(r.id,u,c,f);closeModal(bk);claveUnaVez('Alta creada',u+CFG.dominio,c);listo()}catch(x){b.disabled=false;$('#pcerr',bk).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}};
+}
+
+
+/* ===================== Excel de Bradescard (solicitud de usuarios de certificación) ===================== */
+async function leerXlsx(file){
+  const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer),td=new TextDecoder();
+  let e=buf.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('El archivo no es un Excel .xlsx válido. Si es .xls, ábrelo en Excel y guárdalo como .xlsx.');
+  const n=dv.getUint16(e+10,true),files={};let p=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);files[td.decode(buf.subarray(p+46,p+46+nl))]={met:dv.getUint16(p+10,true),csz:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)};p+=46+nl+xl+cl}
+  const get=async name=>{const f=files[name];if(!f)return null;const st=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true),data=buf.subarray(st,st+f.csz);
+    if(f.met===0)return td.decode(data);if(f.met!==8)throw new Error('Formato de compresión no soportado');
+    return td.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
+  const X=t=>new DOMParser().parseFromString(t,'application/xml'),tags=(d,t)=>[...d.getElementsByTagName(t)];
+  const ssx=await get('xl/sharedStrings.xml'),ss=ssx?tags(X(ssx),'si').map(si=>tags(si,'t').map(t=>t.textContent).join('')):[];
+  let hoja='xl/worksheets/sheet1.xml';
+  try{const rid=tags(X(await get('xl/workbook.xml')),'sheet')[0].getAttribute('r:id'),t=tags(X(await get('xl/_rels/workbook.xml.rels')),'Relationship').find(r=>r.getAttribute('Id')===rid).getAttribute('Target');hoja=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'')}catch(_){}
+  const sx=await get(hoja);if(!sx)throw new Error('No encontré la primera hoja del Excel.');
+  const col=ref=>{let c=0;for(const ch of ref.replace(/\d+/g,''))c=c*26+ch.charCodeAt(0)-64;return c-1};
+  return tags(X(sx),'row').map(r=>{const a=[];tags(r,'c').forEach(c=>{const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let val=v?v.textContent:null;
+    if(t==='s')val=ss[+val];else if(t==='inlineStr')val=tags(c,'t').map(x=>x.textContent).join('');else if(t!=='str'&&t!=='b'&&t!=='e'&&val!=null&&val!=='')val=+val;a[col(c.getAttribute('r'))]=val});return a});
+}
+const xNorm=s=>sinAcento(String(s??'')).replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim().toUpperCase();
+const xFecha=v=>{if(v==null||v==='')return null;if(typeof v==='number')return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);
+  const s=String(v).trim(),m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
+  return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):null};
+const xTxt=v=>v==null?null:(typeof v==='number'?String(Math.round(v)):String(v).replace(/\u00a0/g,' ').trim())||null;
+const PARTIC=new Set(['DE','DEL','LA','LAS','LOS','Y','MC','VAN','VON','SAN']);
+const capPal=w=>w.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).split(' ').map((x,i)=>i&&PARTIC.has(xNorm(x))?x.toLowerCase():x).join(' ');
+function xNombre(s){const w=String(s||'').replace(/\u00a0/g,' ').trim().split(/\s+/).filter(Boolean);
+  if((w.length===3||w.length===4)&&!w.some(x=>PARTIC.has(xNorm(x))))return capPal(w.slice(2).concat(w.slice(0,2)).join(' '));return capPal(w.join(' '))}
+function xUsuario(nombre,usados){const w=sinAcento(nombre).toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean);
+  let b=w.length>=3?w[0]+'.'+w[w.length-2]:(w[0]||'promotor')+(w[1]?'.'+w[1]:'');b=b.replace(/^[^a-z0-9]+/,'').slice(0,36);if(b.length<3)b=(b+'usr').slice(0,3);
+  let u=b,i=2;while(usados.has(u))u=b+i++;usados.add(u);return u}
+const xDia=v=>{const t=xNorm(v);if(!t)return null;const i=DIAS_L.findIndex((d,k)=>k&&xNorm(d)===t.split(' ')[0]);return i>0?i:null};
+const CERT_COLS=[['req',h=>h.startsWith('REQUIERE')],['cap',h=>h.startsWith('FECHA DE INGRESO A CAPACIT')],['nemp',h=>h.startsWith('NUMERO DE EMPLEADO')],['fti',h=>h.startsWith('FECHA DE INGRESO A TIENDA')],
+  ['nombre',h=>h==='NOMBRE'||h==='NOMBRE COMPLETO'],['dir',h=>h.startsWith('DIRECCION')||h.startsWith('DOMICILIO')],['puesto',h=>h.startsWith('PUESTO')],['turno',h=>h.startsWith('TURNO')],['desc',h=>h.startsWith('DESCANSO')],
+  ['tnom',h=>h==='TIENDA'],['tnum',h=>h.startsWith('NUMERO DE TIENDA')||h==='NO. DE TIENDA'],['rfc',h=>h==='RFC'],['curp',h=>h==='CURP'],['nac',h=>h.startsWith('FECHA DE NACIMIENTO')],['correo',h=>h.startsWith('CORREO')],['cel',h=>h.startsWith('CELULAR')||h.startsWith('TELEFONO')],
+  ['cen',h=>h.startsWith('NOMBRE DE CONTACTO')||h.startsWith('NOMBRE CONTACTO')],['cet',h=>(h.startsWith('NUMERO') || h.startsWith('TELEFONO'))&&h.includes('CONTACTO')]];
+async function certLeer(file){
+  const filas=await leerXlsx(file),hi=filas.findIndex(r=>{const h=(r||[]).map(xNorm);return h.includes('CURP')&&h.includes('NOMBRE')});
+  if(hi<0)throw new Error('No encontré los encabezados (NOMBRE, CURP...). Usa el formato "Solicitud de usuarios certificación Bradescard".');
+  const h=filas[hi].map(xNorm),ix={};CERT_COLS.forEach(([k,f])=>{const i=h.findIndex(x=>x&&f(x));if(i>=0)ix[k]=i});
+  if(ix.nombre==null)throw new Error('Falta la columna NOMBRE.');
+  const g=(r,k)=>ix[k]==null?null:r[ix[k]];
+  return filas.slice(hi+1).filter(r=>r&&xTxt(g(r,'nombre'))).map(r=>({orig:xTxt(g(r,'nombre')),req:xNorm(g(r,'req')),cap:xFecha(g(r,'cap')),nemp:xTxt(g(r,'nemp')),fti:xFecha(g(r,'fti')),dir:xTxt(g(r,'dir')),puesto:xNorm(g(r,'puesto')),turno:xTxt(g(r,'turno')),
+    desc:xDia(g(r,'desc')),tnom:xTxt(g(r,'tnom')),tnum:xTxt(g(r,'tnum')),rfc:(xTxt(g(r,'rfc'))||'').replace(/\s/g,'').toUpperCase()||null,curp:(xTxt(g(r,'curp'))||'').replace(/\s/g,'').toUpperCase()||null,
+    nac:xFecha(g(r,'nac')),correo:xTxt(g(r,'correo')),cel:(xTxt(g(r,'cel'))||'').replace(/\D/g,'')||null,cen:xTxt(g(r,'cen')),cet:(xTxt(g(r,'cet'))||'').replace(/\D/g,'')||null}));
+}
+async function certValidar(rows){
+  const[ts,cs,ya]=await Promise.all([API.tiendas(),API.colaboradores(),API.curpsRegistrados(rows.map(r=>r.curp).filter(Boolean))]);
+  const tset=new Map(ts.map(t=>[String(t.num_tienda).trim().replace(/^0+(?=\d)/,''),t])),usados=new Set(cs.map(c=>c.usuario)),nemps=new Set(cs.map(c=>c.num_empleado).filter(Boolean)),yaC=new Map(ya.map(x=>[x.curp,x.donde])),vistos=new Set();
+  return rows.map(r=>{const av=[],o={...r,errores:[],avisos:av};
+    o.rol=/SUPERVIS/.test(r.puesto)?'supervisor':/PROMOT|ASESOR|EJECUTIV/.test(r.puesto)||!r.puesto?'promotor':null;
+    if(!o.rol)o.errores.push('Puesto no reconocido: '+r.puesto);
+    o.nombre=xNombre(r.orig);
+    const t=r.tnum?tset.get(String(r.tnum).trim().replace(/^0+(?=\d)/,''))||null:null;
+    o.tienda=t||null;if(o.rol==='promotor'&&!t)o.errores.push(r.tnum?'La tienda '+r.tnum+' no está en el catálogo':'Falta el número de tienda');
+    if(r.curp&&yaC.has(r.curp))o.errores.push('Ya registrado como '+yaC.get(r.curp));
+    else{const pw=xNorm(r.orig).split(' ').filter(Boolean),mis=cs.filter(c=>{const cw=new Set(xNorm(c.nombre).split(' '));return pw.length>1&&pw.every(x=>cw.has(x))});
+      if(mis.some(c=>c.estatus==='Activo'))o.errores.push('Ya existe un colaborador activo con ese nombre');else if(mis.length)av.push('Hay un colaborador dado de baja con ese nombre (reingreso)')}
+    if(r.curp&&vistos.has(r.curp))o.errores.push('CURP repetida en el archivo');if(r.curp)vistos.add(r.curp);
+    if(r.curp&&!reCURP.test(r.curp)){av.push('CURP con formato inválido; no se carga');o.curp=null}
+    if(r.rfc&&!reRFC.test(r.rfc)){av.push('RFC con formato inválido; no se carga');o.rfc=null}
+    if(r.nemp&&nemps.has(r.nemp)){av.push('No. de empleado '+r.nemp+' ya existe; no se carga');o.nemp=null}else if(r.nemp)nemps.add(r.nemp);
+    if(r.req==='NO')av.push('El Excel dice que no requiere usuario');
+    if(!r.fti&&!r.cap)av.push('Sin fechas; se usa hoy');
+    o.fecha_ingreso=r.fti||r.cap||hoyMx();o.usuario=o.errores.length?'':xUsuario(o.nombre,usados);return o});
+}
+function certSubir(listo){
+  const bk=modal(`<h2>Subir Excel de Bradescard</h2><p class="mut">Usa el mismo archivo que se envía a Bradescard para la certificación (Solicitud de usuarios). Se toman nombre, dirección, puesto, descanso, tienda, RFC, CURP, nacimiento, correo, celular, contacto de emergencia, número de empleado y fechas.</p>
+   <label class="lb" for="cx_f">Archivo .xlsx</label><input type="file" id="cx_f" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><div id="cx_r" style="margin-top:12px"></div>`,{drawer:1,label:'Subir Excel de Bradescard'});
+  $('#cx_f',bk).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;setHtml('cx_r',spinner());
+    try{const rows=await certValidar(await certLeer(f));certPrevia(bk,rows,listo)}catch(x){setHtml('cx_r',`<div class="msg err">${esc(errTxt(x))}</div>`)}};
+}
+function certPrevia(bk,rows,listo){
+  const ok=rows.filter(r=>!r.errores.length),dl=d=>d?DIAS_L[d]:'—';
+  M.cx={rows};
+  setHtml('cx_r',`<div class="msg ${ok.length?'info':'warn'}">${rows.length} personas en el archivo · <b>${ok.length} se pueden cargar</b>${rows.length-ok.length?` · ${rows.length-ok.length} con error (no se cargan)`:''}</div>`+
+    tbl('cx1',[{h:'Nombre en el portal',t:1,v:r=>r.nombre},{h:'Puesto',t:1,v:r=>r.rol||r.puesto},{h:'Tienda',t:1,v:r=>r.tienda?r.tienda.nombre:(r.tnum||''),r:r=>r.tienda?esc(r.tienda.nombre+' ('+r.tienda.num_tienda+')'):esc(r.tnum||'—')},{h:'Ingreso',t:1,v:r=>r.fecha_ingreso,r:r=>fCorta(r.fecha_ingreso)},{h:'Descanso',t:1,v:r=>dl(r.desc)},{h:'Usuario',t:1,v:r=>r.usuario},
+      {h:'Revisión',t:1,v:r=>r.errores.concat(r.avisos).join('; '),r:r=>r.errores.length?`<span style="color:${COL.red}">${esc(r.errores.join('; '))}</span>`:r.avisos.length?`<span style="color:${COL.amb}">${esc(r.avisos.join('; '))}</span>`:pill('Lista','verde')}],rows,{sort:0})+
+    (ok.length?`<p class="mut" style="margin-top:12px">El nombre se acomoda como Nombre(s) + Apellidos y el usuario se sugiere solo; los dos se pueden cambiar después en la ficha. Banco, CLABE, NSS, sueldo y BID no vienen en este Excel: se completan después.</p>
+    ${field('Fecha de ingreso para todos (opcional)','cx_fi','date','','')}<div class="mut" style="font-size:12.5px;margin:-4px 0 10px">Si la dejas vacía se usa la "fecha de ingreso a tienda" de cada persona.</div>
+    <div class="acts"><button type="button" class="btn sec" data-close>Cancelar</button><button type="button" class="btn sec" id="cx_pi">Solo guardar como posibles ingresos</button><button type="button" class="btn verde" id="cx_alta">Crear ${ok.length} alta${ok.length>1?'s':''} ahora</button></div><div id="cx_e" role="alert"></div>`:''));
+  tdraw('cx1');
+  if(!ok.length)return;
+  const aIngreso=r=>({nombre:r.nombre,telefono:r.cel,correo:r.correo,rol:r.rol,puesto:r.rol==='supervisor'?'Supervisor':'Promotor',num_tienda:r.tienda?r.tienda.num_tienda:null,fecha_programada:r.cap||r.fecha_ingreso,hora:null,estatus:'Confirmado',fuente:null,reclutador:null,
+    motivo_no_ingreso:null,comentarios:r.turno?'Turno: '+r.turno:null,curp:r.curp,rfc:r.rfc,nss:null,fecha_nacimiento:r.nac,domicilio:r.dir,contacto_emergencia_nombre:r.cen?xNombre(r.cen):null,contacto_emergencia_telefono:r.cet,
+    banco:null,clabe:null,cuenta:null,tipo_sueldo:null,sueldo_semanal:null,bono_semanal:null,num_bid:null,dia_descanso:r.desc,supervisor_id:null,num_empleado:r.nemp});
+  const corre=async alta=>{$$('#cx_r button',bk).forEach(b=>b.disabled=true);const fi=$('#cx_fi',bk).value,res=[];
+    for(const r of ok){setHtml('cx_e',`<div class="msg info">Procesando ${res.length+1} de ${ok.length}…</div>`);
+      let id=null;try{id=await API.guardarIngreso(aIngreso(r));
+        if(alta){const c=genClave();await API.confirmarIngreso(id,r.usuario,c,fi||r.fecha_ingreso);res.push({nombre:r.nombre,usuario:r.usuario,correo_acceso:r.usuario+CFG.dominio,clave:c,res:'Alta creada'})}
+        else res.push({nombre:r.nombre,usuario:'',correo_acceso:'',clave:'',res:'Guardado como posible ingreso'})}
+      catch(x){res.push({nombre:r.nombre,usuario:'',correo_acceso:'',clave:'',res:(id?'Quedó como posible ingreso; no se creó el alta: ':'Error: ')+errTxt(x)})}}
+    closeModal(bk);const nOk=res.filter(x=>x.res==='Alta creada').length;
+    modal(`<h2>${alta?'Altas creadas':'Posibles ingresos guardados'}</h2>${alta?`<div class="msg warn">Descarga o copia los accesos ahora: las contraseñas no se vuelven a mostrar ni se guardan en el portal.</div>`:''}<p>${alta?`${nOk} de ${res.length} altas creadas.`:`${res.filter(x=>!x.res.startsWith('Error')).length} de ${res.length} guardados. Confírmalos en Posibles ingresos cuando se presenten.`}</p>`+
+      tbl('cx2',[{h:'Nombre',t:1,v:r=>r.nombre}].concat(alta?[{h:'Usuario',t:1,v:r=>r.correo_acceso},{h:'Contraseña',t:1,v:r=>r.clave,r:r=>r.clave?`<code>${esc(r.clave)}</code>`:''}]:[]).concat([{h:'Resultado',t:1,v:r=>r.res}]),res,{file:alta?'accesos_altas':'posibles_ingresos_cargados'})+
+      `<div class="acts"><button type="button" class="btn" data-close>Listo</button></div>`,{drawer:1,label:'Resultado de la carga'});tdraw('cx2');
+    toast(alta?nOk+' altas creadas':'Posibles ingresos guardados');if(listo)listo()};
+  $('#cx_pi',bk).onclick=()=>corre(false);
+  $('#cx_alta',bk).onclick=async()=>{if(await confirmar('Crear altas',`Se crean <b>${ok.length}</b> altas con usuario y contraseña. Los datos que falten se completan después en cada ficha.`,'Crear altas','verde'))corre(true)};
 }
 
 /* ===================== Alta IMSS ===================== */
