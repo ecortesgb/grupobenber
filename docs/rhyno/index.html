@@ -100,6 +100,7 @@ textarea{resize:vertical;min-height:72px}
 .lista .it:last-child{border-bottom:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .seg button{min-height:48px;border:2px solid var(--linea);background:#fff;border-radius:12px;font:800 19px 'Roboto Condensed',sans-serif;color:var(--navy);cursor:pointer}
+.seg.t3{grid-template-columns:1fr 1fr 1fr;gap:8px}.seg.t3 button{font-size:16px;padding:0 4px}
 .seg button.on{background:var(--navy2);border-color:var(--navy2);color:#fff}
 .conf{text-align:center}
 .conf img{width:150px;margin:0 auto 6px;display:block}
@@ -174,6 +175,7 @@ const DEMO=!/^https?:\/\//.test(CFG.url)||/[?&]demo=1(&|$)/.test(location.search
 const TZ='America/Mexico_City';
 const PRODUCTOS=[['PLCC','Departamental (PLCC)'],['VISA','Visa (BK)'],['PP','Préstamo personal']];
 const PROD_CORTO={PLCC:'PLCC',VISA:'Visa',PP:'PP'};
+const RES_TIENDA=[['Aprobado','Aprobado'],['Rechazado','Rechazado'],['En revisión','En revisión']];
 const TIPOS_CHECK=[['entrada','Entrada'],['comida','Comida'],['regreso','Regreso'],['salida','Salida']];
 const DIAS_NOM=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 // App instalada (APK con Capacitor): el puente nativo da GPS con detección de ubicación falsa y huella
@@ -185,13 +187,13 @@ async function idCelular(){
   const n=NAT();if(n){try{const r=await n.dispositivo();if(r&&r.id)return 'and-'+r.id}catch(e){}}
   try{let v=localStorage.getItem('rhyno_dev');if(!v){v='web-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('rhyno_dev',v)}return v}catch(e){return null}
 }
-const EST_EXPL={Pendiente:'Aún no aparece en el archivo de Bradescard. Se revisa con el desglose de cada día.',
+const EST_EXPL={Pendiente:'Capturado. Bradescard lo confirma con su reporte del día siguiente (Detalle).',
   Aprobada:'Bradescard aprobó la tarjeta, pero el cliente todavía no hace su primera compra. Cuenta como alta cuando la haga.',
   Activada:'Tarjeta entregada y activada con primera compra. Cuenta para tu comisión.',
   Rechazada:'Bradescard rechazó el trámite. No cuenta para comisión.',
   'No encontrada':'Bradescard no tiene un trámite con este número de caso. Revisa el número o pide una aclaración.',
   Duplicada:'Este número de caso ya estaba registrado.'};
-const ACL_TIPO={check:'Check',venta:'Venta o trámite',comision:'Comisión',nomina:'Nómina',otro:'Otro'};
+const ACL_TIPO={check:'Check',venta:'Trámite',comision:'Comisión',nomina:'Nómina',otro:'Otro'};
 const ACL_CLS={Abierta:'gris','En revisión':'azul',Resuelta:'verde',Rechazada:'rojo'};
 const MOTIVOS_ACL={
   check:['Sí estaba en tienda y salió fuera de rango','No pude checar (falla de la app o sin señal)','Checé en otra tienda por indicación','Me contaron falta y sí trabajé','Otro'],
@@ -360,6 +362,7 @@ const Real={
     this.uid=data.user.id;return {id:this.uid};
   },
   async logout(){try{await this.sb.auth.signOut()}catch(e){}this.uid=null},
+  async bradescardDia(){const {data,error}=await this.sb.rpc('bc_mi_bradescard_dia');if(error)throw wrap(error);return data},
   async resumen(){const {data,error}=await this.sb.rpc('bc_mi_resumen');if(error)throw wrap(error);return data},
   async checks(){
     const {data,error}=await this.sb.from('bc_checks').select('id,tipo,fecha_hora,distancia_m,dentro_rango,num_tienda,alerta')
@@ -367,7 +370,7 @@ const Real={
     if(error)throw wrap(error);return data||[];
   },
   async ventas(){
-    const {data,error}=await this.sb.from('bc_ventas').select('id,folio,tipo_tarjeta,origen,primera_compra,fecha_hora,estatus,num_tienda')
+    const {data,error}=await this.sb.from('bc_ventas').select('id,folio,tipo_tarjeta,origen,primera_compra,resultado_tienda,fecha_hora,estatus,num_tienda')
       .eq('promotor_id',this.uid).gte('fecha_hora',new Date(Date.now()-9*86400e3).toISOString()).order('fecha_hora',{ascending:false});
     if(error)throw wrap(error);return data||[];
   },
@@ -490,6 +493,9 @@ const Demo={
   },
   async checks(){return D.checks.filter(c=>c.promotor_id===D.uid&&mxDate(c.fecha_hora)>=addDays(hoyMx(),-1)).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1)},
   async ventas(){return D.ventas.filter(v=>v.promotor_id===D.uid).sort((a,b)=>a.fecha_hora<b.fecha_hora?1:-1)},
+  async bradescardDia(){const hoy=hoyMx(),app=D.ventas.filter(v=>v.promotor_id===D.uid&&v.origen==='app'&&mxDate(v.fecha_hora)===hoy).length;
+    const h=+new Date().toLocaleString('en-US',{timeZone:'America/Mexico_City',hour:'numeric',hour12:false}),hs=[11,12,13,14,15,16,17].filter(x=>x<h),ap=Math.min(2,hs.length),re=Math.min(3,Math.max(0,hs.length-2));
+    return {fecha:hoy,corte:hs.length?{actualizado:hoy+'T'+pad(hs[hs.length-1]+1)+':07:00',cierre:false}:null,tramites:hs.length+1,correctos:hs.length,aprobados:ap,rechazados:re,en_proceso:Math.max(0,hs.length+1-ap-re),cancelados:0,embozados:ap,capturados_app:app,horas:hs.map(x=>({hora:x,tramites:1}))}},
   async tienda(num){return D.tiendas[num]||null},
   async subirFoto(path,blob){D.fotos[path]=URL.createObjectURL(blob)},
   async urlFoto(path){return D.fotos[path]||null},
@@ -553,7 +559,7 @@ const API=DEMO?Demo:Real;
 /* ===================== Estado ===================== */
 const S={user:null,res:null,checks:[],ventas:[],tab:'inicio',loading:false,err:null,numTienda:'',tiendaInfo:null,timer:null,
   chk:{tipo:null,foto:null,pos:null,posErr:null,locating:false,busy:false,res:null,err:null,procesando:false},
-  vta:{folio:'',folio2:'',tipo:PRODUCTOS[0][0],prim:null,notas:'',busy:false,ok:null,err:null},
+  vta:{folio:'',folio2:'',tipo:PRODUCTOS[0][0],res:null,prim:null,notas:'',busy:false,ok:null,err:null},bc:null,
   eq:{loading:false,err:null,rows:null,fecha:null,f:'todos'},perf:{busy:false,err:null},perfil:{},avisos:[],acl:[],avisosVistos:false};
 const rolEs=()=>{if(S.perfil&&S.perfil.ve_equipo!=null)return !!S.perfil.ve_equipo;const r=S.res?.rol||(S.res?.promotor||{}).rol;return !!r&&r!=='promotor'};
 const hoyChecks=()=>S.checks.filter(c=>mxDate(c.fecha_hora)===hoyMx());
@@ -574,7 +580,7 @@ const IC={
   equipo:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
 };
 const soloEquipo=()=>!!(S.perfil&&S.perfil.ve_equipo&&!['promotor','supervisor'].includes(S.perfil.rol));
-const TABS=()=>soloEquipo()?[['equipo','Equipo'],['perfil','Perfil']]:[['inicio','Inicio'],['check','Check'],['venta','Venta'],['comisiones','Comisiones'],['perfil','Perfil']].concat(rolEs()?[['equipo','Equipo']]:[]);
+const TABS=()=>soloEquipo()?[['equipo','Equipo'],['perfil','Perfil']]:[['inicio','Inicio'],['check','Check'],['venta','Trámite'],['comisiones','Comisiones'],['perfil','Perfil']].concat(rolEs()?[['equipo','Equipo']]:[]);
 const tabBadge=k=>k==='perfil'&&S.perfil&&S.perfil.aclaraciones_sin_ver>0?`<span class="badge">${S.perfil.aclaraciones_sin_ver}</span>`:'';
 
 /* ===================== Hojas emergentes ===================== */
@@ -644,7 +650,7 @@ function verVenta(id){
   hoja(`<h2>Caso ${esc(v.folio)}</h2><div class="row" style="margin-bottom:8px">${pillEstatus(v.estatus)}<span class="mut">${esc(PROD_CORTO[v.tipo_tarjeta]||v.tipo_tarjeta||'')}</span></div>
     <div class="msg ${v.estatus==='Activada'?'info':v.estatus==='Aprobada'||v.estatus==='Pendiente'?'warn':'err'}">${esc(EST_EXPL[v.estatus]||'')}</div>
     <div class="card lista" style="box-shadow:none;padding:0;margin-top:12px"><div class="it"><span class="mut">Registrada</span><b>${fDia(mxDate(v.fecha_hora),{weekday:'short',day:'numeric',month:'short'})} ${hhmm(v.fecha_hora)}</b></div>
-    <div class="it"><span class="mut">Tienda</span><b>${esc(v.num_tienda||'—')}</b></div>${v.origen==='bradescard'?'':`<div class="it"><span class="mut">Primera compra (según tú)</span><b>${v.primera_compra?'Sí':'No'}</b></div>`}
+    <div class="it"><span class="mut">Tienda</span><b>${esc(v.num_tienda||'—')}</b></div>${v.origen==='bradescard'?'':`${v.resultado_tienda?`<div class="it"><span class="mut">Resultado en tienda (según tú)</span><b>${esc(v.resultado_tienda)}</b></div>`:''}<div class="it"><span class="mut">Primera compra (según tú)</span><b>${v.primera_compra?'Sí':'No'}</b></div>`}
     <div class="it"><span class="mut">Origen</span><b>${v.origen==='bradescard'?'Reportada por Bradescard':'Registrada en la app'}</b></div></div>
     ${v.estatus!=='Activada'?`<button class="btn sec" style="margin-top:14px" data-act="aclarar" data-tipo="venta" data-ref="${esc(v.folio)}" data-fecha="${mxDate(v.fecha_hora)}">Pedir aclaración</button>`:''}`);
 }
@@ -728,7 +734,8 @@ function vInicio(){
     <svg class="ola" viewBox="0 0 480 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C70 4 130 6 200 22s150 28 230 8c20-5 36-12 50-20V42H0z" fill="#EEF3FB"/></svg>
     <div class="homebody">
       <div class="card"><div class="grid2"><div><div class="mut" style="margin-bottom:6px">Estado de hoy</div>${estado}</div>
-        <div><div class="mut" style="margin-bottom:6px">Ventas hoy</div><div class="num big az">${ventasHoy}</div><div class="mut">registradas</div></div></div></div>
+        <div><div class="mut" style="margin-bottom:6px">Trámites hoy</div><div class="num big az">${ventasHoy}</div><div class="mut">capturados</div></div></div></div>
+      ${tarjetaBC()}
       <div class="card"><div class="row sb"><h2>Semana actual</h2><span class="mut">${fRango(s.semana_ini,s.semana_fin)}</span></div>
         <div class="row" style="align-items:baseline;gap:8px"><span class="num big az">${s.activadas}</span><span class="mut">activadas${s.cuota>0?` de ${s.cuota}`:''}</span></div>
         ${barraAlcance(s)}<div class="sep"></div>
@@ -799,11 +806,24 @@ function vCheck(){
 
 /* ---- Venta ---- */
 function pillEstatus(e){return pill(e,ESTATUS_CLS[e]||'gris')}
+function tarjetaBC(){
+  const b=S.bc;if(!b)return '';
+  const corte=b.corte?(b.corte.cierre?'Cierre del día':'Corte de las '+hhmm(b.corte.actualizado+'-06:00')):'Aún sin corte hoy';
+  const txh=b.tramites/8,dif=b.capturados_app-b.tramites;
+  const aviso=!b.corte?'El primer reporte de Bradescard llega alrededor de las 12:00 y se actualiza cada hora.'
+    :dif>0?`Capturaste ${b.capturados_app} y Bradescard aún reporta ${b.tramites}: el reporte por hora va con una hora de atraso aprox.`
+    :dif<0?`Bradescard reporta ${-dif} trámite${dif===-1?'':'s'} más de los que capturaste. Captúralos para llevar tu registro.`:'';
+  return `<div class="card"><div class="row sb"><h2 style="margin:0">Hoy según Bradescard</h2><span class="mut">${esc(corte)}</span></div>
+    <div class="cifras"><div><span class="num az">${b.tramites}</span><span class="t">Trámites</span></div><div><span class="num vd">${b.aprobados}</span><span class="t">Aprobados</span></div><div><span class="num rj">${b.rechazados}</span><span class="t">Rechazados</span></div></div>
+    <div class="cifras"><div><span class="num">${b.en_proceso}</span><span class="t">En proceso</span></div><div><span class="num">${txh.toFixed(2)}</span><span class="t">TXH del día</span></div><div><span class="num">${b.capturados_app}</span><span class="t">Capturados app</span></div></div>
+    <div class="mut" style="margin-top:6px">Reporte por hora (preliminar). Cada número de caso se confirma al día siguiente con el Detalle de Bradescard. TXH = trámites ÷ 8 horas.</div>
+    ${aviso?`<div class="msg info" style="margin-top:8px">${esc(aviso)}</div>`:''}</div>`;
+}
 function vVenta(){
   const v=S.vta,lista=S.ventas.slice().sort((a,b)=>a.fecha_hora<b.fecha_hora?1:-1);
   let form;
   if(v.ok){
-    form=`<div class="card conf"><img src="rhyno.webp" alt="Rhyno"><h2 class="vd" style="font-size:26px">¡Venta registrada!</h2><div class="mut" style="margin:6px 0 14px">Número de caso <b style="color:var(--navy)">${esc(v.ok)}</b>. Quedó como Pendiente hasta que Bradescard la confirme.</div><button class="btn" data-act="otraVenta">Registrar otra venta</button></div>`;
+    form=`<div class="card conf"><img src="rhyno.webp" alt="Rhyno"><h2 class="vd" style="font-size:26px">¡Trámite registrado!</h2><div class="mut" style="margin:6px 0 14px">Número de caso <b style="color:var(--navy)">${esc(v.ok)}</b>. Cuenta para tu actividad del día; Bradescard lo confirma con su reporte del día siguiente.</div><button class="btn" data-act="otraVenta">Registrar otro trámite</button></div>`;
   }else{
     const difiere=v.folio2&&v.folio.trim().toUpperCase()!==v.folio2.trim().toUpperCase();
     form=`<div class="card">
@@ -811,17 +831,20 @@ function vVenta(){
       <label class="lbl" for="folio2">Vuelve a escribir el número de caso</label><input id="folio2" class="up" data-bind="folio2" inputmode="numeric" autocomplete="off" value="${esc(v.folio2)}" placeholder="Confirma el número de caso">
       <div id="folioHint" class="rj" style="font-size:14px;margin-top:4px;min-height:18px">${difiere?'Los números de caso no coinciden':''}</div>
       <label class="lbl" for="tipoT">Producto</label><select id="tipoT" data-bind="tipoT">${PRODUCTOS.map(([k,l])=>`<option value="${k}" ${k===v.tipo?'selected':''}>${esc(l)}</option>`).join('')}</select>
-      <div class="lbl">¿El cliente hizo su primera compra?</div>
+      <div class="lbl">¿Qué resultado te dio el sistema en tienda?</div>
+      <div class="seg t3">${RES_TIENDA.map(([k,l])=>`<button data-act="resT" data-v="${k}" class="${v.res===k?'on':''}">${l}</button>`).join('')}</div>
+      <div class="mut" style="margin-top:6px">Captura todos tus trámites, también los rechazados: cuentan para tu TXH y tu actividad del día.</div>
+      ${v.res==='Aprobado'?`<div class="lbl">¿El cliente hizo su primera compra?</div>
       <div class="seg"><button data-act="prim" data-v="1" class="${v.prim===true?'on':''}">Sí</button><button data-act="prim" data-v="0" class="${v.prim===false?'on':''}">No</button></div>
-      <div class="mut" style="margin-top:6px">Solo las tarjetas con primera compra cuentan para comisión.</div>
+      <div class="mut" style="margin-top:6px">Solo las tarjetas con primera compra cuentan para comisión.</div>`:''}
       <label class="lbl" for="notas">Notas (opcional)</label><textarea id="notas" data-bind="notas" maxlength="300" placeholder="Algo que quieras recordar">${esc(v.notas)}</textarea>
-      <div style="margin-top:14px"><button class="btn verde" data-act="enviarVenta" ${v.busy?'disabled':''}>${v.busy?'Guardando…':'Registrar venta'}</button></div>
+      <div style="margin-top:14px"><button class="btn verde" data-act="enviarVenta" ${v.busy?'disabled':''}>${v.busy?'Guardando…':'Registrar trámite'}</button></div>
       ${v.err?`<div class="msg err">${esc(v.err)}</div>`:''}
       <div class="mut" style="margin-top:8px">Tienda ${esc(S.numTienda)||'—'}. Si hay ubicación disponible se guarda con la venta.</div></div>`;
   }
-  const items=lista.map(x=>`<div class="it" data-act="verVenta" data-id="${x.id}" role="button" tabindex="0" style="cursor:pointer"><div><b>${esc(x.folio)}</b><div class="mut">${esc(PROD_CORTO[x.tipo_tarjeta]||x.tipo_tarjeta)} · ${fDia(mxDate(x.fecha_hora),{weekday:'short',day:'numeric'})} ${hhmm(x.fecha_hora)}${x.primera_compra?'':' · sin primera compra'}${x.origen==='bradescard'?' · <span class="pill azul" style="font-size:11px;padding:1px 7px">Reportada por Bradescard</span>':''}</div>${x.estatus!=='Activada'?`<div class="expl">${esc((EST_EXPL[x.estatus]||'').split('.')[0])}.</div>`:''}</div>${pillEstatus(x.estatus)}</div>`).join('');
-  return `${hdr()}<div class="pad"><h1 class="tit">Registrar venta</h1>${form}
-    <div class="card"><h2>Mis ventas recientes</h2><div class="mut" style="margin-bottom:6px">Se confirma con el desglose de Bradescard. Toca una venta para ver el detalle o pedir aclaración.</div><div class="lista">${items||'<div class="mut">Aún no tienes ventas esta semana.</div>'}</div></div></div>`;
+  const items=lista.map(x=>`<div class="it" data-act="verVenta" data-id="${x.id}" role="button" tabindex="0" style="cursor:pointer"><div><b>${esc(x.folio)}</b><div class="mut">${esc(PROD_CORTO[x.tipo_tarjeta]||x.tipo_tarjeta)} · ${fDia(mxDate(x.fecha_hora),{weekday:'short',day:'numeric'})} ${hhmm(x.fecha_hora)}${x.resultado_tienda?' · en tienda: '+esc(x.resultado_tienda.toLowerCase()):x.primera_compra?'':' · sin primera compra'}${x.origen==='bradescard'?' · <span class="pill azul" style="font-size:11px;padding:1px 7px">Reportada por Bradescard</span>':''}</div>${x.estatus!=='Activada'?`<div class="expl">${esc((EST_EXPL[x.estatus]||'').split('.')[0])}.</div>`:''}</div>${pillEstatus(x.estatus)}</div>`).join('');
+  return `${hdr()}<div class="pad"><h1 class="tit">Registrar trámite</h1>${tarjetaBC()}${form}
+    <div class="card"><h2>Mis trámites recientes</h2><div class="mut" style="margin-bottom:6px">Cada número de caso se confirma con el reporte del día siguiente de Bradescard. Toca uno para ver el detalle o pedir aclaración.</div><div class="lista">${items||'<div class="mut">Aún no tienes trámites esta semana.</div>'}</div></div></div>`;
 }
 
 /* ---- Comisiones ---- */
@@ -903,7 +926,7 @@ function eqVer(id){
   const tn=Object.fromEntries(TIPOS_CHECK);
   hoja(`<h2>${esc(r.nombre)}</h2><div class="mut">${esc(r.usuario||'')} · ${esc(r.tienda||'Sin tienda')}${r.num_tienda?' ('+esc(r.num_tienda)+')':''}</div>
     <div class="mut" style="margin-top:4px">Último acceso: ${r.ultimo_acceso?fDia(mxDate(r.ultimo_acceso),{day:'numeric',month:'short'})+' '+hhmm(r.ultimo_acceso):'nunca ha entrado'}${r.debe_cambiar_clave?' · aún con contraseña genérica':''}</div>
-    <div class="cifras"><div><span class="num">${r.dia&&r.dia.minutos!=null?Math.floor(r.dia.minutos/60)+'h '+pad(r.dia.minutos%60):'—'}</span><span class="t">En tienda</span></div><div><span class="num">${r.ventas}</span><span class="t">Ventas app</span></div><div><span class="num">${r.tramites_nrt||0}</span><span class="t">Trámites Bradescard</span></div></div>
+    <div class="cifras"><div><span class="num">${r.dia&&r.dia.minutos!=null?Math.floor(r.dia.minutos/60)+'h '+pad(r.dia.minutos%60):'—'}</span><span class="t">En tienda</span></div><div><span class="num">${r.ventas}</span><span class="t">Trámites app</span></div><div><span class="num">${r.tramites_nrt||0}</span><span class="t">Trámites Bradescard</span></div></div>
     <h3 style="font-size:19px;margin-top:14px">Checks</h3>
     <div class="tl">${r.checks.map(c=>`<div class="p ${c.dentro===false?'no':c.dentro?'ok':''}">${c.foto?`<button class="mini" data-foto="${esc(c.foto)}" data-act="verFoto" data-path="${esc(c.foto)}" aria-label="Ver selfie de ${esc(tn[c.tipo]||c.tipo)}"></button>`:''}<div><b>${esc(tn[c.tipo]||c.tipo)} · ${hhmm(c.hora)}</b>
       <div class="mut">${c.dentro===true?'En rango':c.dentro===false?'Fuera de rango':'Sin verificar'}${c.distancia!=null?' · '+metros(c.distancia)+' m':''}${c.precision!=null?' · ±'+metros(c.precision)+' m':''} · ${c.app==='apk'?'app':'web'}${c.tienda&&c.tienda!==r.num_tienda?' · tienda '+esc(c.tienda):''}</div>${c.alerta?`<div class="expl rj">${esc(c.alerta)}</div>`:''}</div></div>`).join('')||'<div class="mut">Sin checks este día.</div>'}</div>
@@ -968,8 +991,9 @@ async function cargar(){
   const[av,acl]=await Promise.all([API.avisos().catch(()=>[]),API.aclaraciones().catch(()=>[])]);S.avisos=av;S.acl=acl;
   S.numTienda=S.numTienda||(S.res.promotor&&S.res.promotor.num_tienda)||'';
   if(S.res.tienda&&S.res.tienda.num_tienda===S.numTienda){const t=S.res.tienda;S.tiendaInfo={num:S.numTienda,nombre:t.nombre,radio_m:t.radio_m,lat:t.lat,lng:t.lng,plaza:t.plaza,region:t.region}}
-  await Promise.all([recargaChecks(),recargaVentas()]);
+  await Promise.all([recargaChecks(),recargaVentas(),recargaBC()]);
 }
+async function recargaBC(){if(soloEquipo())return;try{S.bc=await API.bradescardDia()}catch(e){S.bc=null}}
 async function iniciarSesion(u){
   S.user=u;S.loading=true;S.err=null;mostrarApp();render();
   try{await cargar()}
@@ -1055,14 +1079,16 @@ async function enviarVenta(){
   if(!folio){v.err='Escribe el número de caso';return render()}
   if(!/^\d{6,12}$/.test(folio)){v.err='El número de caso debe tener solo dígitos (de 6 a 12), sin letras ni espacios';return render()}
   if(folio!==f2){v.err='Los dos números de caso deben ser iguales';return render()}
+  if(!v.res){v.err='Indica qué resultado te dio el sistema en tienda';return render()}
+  if(v.res!=='Aprobado')v.prim=false;
   if(v.prim===null){v.err='Indica si el cliente hizo su primera compra';return render()}
   if(!S.numTienda.trim()){v.err='Falta el número de tienda. Captúralo en la pestaña Check.';return render()}
   v.busy=true;v.err=null;render();
   let pos=null;try{pos=await obtenerPos(6000)}catch(e){}
   try{
-    await API.insertVenta({num_tienda:S.numTienda.trim(),folio,tipo_tarjeta:v.tipo,primera_compra:v.prim,lat:pos?pos.lat:null,lng:pos?pos.lng:null,notas:v.notas.trim()||null});
-    v.ok=folio;v.folio=v.folio2=v.notas='';v.prim=null;
-    try{await Promise.all([recargaVentas(),API.resumen().then(r=>{S.res=r})])}catch(e){}
+    await API.insertVenta({num_tienda:S.numTienda.trim(),folio,tipo_tarjeta:v.tipo,primera_compra:v.prim,resultado_tienda:v.res,lat:pos?pos.lat:null,lng:pos?pos.lng:null,notas:v.notas.trim()||null});
+    v.ok=folio;v.folio=v.folio2=v.notas='';v.prim=null;v.res=null;
+    try{await Promise.all([recargaVentas(),recargaBC(),API.resumen().then(r=>{S.res=r})])}catch(e){}
   }catch(e){
     v.err=e.code==='23505'?'Ese número de caso ya está registrado':'No se pudo registrar la venta. '+errTxt(e);
   }
@@ -1090,6 +1116,7 @@ document.addEventListener('click',async e=>{
   else if(a==='enviarCheck')enviarCheck();
   else if(a==='prim'){S.vta.prim=b.dataset.v==='1';render()}
   else if(a==='enviarVenta')enviarVenta();
+  else if(a==='resT'){S.vta.res=b.dataset.v;if(S.vta.res!=='Aprobado')S.vta.prim=null;render()}
   else if(a==='otraVenta'){S.vta.ok=null;S.vta.err=null;render()}
   else if(a==='cargarEquipo')cargarEquipo();
   else if(a==='salir')salir();
