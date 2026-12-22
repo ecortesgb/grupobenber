@@ -269,7 +269,7 @@ function lineasSello(tipo,pos,t,p){
   if(t&&(t.plaza||t.region))L.push([t.plaza,t.region].filter(Boolean).join(', '));
   L.push(`${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)} · ±${metros(pos.acc)} m`);
   if(t&&t.lat!=null&&t.lng!=null)L.push(`A ${metros(haversine(pos.lat,pos.lng,t.lat,t.lng))} m de la tienda`);
-  L.push(`${p.nombre||''}${p.usuario?' · '+p.usuario:''} · Rhyno ${NATIVO?'app':'web'}`);
+  L.push(`${p.nombre||''} · Rhyno ${NATIVO?'app':'web'}`);
   if(pos.mock)L.push('⚠ Ubicación falsa detectada');
   return L;
 }
