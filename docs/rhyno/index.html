@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123E7C">
+<title>Rhyno · Black Mermaid</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="rhyno.webp" type="image/webp">
+<link rel="apple-touch-icon" href="rhyno.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700;800&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B2550;--navy2:#123E7C;--azul:#3A8DEB;--verde:#22A35A;--rojo:#E0413A;--amar:#F5C518;--nar:#F39C1F;--gris:#6B7A90;--bg:#EEF3FB;--linea:#CBD6E8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font:400 16px/1.4 Roboto,system-ui,sans-serif;color:var(--navy);background:#0B2550 linear-gradient(180deg,#0B2550,#123E7C) fixed}
+h1,h2,h3,.num,.btn,.cond{font-family:'Roboto Condensed','Arial Narrow',sans-serif;font-weight:800}
+h1,h2,h3{margin:0}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative}
+#view{flex:1;display:flex;flex-direction:column}
+.pad{padding:0 16px 120px}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;color:#fff}
+.hdr img{height:30px;width:auto;display:block}
+.hdr .marca{font:800 26px 'Roboto Condensed',sans-serif;letter-spacing:.5px}
+.hdr .marca b{color:var(--azul)}
+.tit{color:#fff;font-size:30px;margin:6px 0 14px}
+.card{background:#fff;border-radius:18px;box-shadow:0 6px 18px rgba(8,25,60,.18);padding:16px;margin-bottom:14px}
+.card h2{font-size:20px;margin-bottom:8px}
+.mut{color:var(--gris);font-size:14px}
+.lbl{display:block;font-weight:500;margin:12px 0 6px}
+input,select,textarea{font:400 16px Roboto,sans-serif;color:var(--navy);width:100%;min-height:48px;border:2px solid var(--linea);border-radius:12px;padding:10px 12px;background:#fff;appearance:none;-webkit-appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%230B2550' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul)}
+textarea{resize:vertical;min-height:72px}
+.up{text-transform:uppercase}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;border:0;border-radius:14px;background:var(--azul);color:#fff;font-size:19px;letter-spacing:.3px;padding:0 18px;cursor:pointer;text-align:center}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--navy2);border:2px solid var(--azul)}
+.btn.rojo{background:var(--rojo)}
+.btn.verde{background:var(--verde)}
+.btn.gris{background:#E6EAF0;color:var(--navy)}
+.msg{border-radius:12px;padding:10px 12px;font-size:15px;margin-top:10px}
+.msg.err{background:#FBE1DF;color:#8F211C}
+.msg.info{background:#E4EFFC;color:#164A8F}
+.msg.warn{background:#FFF1CC;color:#7A5A00}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:500;white-space:nowrap}
+.pill.gris{background:#E6EAF0;color:#44546A}.pill.azul{background:#DCEBFD;color:#1B5FB8}.pill.verde{background:#D9F2E3;color:#14773F}.pill.rojo{background:#FBE1DF;color:#B52B25}
+.bar{height:12px;border-radius:99px;background:#E3EAF5;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--azul);border-radius:99px;transition:width .4s}
+.bar.ok i{background:var(--verde)}
+.row{display:flex;align-items:center;gap:10px}
+.row.sb{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{font-size:40px;line-height:1}
+.kpi{font-size:28px;line-height:1.05}
+.az{color:var(--azul)}.vd{color:var(--verde)}.rj{color:var(--rojo)}
+.sep{height:1px;background:#E3EAF5;margin:12px 0}
+/* tabs */
+#tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;display:flex;box-shadow:0 -4px 16px rgba(8,25,60,.25);padding-bottom:env(safe-area-inset-bottom);z-index:10;border-radius:18px 18px 0 0}
+#tabs button{flex:1;min-height:64px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--gris);font:500 12px Roboto,sans-serif;cursor:pointer;padding:6px 2px}
+#tabs button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabs button.on{color:var(--azul);font-weight:500}
+#tabs button.on svg{stroke-width:2.4}
+/* inicio */
+.hero{padding:0 16px;color:#fff}
+.saludo{display:flex;align-items:center;gap:12px;margin-top:4px}
+.saludo h1{font-size:30px;line-height:1.05}
+.saludo .mut{color:#B9CDEE}
+.av{width:52px;height:52px;border-radius:50%;background:#2A5FA8 center/cover no-repeat;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font:800 22px 'Roboto Condensed',sans-serif;color:#fff;flex:none;overflow:hidden}
+.av.lg{width:110px;height:110px;font-size:46px;margin:0 auto}
+.av.sm{width:46px;height:46px;font-size:20px;border-width:2px}
+.mascota{display:flex;align-items:flex-end;gap:2px;margin-top:14px}
+.bubble{position:relative;flex:1;background:#fff;color:var(--navy);border:3px solid var(--navy);border-radius:22px;padding:14px 16px;font:800 22px/1.12 'Roboto Condensed',sans-serif;margin:0 14px 52px 0;box-shadow:3px 4px 0 rgba(0,0,0,.25)}
+.bubble::after{content:'';position:absolute;right:-12px;bottom:20px;width:20px;height:20px;background:#fff;border-right:3px solid var(--navy);border-bottom:3px solid var(--navy);transform:rotate(-45deg)}
+.mascota img{width:150px;height:auto;display:block;margin-bottom:-6px;flex:none}
+.ola{display:block;width:100%;height:42px;margin-top:-1px}
+.homebody{background:var(--bg);flex:1;padding:6px 16px 120px;margin-top:-1px}
+.homebody .card{box-shadow:0 3px 12px rgba(18,62,124,.12)}
+.estado{display:flex;gap:8px;align-items:flex-start}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;margin-top:5px}
+.dot.vd{background:var(--verde)}.dot.rj{background:var(--rojo)}.dot.gr{background:#B7C2D3}
+/* check */
+.reloj{font-size:54px;line-height:1;color:var(--navy2);margin:4px 0}
+.fecha{font-weight:500;font-size:17px}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tipo{position:relative;min-height:58px;border:2px solid var(--linea);background:#fff;border-radius:14px;font:800 20px 'Roboto Condensed',sans-serif;color:var(--navy);cursor:pointer}
+.tipo.on{background:var(--navy2);border-color:var(--navy2);color:#fff}
+.tipo small{position:absolute;top:-9px;right:8px;background:var(--amar);color:var(--navy);border-radius:99px;padding:1px 8px;font:500 11px Roboto,sans-serif}
+.paso{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.paso .n{width:30px;height:30px;border-radius:50%;background:var(--azul);color:#fff;display:flex;align-items:center;justify-content:center;font:800 17px 'Roboto Condensed',sans-serif;flex:none}
+.paso .n.ok{background:var(--verde)}
+.prev{width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin:10px 0 0;display:block;background:#E3EAF5}
+.res{border-radius:18px;padding:20px 16px;text-align:center;color:#fff;margin-top:14px}
+.res.ok{background:var(--verde)}.res.no{background:var(--rojo)}.res.na{background:var(--navy2)}
+.res .g{font:800 30px/1.1 'Roboto Condensed',sans-serif}
+.res .s{margin-top:6px;opacity:.95}
+.lista .it{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #E3EAF5}
+.lista .it:last-child{border-bottom:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{min-height:48px;border:2px solid var(--linea);background:#fff;border-radius:12px;font:800 19px 'Roboto Condensed',sans-serif;color:var(--navy);cursor:pointer}
+.seg.t3{grid-template-columns:1fr 1fr 1fr;gap:8px}.seg.t3 button{font-size:16px;padding:0 4px}
+.seg button.on{background:var(--navy2);border-color:var(--navy2);color:#fff}
+.conf{text-align:center}
+.conf img{width:150px;margin:0 auto 6px;display:block}
+/* comisiones */
+.sem h3{font-size:22px}
+.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.cifras div{background:var(--bg);border-radius:12px;padding:8px 6px;text-align:center}
+.cifras .num{font-size:22px;display:block;line-height:1.1}
+.cifras span.t{font-size:12px;color:var(--gris)}
+.dias{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dia{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--gris)}
+.dia i{width:26px;height:26px;border-radius:50%;display:block}
+.dia i.si{background:var(--verde)}.dia i.no{background:var(--rojo)}
+.esq table{width:100%;border-collapse:collapse;font-size:15px}
+.esq td{padding:6px 0;border-bottom:1px solid #E3EAF5}
+.esq td:last-child{text-align:right;font-weight:500}
+.esq ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.cargando{display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;padding:60px 0}
+.spin{width:38px;height:38px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:g 1s linear infinite}
+.spin.dk{border-color:#CBD6E8;border-top-color:var(--azul);width:26px;height:26px;border-width:3px}
+@keyframes g{to{transform:rotate(360deg)}}
+/* login */
+.login{padding:calc(40px + env(safe-area-inset-top)) 22px 30px;color:#fff;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+.login .logo{height:46px}
+.login .ry{width:190px;margin:18px 0 0}
+.login h1{font-size:44px;margin:0 0 14px}
+.login h1 b{color:var(--azul)}
+.login form{width:100%}
+.login .card{width:100%;color:var(--navy)}
+.demo{margin-top:12px;font-size:13px;color:#B9CDEE;text-align:center}
+.eq .it{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E3EAF5}
+.eq .it:last-child{border-bottom:0}
+.eq .info{flex:1;min-width:0}
+.eq .info b{display:block;font-size:17px}
+.sr{position:absolute;left:-9999px}
+/* hojas emergentes */
+.hoja{position:fixed;inset:0;z-index:50;background:rgba(8,20,45,.55);display:flex;align-items:flex-end;justify-content:center}
+.hoja>.in{outline:none;background:#fff;width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:sube .22s ease-out}
+@keyframes sube{from{transform:translateY(40px);opacity:.5}}
+@media (prefers-reduced-motion:reduce){.hoja>.in{animation:none}}
+.hoja h2{font-size:24px;margin:0 44px 10px 0}
+.hoja .x{float:right;margin:-4px -4px 6px 8px;border:0;background:#E6EAF0;width:40px;height:40px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer;color:var(--navy)}
+.aviso{border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--bg)}
+.aviso b{display:block;font:800 19px/1.15 'Roboto Condensed',sans-serif;margin-bottom:3px}
+.aviso.promo{background:#FFF1CC}.aviso.ok{background:#D9F2E3}.aviso.alerta{background:#FBE1DF}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.chips button{flex:none;min-height:40px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:99px;padding:6px 14px;font:500 14px Roboto,sans-serif;cursor:pointer}
+.chips button.on{background:#fff;color:var(--navy);border-color:#fff}
+.tl{border-left:3px solid var(--linea);margin:6px 0 0 8px;padding-left:14px}
+.tl .p{position:relative;padding:8px 0;display:flex;gap:10px;align-items:flex-start}
+.tl .p::before{content:'';position:absolute;left:-21px;top:16px;width:11px;height:11px;border-radius:50%;background:var(--azul)}
+.tl .p.no::before{background:var(--rojo)}.tl .p.ok::before{background:var(--verde)}
+.mini{width:64px;height:64px;border-radius:10px;background:#E3EAF5 center/cover no-repeat;flex:none;border:0;cursor:pointer;padding:0}
+.link{background:none;border:0;color:var(--azul);font:500 14px Roboto,sans-serif;cursor:pointer;padding:6px 0;text-decoration:underline;min-height:32px}
+.badge{display:inline-block;background:var(--rojo);color:#fff;border-radius:99px;padding:0 7px;font:500 12px/18px Roboto,sans-serif;margin-left:6px}
+.expl{font-size:13px;color:var(--gris);margin-top:2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tiles .card{margin:0;padding:12px}
+.fotobig{width:100%;border-radius:14px;display:block}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:#0B2550;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;line-height:1.35;max-width:90vw;z-index:999;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
+<script>
+'use strict';
+const CFG={url:'https://pzbesenfqcbfvmyuerfq.supabase.co',key:'sb_publishable_TEbzoyAkjdJIRR91xjWMhA_tXBJWxKQ',dominio:'@bradescard.rhgb.app',dominioRH:'@usuarios.rhgb.app'};
+// Modo demo: sin URL real configurada, o con ?demo=1
+const DEMO=!/^https?:\/\//.test(CFG.url)||/[?&]demo=1(&|$)/.test(location.search);
+
+/* ===================== Utilidades ===================== */
+const TZ='America/Mexico_City';
+const PRODUCTOS=[['PLCC','Departamental (PLCC)'],['VISA','Visa (BK)'],['PP','Préstamo personal']];
+const PROD_CORTO={PLCC:'PLCC',VISA:'Visa',PP:'PP'};
+const RES_TIENDA=[['Aprobado','Aprobado'],['Rechazado','Rechazado'],['En revisión','En revisión']];
+const TIPOS_CHECK=[['entrada','Entrada'],['comida','Comida'],['regreso','Regreso'],['salida','Salida']];
+// Descansos y ausencias: el descanso fijo vale hasta esta fecha; después, cada descanso se registra y lo aprueba el supervisor
+const DESC_FIJO_HASTA='2026-12-27';
+const AUS_JUST=['Olvidé checar','Ubicación incorrecta (GPS)','Falla de la app o del check'];
+const AUS_PROM=[['Descanso y ausencias',['Descanso','Falta avisada','Permiso especial','Cita médica','Tema médico (particular)','Trámite personal','Falla de transporte','Vacaciones','Incapacidad (IMSS)','Capacitación']],['Justificar un día trabajado',AUS_JUST]];
+const AUS_TODOS=['Descanso','Falta avisada','Falta injustificada','No localizado','Permiso especial','Cita médica','Tema médico (particular)','Trámite personal','Falla de transporte','Vacaciones','Incapacidad (IMSS)','Capacitación','Olvidé checar','Ubicación incorrecta (GPS)','Falla de la app o del check'];
+const AUS_GOCE=['Vacaciones','Incapacidad (IMSS)','Capacitación','Falla de la app o del check','Olvidé checar','Ubicación incorrecta (GPS)'];
+const AUS_SIN_GOCE=['Descanso','Falta avisada','Falta injustificada','No localizado'];
+const AUS_LBL={'Falta avisada':'Falta (aviso que no voy)'};
+const AUS_AYUDA={'Descanso':'Tu día de descanso de esa semana. Ese día no cuenta como falta. Solo uno por semana.','Falta avisada':'Avisas que no vas a ir. Cuenta como falta, pero queda avisada.','Olvidé checar':'Para un día que sí trabajaste. Si se aprueba, el día cuenta como trabajado.','Ubicación incorrecta (GPS)':'Para un check que salió fuera de rango estando en la tienda. Si se aprueba, el día cuenta.','Falla de la app o del check':'Si la app no te dejó checar. Si se aprueba, el día cuenta.','Incapacidad (IMSS)':'Agrega la foto de tu incapacidad.','Vacaciones':'Indica el primer y el último día.'};
+const DIAS_NOM=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+// App instalada (APK con Capacitor): el puente nativo da GPS con detección de ubicación falsa y huella
+const NATIVO=!!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform());
+const NAT=()=>NATIVO&&window.Capacitor.Plugins&&window.Capacitor.Plugins.RhynoNativo||null;
+const CLAVE_GEN='Rhyno2026';
+// Un celular por promotor: en la APK el identificador del equipo (ANDROID_ID); en web uno guardado en el navegador
+async function idCelular(){
+  const n=NAT();if(n){try{const r=await n.dispositivo();if(r&&r.id)return 'and-'+r.id}catch(e){}}
+  try{let v=localStorage.getItem('rhyno_dev');if(!v){v='web-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('rhyno_dev',v)}return v}catch(e){return null}
+}
+const EST_EXPL={Pendiente:'Capturado. Bradescard lo confirma con su reporte del día siguiente (Detalle).',
+  Aprobada:'Bradescard aprobó la tarjeta, pero el cliente todavía no hace su primera compra. Cuenta como alta cuando la haga.',
+  Activada:'Tarjeta entregada y activada con primera compra. Cuenta para tu comisión.',
+  Rechazada:'Bradescard rechazó el trámite. No cuenta para comisión.',
+  'No encontrada':'Bradescard no tiene un trámite con este número de caso. Revisa el número o pide una aclaración.',
+  Duplicada:'Este número de caso ya estaba registrado.'};
+const ACL_TIPO={check:'Check',venta:'Trámite',comision:'Comisión',nomina:'Nómina',otro:'Otro'};
+const ACL_CLS={Abierta:'gris','En revisión':'azul',Resuelta:'verde',Rechazada:'rojo'};
+const MOTIVOS_ACL={
+  check:['Sí estaba en tienda y salió fuera de rango','No pude checar (falla de la app o sin señal)','Checé en otra tienda por indicación','Me contaron falta y sí trabajé','Otro'],
+  venta:['Bradescard no la reconoce (no encontrada)','El cliente sí hizo su primera compra','Aparece rechazada y no debía','Capturé mal el número de caso','Otro'],
+  comision:['Me pagaron menos de lo calculado','No me contaron una venta','Penalización por una falta que no tuve','Otro'],
+  nomina:['Pago incompleto de sueldo','Me descontaron un día que sí trabajé','No recibí mi pago','Otro'],
+  otro:['Otro']};
+const ESTATUS_CLS={Pendiente:'gris',Aprobada:'azul',Activada:'verde','Válida sin Visa':'gris',Rechazada:'rojo','No encontrada':'rojo',Duplicada:'rojo'};
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:(Math.round((n||0)*100)%100?2:0),maximumFractionDigits:2}).format(n||0);
+const fFecha=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+const fHM=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const fHMS=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const fLarga=new Intl.DateTimeFormat('es-MX',{timeZone:TZ,weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const mxDate=d=>fFecha.format(new Date(d));
+const hhmm=d=>fHM.format(new Date(d));
+const hhmmss=d=>fHMS.format(new Date(d));
+const pad=n=>String(n).padStart(2,'0');
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const isoDow=s=>{const g=new Date(s+'T12:00:00Z').getUTCDay();return g===0?7:g};
+const mondayOf=s=>addDays(s,-(isoDow(s)-1));
+const fDia=(s,o)=>new Date(s+'T12:00:00Z').toLocaleDateString('es-MX',Object.assign({timeZone:'UTC'},o||{day:'numeric',month:'short'})).replace(/\./g,'');
+const fRango=(a,b)=>{const A=new Date(a+'T12:00:00Z'),B=new Date(b+'T12:00:00Z');return A.getUTCMonth()===B.getUTCMonth()?`${A.getUTCDate()} – ${fDia(b)}`:`${fDia(a)} – ${fDia(b)}`};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const stamp=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return `${p.year}${p.month}${p.day}_${p.hour}${p.minute}${p.second}`};
+const hoyMx=()=>mxDate(Date.now());
+const metros=d=>Math.round(d);
+function haversine(lat1,lng1,lat2,lng2){const r=x=>x*Math.PI/180;return 2*6371000*Math.asin(Math.sqrt(Math.sin(r(lat2-lat1)/2)**2+Math.cos(r(lat1))*Math.cos(r(lat2))*Math.sin(r(lng2-lng1)/2)**2))}
+const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
+const primerNombre=n=>String(n||'').trim().split(/\s+/)[0]||'';
+
+/* ===================== Fotos ===================== */
+async function comprimir(file){
+  let bmp;
+  try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch(e){bmp=await new Promise((ok,ko)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>ko(new Error('No se pudo leer la foto'));i.src=u})}
+  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight,k=Math.min(1,720/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+  let q=.7,blob;
+  do{blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));q-=.1}while(blob&&blob.size>150*1024&&q>.25);
+  if(!blob)throw new Error('No se pudo comprimir la foto');
+  return blob;
+}
+async function sellar(blob,lineas){
+  let bmp;try{bmp=await createImageBitmap(blob)}catch(e){bmp=await new Promise((ok,ko)=>{const u=URL.createObjectURL(blob),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=ko;i.src=u})}
+  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');x.drawImage(bmp,0,0,w,h);
+  const fs=Math.max(13,Math.round(w/32)),f0=Math.round(fs*1.35),lh=Math.round(fs*1.32),pad=Math.round(fs*.8);
+  const bh=pad*2+Math.round(f0*1.25)+lh*(lineas.length-1);
+  x.fillStyle='rgba(6,18,42,.66)';x.fillRect(0,h-bh,w,bh);
+  x.textBaseline='alphabetic';let y=h-bh+pad+f0;
+  lineas.forEach((l,i)=>{x.font=(i===0?'bold ':'')+(i===0?f0:fs)+'px Roboto,Arial,sans-serif';x.fillStyle=i===0?'#FFFFFF':(l.startsWith('⚠')?'#FFB4AE':'#E6EDF8');x.fillText(l,pad,y,w-pad*2);y+=i===0?Math.round(f0*1.25):lh});
+  x.font='bold '+fs+'px Roboto,Arial,sans-serif';x.textAlign='right';x.fillStyle='#F5C518';x.fillText('RHYNO',w-pad,h-bh+pad+f0);
+  let q=.78,out;do{out=await new Promise(r=>c.toBlob(r,'image/jpeg',q));q-=.08}while(out&&out.size>170*1024&&q>.3);
+  if(!out)throw new Error('No se pudo sellar la foto');return out;
+}
+function lineasSello(tipo,pos,t,p){
+  const now=Date.now(),L=[`${(Object.fromEntries(TIPOS_CHECK)[tipo]||tipo).toUpperCase()} · ${hhmmss(now)}`,cap(fLarga.format(new Date(now)))];
+  if(t&&t.nombre)L.push(`Tienda ${t.num} · ${t.nombre}`);else if(S.numTienda)L.push(`Tienda ${S.numTienda.trim()}`);
+  if(t&&(t.plaza||t.region))L.push([t.plaza,t.region].filter(Boolean).join(', '));
+  L.push(`${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)} · ±${metros(pos.acc)} m`);
+  if(t&&t.lat!=null&&t.lng!=null)L.push(`A ${metros(haversine(pos.lat,pos.lng,t.lat,t.lng))} m de la tienda`);
+  L.push(`${p.nombre||''} · Rhyno ${NATIVO?'app':'web'}`);
+  if(pos.mock)L.push('⚠ Ubicación falsa detectada');
+  return L;
+}
+async function actualizarSello(){
+  const c=S.chk;if(!c.base)return;
+  if(!c.pos){if(c.foto&&c.foto.sellada){URL.revokeObjectURL(c.foto.url);c.foto={blob:c.base,url:URL.createObjectURL(c.base),sellada:false}}return}
+  const b=await sellar(c.base,lineasSello(c.tipo||sugerido()||'entrada',c.pos,S.tiendaInfo&&!S.tiendaInfo.err?S.tiendaInfo:null,S.res&&S.res.promotor||{}));
+  if(c.foto)URL.revokeObjectURL(c.foto.url);c.foto={blob:b,url:URL.createObjectURL(b),sellada:true};
+}
+function fotoPrueba(txt){
+  const c=document.createElement('canvas');c.width=960;c.height=720;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,960,720);g.addColorStop(0,'#3A8DEB');g.addColorStop(1,'#0B2550');x.fillStyle=g;x.fillRect(0,0,960,720);
+  x.fillStyle='#F5C518';x.beginPath();x.arc(480,290,150,0,7);x.fill();
+  x.fillStyle='#0B2550';x.beginPath();x.arc(425,265,18,0,7);x.arc(535,265,18,0,7);x.fill();
+  x.lineWidth=12;x.strokeStyle='#0B2550';x.beginPath();x.arc(480,320,80,.15*Math.PI,.85*Math.PI);x.stroke();
+  x.fillStyle='#fff';x.font='bold 56px sans-serif';x.textAlign='center';x.fillText(txt||'FOTO DE PRUEBA',480,570);
+  x.font='32px sans-serif';x.fillText(new Date().toLocaleString('es-MX',{timeZone:TZ}),480,630);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+}
+function avatarDemo(ini,color){const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,160,160);x.fillStyle='#fff';x.font='bold 80px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ini,80,86);return c.toDataURL('image/jpeg',.8)}
+const fotoCache=new Map();
+async function fotoUrl(path){
+  if(!path)return null;
+  const c=fotoCache.get(path);if(c&&c.exp>Date.now())return c.url;
+  const url=await API.urlFoto(path);
+  if(url)fotoCache.set(path,{url,exp:Date.now()+55*60e3});
+  return url;
+}
+function hidratarFotos(){
+  $$('[data-foto]').forEach(el=>{
+    const p=el.dataset.foto;if(!p||el.dataset.ok)return;el.dataset.ok='1';
+    fotoUrl(p).then(u=>{if(u){el.style.backgroundImage=`url("${u}")`;el.textContent=''}}).catch(()=>{});
+  });
+}
+
+/* ===================== Ubicación ===================== */
+function geo(timeout){
+  const n=NAT();
+  if(n)return n.posicion({timeout}).then(p=>({lat:p.lat,lng:p.lng,acc:p.acc,mock:!!p.mock,devOpts:!!p.devOpts}));
+  return new Promise((ok,ko)=>{
+    if(!navigator.geolocation)return ko(new Error('sin-geo'));
+    navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),ko,{enableHighAccuracy:true,timeout,maximumAge:0});
+  });
+}
+async function obtenerPos(timeout){
+  try{return await geo(DEMO?Math.min(timeout,5000):timeout)}
+  catch(e){
+    if(DEMO){ // sin permiso en demo: simula 40 m al norte de la tienda
+      const t=D.tiendas[S.numTienda]||D.tiendas['1043'];
+      return {lat:t.lat+40/111320,lng:t.lng,acc:12,sim:true};
+    }
+    throw e;
+  }
+}
+
+/* ===================== Huella o rostro ===================== */
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const Bio={
+  activa(){try{return localStorage.getItem('rhyno_bio')==='1'}catch(e){return false}},
+  async disponible(){
+    const n=NAT();if(n){try{return !!(await n.biometriaDisponible()).ok}catch(e){return false}}
+    try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}},
+  async activar(usuario){
+    const n=NAT();
+    if(n)await n.verificarBiometria({motivo:'Confirma tu huella o rostro para entrar a Rhyno'});
+    else{const cr=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Rhyno'},
+      user:{id:crypto.getRandomValues(new Uint8Array(16)),name:usuario||'rhyno',displayName:usuario||'Rhyno'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+      localStorage.setItem('rhyno_bio_id',b64(cr.rawId))}
+    localStorage.setItem('rhyno_bio','1');
+  },
+  desactivar(){try{localStorage.removeItem('rhyno_bio');localStorage.removeItem('rhyno_bio_id')}catch(e){}},
+  async verificar(){
+    const n=NAT();if(n){await n.verificarBiometria({motivo:'Entra a Rhyno'});return true}
+    const id=localStorage.getItem('rhyno_bio_id');if(!id)throw new Error('sin-credencial');
+    await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64(id)}],userVerification:'required',timeout:60000}});
+    return true;
+  }
+};
+
+/* ===================== Capa API ===================== */
+const wrap=e=>Object.assign(new Error(e.message||'Error'),{code:e.code,status:e.status});
+
+/* ---- Real (Supabase) ---- */
+const Real={
+  sb:null,uid:null,
+  async init(){
+    this.sb=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    const {data}=await this.sb.auth.getSession();
+    if(data.session){this.uid=data.session.user.id;return {id:this.uid}}
+    return null;
+  },
+  async login(u,p){
+    const t=u.trim().toLowerCase();const email=t.includes('@')?t:t+CFG.dominio;
+    let {data,error}=await this.sb.auth.signInWithPassword({email,password:p});
+    // personal de RH Grupo Benber (admin): entra con su mismo usuario de RH
+    if(error&&error.status===400&&!t.includes('@'))({data,error}=await this.sb.auth.signInWithPassword({email:t+CFG.dominioRH,password:p}));
+    if(error){const e=wrap(error);e.net=!error.status||error.status>=500;throw e}
+    this.uid=data.user.id;return {id:this.uid};
+  },
+  async logout(){try{await this.sb.auth.signOut()}catch(e){}this.uid=null},
+  async miIngreso(){const {data,error}=await this.sb.rpc('bc_mi_ingreso');if(error)throw wrap(error);return data||null},
+  async bradescardDia(){const {data,error}=await this.sb.rpc('bc_mi_bradescard_dia');if(error)throw wrap(error);return data},
+  async misAusencias(){const {data,error}=await this.sb.rpc('bc_mis_ausencias');if(error)throw wrap(error);return data||[]},
+  async crearAusencia(o){const {data,error}=await this.sb.rpc('bc_mi_ausencia',{p_fecha:o.fecha,p_motivo:o.motivo,p_comentarios:o.comentarios||null,p_foto:o.foto||null,p_fecha_fin:o.fecha_fin||null});if(error)throw wrap(error);return data},
+  async cancelarAusencia(id){const {error}=await this.sb.rpc('bc_mi_ausencia_cancelar',{p_id:id});if(error)throw wrap(error)},
+  async ausenciasEquipo(desde,hasta){const {data,error}=await this.sb.rpc('bc_ausencias_equipo',{p_desde:desde,p_hasta:hasta});if(error)throw wrap(error);return data||[]},
+  async resolverAusencia(o){const {error}=await this.sb.rpc('bc_ausencia_resolver',{p_id:o.id,p_estado:o.estado,p_motivo:o.motivo||null,p_con_goce:o.con_goce,p_nota:o.nota||null});if(error)throw wrap(error)},
+  async resumen(){const {data,error}=await this.sb.rpc('bc_mi_resumen');if(error)throw wrap(error);return data},
+  async checks(){
+    const {data,error}=await this.sb.from('bc_checks').select('id,tipo,fecha_hora,distancia_m,dentro_rango,num_tienda,alerta,foto,lat,lng')
+      .eq('promotor_id',this.uid).gte('fecha_hora',new Date(Date.now()-36*3600e3).toISOString()).order('fecha_hora',{ascending:true});
+    if(error)throw wrap(error);return data||[];
+  },
+  async ventas(){
+    const {data,error}=await this.sb.from('bc_ventas').select('id,folio,tipo_tarjeta,origen,primera_compra,resultado_tienda,fecha_hora,estatus,num_tienda')
+      .eq('promotor_id',this.uid).gte('fecha_hora',new Date(Date.now()-9*86400e3).toISOString()).order('fecha_hora',{ascending:false});
+    if(error)throw wrap(error);return data||[];
+  },
+  async tienda(num){
+    const {data,error}=await this.sb.from('bc_tiendas').select('num_tienda,cadena,nombre,radio_m,lat,lng,plaza,region').eq('num_tienda',num).maybeSingle();
+    if(error)throw wrap(error);return data;
+  },
+  async subirFoto(path,blob){
+    const {error}=await this.sb.storage.from('bc-fotos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+    if(error)throw wrap(error);
+  },
+  async urlFoto(path){
+    const {data,error}=await this.sb.storage.from('bc-fotos').createSignedUrl(path,3600);
+    if(error)throw wrap(error);return data.signedUrl;
+  },
+  async insertCheck(c){
+    const {data,error}=await this.sb.from('bc_checks').insert(c).select('id,fecha_hora,distancia_m,dentro_rango,alerta').single();
+    if(error)throw wrap(error);return data;
+  },
+  async insertVenta(v){const {error}=await this.sb.from('bc_ventas').insert(v);if(error)throw wrap(error)},
+  async setFotoPerfil(ruta){const {error}=await this.sb.rpc('bc_set_foto_perfil',{p_ruta:ruta});if(error)throw wrap(error)},
+  async equipoHoy(){const {data,error}=await this.sb.rpc('bc_equipo_hoy');if(error)throw wrap(error);return data||[]},
+  async perfilApp(){const {data,error}=await this.sb.rpc('bc_app_perfil');if(error)throw wrap(error);return data||{}},
+  async cambiarClave(n){const {error}=await this.sb.auth.updateUser({password:n});if(error)throw wrap(error);const r=await this.sb.rpc('bc_clave_cambiada');if(r.error)throw wrap(r.error)},
+  async avisos(){const {data,error}=await this.sb.from('bc_avisos').select('id,tipo,titulo,texto,desde,hasta').order('creado_en',{ascending:false}).limit(10);if(error)throw wrap(error);return data||[]},
+  async aclaraciones(){const {data,error}=await this.sb.from('bc_aclaraciones').select('id,tipo,fecha,referencia,motivo,detalle,estatus,respuesta,atendido_en,visto_en,creado_en').eq('colaborador_id',this.uid).order('creado_en',{ascending:false}).limit(30);if(error)throw wrap(error);return data||[]},
+  async crearAclaracion(o){const {error}=await this.sb.from('bc_aclaraciones').insert(o);if(error)throw wrap(error)},
+  async aclaracionesVistas(ids){if(!ids.length)return;const {error}=await this.sb.from('bc_aclaraciones').update({visto_en:new Date().toISOString()}).in('id',ids);if(error)throw wrap(error)},
+  async equipoDia(f){const {data,error}=await this.sb.rpc('bc_equipo_dia',{p_fecha:f});if(error)throw wrap(error);return data||[]},
+  async equipoPromotor(id){const {data,error}=await this.sb.rpc('bc_equipo_promotor',{p_id:id});if(error)throw wrap(error);return data||{}},
+  async restablecerClave(id){const {data,error}=await this.sb.rpc('bc_restablecer_clave',{p_id:id});if(error)throw wrap(error);return data},
+  async liberarCelular(id){const {data,error}=await this.sb.rpc('bc_liberar_celular',{p_id:id});if(error)throw wrap(error);return data}
+};
+
+/* ---- Demo (en memoria) ---- */
+const D={tiendas:{},perfiles:{},checks:[],ventas:[],cuotas:{},fotos:{},uid:null,nextId:1,acl:[],cambio:{},
+  avisos:[{id:1,tipo:'promocion',titulo:'Doble comisión el fin de semana',texto:'Sábado y domingo cada tarjeta activada cuenta doble para tu tramo. ¡Aprovecha!',desde:'2026-12-01',hasta:'2027-12-31'}],
+  cred:{demo:['demo','u-demo'],super:['super','u-super'],nuevo:[CLAVE_GEN,'u-e3'],general:['general','u-gen']}};
+function demoInit(){
+  const hoy=hoyMx();
+  const ts=(d,h,m)=>new Date(`${d}T${pad(h)}:${pad(m)}:00-06:00`).toISOString();
+  let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+  D.tiendas['1043']={num_tienda:'1043',cadena:'C&A',nombre:'C&A Galerías Monterrey',plaza:'Galerías Monterrey',region:'Noreste',lat:25.7262,lng:-100.3538,radio_m:500,activa:true};
+  D.tiendas['2210']={num_tienda:'2210',cadena:'Bodega Aurrerá',nombre:'Bodega Aurrerá Cumbres',plaza:'Cumbres',region:'Noreste',lat:25.7436,lng:-100.3917,radio_m:500,activa:true};
+  const P=(id,usuario,nombre,rol,tienda,sup,desc,ing)=>({id,usuario,nombre,rol,num_tienda:tienda,dia_descanso:desc,foto_perfil:null,activo:true,fecha_ingreso:ing,fecha_baja:null,supervisor_id:sup});
+  D.perfiles['u-demo']=P('u-demo','demo','Daniela Ramírez Soto','promotor','1043','u-super',7,addDays(hoy,-40));
+  D.perfiles['u-super']=P('u-super','super','Marco Treviño','supervisor','1043',null,6,addDays(hoy,-200));
+  D.perfiles['u-gen']=P('u-gen','general','Consulta general','consulta',null,null,null,addDays(hoy,-200));
+  D.perfiles['u-e1']=P('u-e1','luis','Luis Herrera','promotor','1043','u-super',2,addDays(hoy,-90));
+  D.perfiles['u-e2']=P('u-e2','ana','Ana Sofía Pérez','promotor','2210','u-super',3,addDays(hoy,-90));
+  D.perfiles['u-e3']=P('u-e3','nuevo','Jorge Villarreal','promotor','2210','u-super',4,addDays(hoy,-90));D.cambio['u-e3']=true;
+  const AU=(id,c,f,m,e,com,x)=>Object.assign({id,colaborador_id:c,fecha:f,fecha_fin:f,motivo:m,motivo_original:m,estado:e,con_goce:AUS_GOCE.includes(m),comentarios:com,nota:null,origen:'app',foto:null,capturado_en:new Date(Date.now()-864e5).toISOString(),revisado_en:e==='Pendiente'?null:new Date(Date.now()-36e5).toISOString(),revisado_por:e==='Pendiente'?null:'Marco Treviño'},x||{});
+  D.aus=[AU(8001,'u-e1',addDays(hoy,2),'Descanso','Pendiente','Cambio mi descanso al jueves'),AU(8002,'u-e1',addDays(hoy,3),'Descanso','Pendiente',null),
+    AU(8003,'u-e2',addDays(hoy,-1),'Olvidé checar','Pendiente','Se me olvidó checar la salida a las 7 pm'),
+    AU(8004,'u-demo',addDays(hoy,-6),'Descanso','Aprobada',null),AU(8005,'u-e2',addDays(hoy,-3),'Incapacidad (IMSS)','Aprobada',null,{origen:'portal',fecha_fin:addDays(hoy,-2)})];
+  D.acl.push({id:9001,colaborador_id:'u-demo',tipo:'venta',fecha:addDays(hoy,-5),referencia:'18415003',motivo:'El cliente sí hizo su primera compra',detalle:null,estatus:'Resuelta',respuesta:'Revisamos con Bradescard: la compra se registró el día 3. Ya cuenta como activada.',atendido_en:new Date().toISOString(),visto_en:null,creado_en:new Date(Date.now()-3*864e5).toISOString()});
+  const lm=mondayOf(hoy);
+  for(let i=0;i<4;i++)D.cuotas[addDays(lm,-7*i)]=10;
+  // Una falta: primer día programado hacia atrás desde anteayer
+  let falta=null;for(let k=2;k<10;k++){const d=addDays(hoy,-k);if(isoDow(d)!==7){falta=d;break}}
+  const t=D.tiendas['1043'];
+  const addCheck=(pid,d,h,m,tipo,dist)=>{D.checks.push({id:D.nextId++,promotor_id:pid,num_tienda:'1043',tipo,fecha_hora:ts(d,h,m),lat:t.lat,lng:t.lng,precision_m:15,distancia_m:dist,dentro_rango:dist<=500,foto:null})};
+  for(let d=addDays(hoy,-40);d<hoy;d=addDays(d,1)){
+    if(isoDow(d)===7||d===falta)continue;
+    addCheck('u-demo',d,9,Math.floor(rnd()*20),'entrada',Math.round(10+rnd()*90));
+    addCheck('u-demo',d,14,Math.floor(rnd()*30),'comida',30);
+    addCheck('u-demo',d,15,10+Math.floor(rnd()*30),'regreso',30);
+    addCheck('u-demo',d,19,Math.floor(rnd()*30),'salida',30);
+  }
+  // Ventas de las últimas 2 semanas y la actual
+  let n=100;
+  for(let d=addDays(lm,-14);d<hoy;d=addDays(d,1)){
+    if(isoDow(d)===7||d===falta)continue;
+    const cant=1+Math.floor(rnd()*3),edad=Math.round((new Date(hoy)-new Date(d))/864e5);
+    for(let j=0;j<cant;j++){
+      const prim=rnd()<.78;let est;
+      if(edad<=2)est='Pendiente';
+      else if(edad<=6)est=prim?(rnd()<.55?'Activada':'Aprobada'):(rnd()<.5?'Aprobada':'Pendiente');
+      else est=prim?(rnd()<.85?'Activada':'Aprobada'):(rnd()<.5?'Rechazada':(rnd()<.5?'No encontrada':'Aprobada'));
+      D.ventas.push({id:D.nextId++,promotor_id:'u-demo',num_tienda:'1043',folio:String(18415000+(n++)),tipo_tarjeta:PRODUCTOS[Math.floor(rnd()*3)][0],origen:rnd()<.15?'bradescard':'app',primera_compra:prim,
+        fecha_hora:ts(d,11+Math.floor(rnd()*8),Math.floor(rnd()*60)),lat:t.lat,lng:t.lng,notas:null,estatus:est,fecha_activacion:est==='Activada'?d:null});
+    }
+  }
+  // Equipo del supervisor (hoy)
+  const ahora=Date.now();
+  const fake=(pid,tienda,min,dist,vent)=>{
+    if(min===null)return;
+    const te=Math.min(ahora-20*60e3,new Date(ts(hoy,9,min)).getTime());
+    D.checks.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,tipo:'entrada',fecha_hora:new Date(te).toISOString(),lat:0,lng:0,precision_m:10,distancia_m:dist,dentro_rango:dist<=500,foto:'demo/'+pid});
+    for(let i=0;i<vent;i++)D.ventas.push({id:D.nextId++,promotor_id:pid,num_tienda:tienda,folio:String(18500000+(pid==='u-e1'?10:20)+i),tipo_tarjeta:PRODUCTOS[i%3][0],origen:'app',primera_compra:true,fecha_hora:new Date(ahora-(i+1)*30*60e3).toISOString(),estatus:'Pendiente'});
+  };
+  fake('u-e1','1043',2,28,2);fake('u-e2','2210',40,412,0);
+  D.fotos['demo/u-e1']=avatarDemo('L','#1B5FB8');D.fotos['demo/u-e2']=avatarDemo('A','#B8501B');
+}
+function demoSemana(pid,sem){
+  const pr=D.perfiles[pid],ini=mondayOf(sem),fin=addDays(ini,6),hoy=hoyMx();
+  const vs=D.ventas.filter(v=>v.promotor_id===pid&&mxDate(v.fecha_hora)>=ini&&mxDate(v.fecha_hora)<=fin);
+  const act=vs.filter(v=>v.estatus==='Activada').length,pend=vs.filter(v=>v.estatus==='Pendiente'||v.estatus==='Aprobada').length,rech=vs.filter(v=>['Rechazada','No encontrada','Duplicada'].includes(v.estatus)).length;
+  const cuota=D.cuotas[ini]??null;let prog=0,asis=0;const dias=[];
+  for(let d=ini;d<=fin;d=addDays(d,1)){
+    if(d<=hoy&&d>=(pr.fecha_ingreso||ini)&&(!pr.fecha_baja||d<=pr.fecha_baja)&&isoDow(d)!==pr.dia_descanso){
+      prog++;const tiene=D.checks.some(c=>c.promotor_id===pid&&c.tipo==='entrada'&&c.dentro_rango&&mxDate(c.fecha_hora)===d);
+      if(tiene)asis++;dias.push({fecha:d,asistio:tiene});
+    }
+  }
+  const tar=n=>n>=8?75:n>=4?50:n>=1?20:0,pf=f=>f>=3?.35:f===2?.2:f===1?.1:0;
+  const faltas=prog-asis,bruto=act*tar(act),pen=Math.round(bruto*pf(faltas)*100)/100;
+  return {semana_ini:ini,semana_fin:fin,dia_pago:addDays(fin,15),registradas:vs.length,activadas:act,pendientes:pend,rechazadas:rech,cuota,
+    alcance:cuota>0?Math.round(act*1000/cuota)/10:null,tarifa:tar(act),siguiente_tramo:act<4?4:act<8?8:null,dias_programados:prog,asistencias:asis,faltas,
+    penalizacion_pct:Math.round(pf(faltas)*100),bruto,penalizacion:pen,comision:bruto-pen,
+    comision_si_activan_pendientes:(act+pend)*tar(act+pend)*(1-pf(faltas)),dias};
+}
+const Demo={
+  async init(){if(!D.tiendas['1043'])demoInit();return null},
+  async login(u,p){
+    const c=D.cred[u.trim().toLowerCase()];if(c&&c[1]==='u-e3'&&!D.perfiles['u-e3'])demoInit();
+    if(!c||c[0]!==p){const e=new Error('Invalid login');throw e}
+    D.uid=c[1];return {id:D.uid};
+  },
+  async logout(){D.uid=null},
+  async resumen(){
+    const pr=D.perfiles[D.uid],hoy=hoyMx();
+    return {promotor:pr,tienda:D.tiendas[pr.num_tienda]||null,semanas:[0,1,2,3].map(i=>demoSemana(D.uid,addDays(hoy,-7*i)))};
+  },
+  async checks(){return D.checks.filter(c=>c.promotor_id===D.uid&&mxDate(c.fecha_hora)>=addDays(hoyMx(),-1)).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1)},
+  async ventas(){return D.ventas.filter(v=>v.promotor_id===D.uid).sort((a,b)=>a.fecha_hora<b.fecha_hora?1:-1)},
+  async misAusencias(){return D.aus.filter(a=>a.colaborador_id===D.uid).map(a=>({...a})).sort((a,b)=>a.fecha<b.fecha?1:-1)},
+  async crearAusencia(o){
+    const hoy=hoyMx(),fin=o.motivo==='Descanso'?o.fecha:(o.fecha_fin||o.fecha);
+    if(o.fecha<addDays(hoy,-7)||o.fecha>addDays(hoy,45))throw new Error('La fecha debe estar entre el '+addDays(hoy,-7)+' y el '+addDays(hoy,45));
+    if(fin<o.fecha)throw new Error('El periodo no es válido (máximo 31 días)');
+    if(AUS_JUST.includes(o.motivo)&&fin>hoy)throw new Error('Solo puedes justificar días que ya pasaron o el día de hoy');
+    const x=D.aus.find(a=>a.colaborador_id===D.uid&&a.estado!=='Rechazada'&&a.fecha<=fin&&a.fecha_fin>=o.fecha);
+    if(x)throw new Error(`Ya hay un registro de ${x.motivo} (${x.estado.toLowerCase()}) en esos días. Corrígelo o recházalo primero.`);
+    const id=D.nextId++;D.aus.push({id,colaborador_id:D.uid,fecha:o.fecha,fecha_fin:fin,motivo:o.motivo,motivo_original:o.motivo,estado:'Pendiente',con_goce:AUS_GOCE.includes(o.motivo),comentarios:o.comentarios||null,nota:null,origen:'app',foto:o.foto||null,capturado_en:new Date().toISOString(),revisado_en:null,revisado_por:null});return id;
+  },
+  async cancelarAusencia(id){const i=D.aus.findIndex(a=>a.id===id&&a.colaborador_id===D.uid&&a.estado==='Pendiente');if(i<0)throw new Error('Solo puedes cancelar registros tuyos que sigan por aprobar');D.aus.splice(i,1)},
+  async ausenciasEquipo(desde,hasta){
+    const yo=D.perfiles[D.uid],todo=['admin','consulta'].includes(yo.rol);
+    const lunes=f=>addDays(f,-(isoDow(f)-1));
+    return D.aus.filter(a=>(todo||D.perfiles[a.colaborador_id]?.supervisor_id===D.uid)&&(a.estado==='Pendiente'||(a.fecha<=hasta&&a.fecha_fin>=desde))).map(a=>{const p=D.perfiles[a.colaborador_id];
+      return {...a,nombre:p.nombre,num_tienda:p.num_tienda,tienda:D.tiendas[p.num_tienda]?.nombre,cadena:null,
+        segundo_descanso:a.motivo==='Descanso'&&D.aus.some(o=>o.colaborador_id===a.colaborador_id&&o.id!==a.id&&o.motivo==='Descanso'&&o.estado!=='Rechazada'&&lunes(o.fecha)===lunes(a.fecha)),
+        puede_resolver:yo.rol!=='consulta'&&a.colaborador_id!==D.uid}}).sort((a,b)=>(a.estado==='Pendiente')!==(b.estado==='Pendiente')?(a.estado==='Pendiente'?-1:1):(a.fecha<b.fecha?1:-1));
+  },
+  async resolverAusencia(o){
+    const a=D.aus.find(x=>x.id===o.id);if(!a||D.perfiles[D.uid].rol==='consulta')throw new Error('No encontramos el registro o no tienes permiso para resolverlo');
+    const mot=o.motivo||a.motivo,lunes=f=>addDays(f,-(isoDow(f)-1));
+    if(mot==='Descanso'&&o.estado==='Aprobada'&&D.aus.some(x=>x.colaborador_id===a.colaborador_id&&x.id!==a.id&&x.motivo==='Descanso'&&x.estado==='Aprobada'&&lunes(x.fecha)===lunes(a.fecha)))throw new Error('Ya tiene un descanso aprobado esa semana. Cambia este registro a Falta o Permiso.');
+    Object.assign(a,{estado:o.estado,motivo:mot,con_goce:AUS_SIN_GOCE.includes(mot)?false:(o.con_goce!=null?o.con_goce:a.con_goce),nota:o.nota||null,revisado_en:new Date().toISOString(),revisado_por:D.perfiles[D.uid].nombre});
+    if(mot==='Descanso')a.fecha_fin=a.fecha;
+  },
+  async miIngreso(){if(D.uid!=='u-e3'||D.ingOk)return null;return {nombre:'Jorge Villarreal',tienda:'Tienda demo',cadena:'GCC',fecha_ingreso:addDays(hoyMx(),-4),imss:true,imss_fecha:addDays(hoyMx(),-3),cert_estatus:'Solicitada',certificado:false,bid:false,faltan:['Certificación GCC','BID de Bradescard']}},
+  async bradescardDia(){const hoy=hoyMx(),app=D.ventas.filter(v=>v.promotor_id===D.uid&&v.origen==='app'&&mxDate(v.fecha_hora)===hoy).length;
+    const h=+new Date().toLocaleString('en-US',{timeZone:'America/Mexico_City',hour:'numeric',hour12:false}),hs=[11,12,13,14,15,16,17].filter(x=>x<h),ap=Math.min(2,hs.length),re=Math.min(3,Math.max(0,hs.length-2));
+    return {fecha:hoy,corte:hs.length?{actualizado:hoy+'T'+pad(hs[hs.length-1]+1)+':07:00',cierre:false}:null,tramites:hs.length+1,correctos:hs.length,aprobados:ap,rechazados:re,en_proceso:Math.max(0,hs.length+1-ap-re),cancelados:0,embozados:ap,capturados_app:app,horas:hs.map(x=>({hora:x,tramites:1}))}},
+  async tienda(num){return D.tiendas[num]||null},
+  async subirFoto(path,blob){D.fotos[path]=URL.createObjectURL(blob)},
+  async urlFoto(path){return D.fotos[path]||null},
+  async insertCheck(c){
+    if(D.uid==='u-e3'&&!D.ingOk)throw new Error('Aún no terminas tu proceso de ingreso. Falta: Certificación GCC, BID de Bradescard.');
+    const t=D.tiendas[c.num_tienda];
+    if(!t)throw new Error(`Tienda ${c.num_tienda} no existe o está inactiva`);
+    const ch=D.checks.filter(k=>k.promotor_id===D.uid&&mxDate(k.fecha_hora)===hoyMx()).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1),u=ch[ch.length-1],ab=[...ch].reverse().find(k=>k.tipo==='entrada');
+    if(c.tipo==='entrada'&&u&&u.tipo!=='salida')throw new Error(`Tienes un check abierto en la tienda ${u.num_tienda}. Registra tu salida ahí antes de abrir una nueva entrada.`);
+    if(c.tipo!=='entrada'&&(!u||u.tipo==='salida'))throw new Error('Primero registra tu entrada.');
+    if(c.tipo!=='entrada'&&ab&&ab.num_tienda!==c.num_tienda)throw new Error(`Tu entrada está abierta en la tienda ${ab.num_tienda}. Registra tu ${c.tipo} en esa tienda.`);
+    const dist=Math.round(haversine(c.lat,c.lng,t.lat,t.lng)*10)/10;
+    const row={id:D.nextId++,promotor_id:D.uid,...c,fecha_hora:new Date().toISOString(),distancia_m:dist,dentro_rango:dist<=t.radio_m};
+    if(c.mock)row.dentro_rango=false;row.alerta=c.mock?'GPS falso':null;
+    D.checks.push(row);return {id:row.id,fecha_hora:row.fecha_hora,distancia_m:row.distancia_m,dentro_rango:row.dentro_rango,alerta:row.alerta};
+  },
+  async insertVenta(v){
+    if(D.uid==='u-e3'&&!D.ingOk)throw new Error('Aún no terminas tu proceso de ingreso. Falta: Certificación GCC, BID de Bradescard.');
+    const folio=v.folio.trim().toUpperCase();
+    if(D.ventas.some(x=>x.folio===folio))throw Object.assign(new Error('duplicate key value violates unique constraint "bc_ventas_folio_unico"'),{code:'23505'});
+    D.ventas.push({id:D.nextId++,promotor_id:D.uid,...v,folio,origen:'app',fecha_hora:new Date().toISOString(),estatus:'Pendiente',fecha_activacion:null});
+  },
+  async setFotoPerfil(ruta){D.perfiles[D.uid].foto_perfil=ruta},
+  async equipoHoy(){
+    const hoy=hoyMx();
+    return Object.values(D.perfiles).filter(p=>p.rol==='promotor'&&p.supervisor_id===D.uid).map(p=>{
+      const ch=D.checks.filter(c=>c.promotor_id===p.id&&mxDate(c.fecha_hora)===hoy);
+      const e=ch.filter(c=>c.tipo==='entrada').sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1)[0];
+      const s=ch.filter(c=>c.tipo==='salida').map(c=>c.fecha_hora).sort().pop()||null;
+      return {promotor_id:p.id,nombre:p.nombre,num_tienda:p.num_tienda,tienda:D.tiendas[p.num_tienda]?.nombre,entrada:e?.fecha_hora||null,dentro_rango:e?e.dentro_rango:null,distancia_m:e?e.distancia_m:null,salida:s,
+        ventas_hoy:D.ventas.filter(v=>v.promotor_id===p.id&&mxDate(v.fecha_hora)===hoy).length,foto:e?.foto||null};
+    }).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  },
+  async perfilApp(){const p=D.perfiles[D.uid]||{},of=p.rol!=='promotor';
+    return {rol:p.rol,usuario:p.usuario,debe_cambiar_clave:!!D.cambio[D.uid],puede_resetear:of&&p.rol!=='consulta',es_admin:of,ve_equipo:of,atiende_aclaraciones:of,aclaraciones_sin_ver:D.acl.filter(a=>a.colaborador_id===D.uid&&a.atendido_en&&!a.visto_en).length}},
+  async cambiarClave(n){if(n===CLAVE_GEN)throw new Error('La nueva contraseña no puede ser la genérica');D.cred[D.perfiles[D.uid].usuario][0]=n;D.cambio[D.uid]=false},
+  async avisos(){return D.avisos.slice()},
+  async aclaraciones(){return D.acl.filter(a=>a.colaborador_id===D.uid).sort((a,b)=>a.creado_en<b.creado_en?1:-1)},
+  async crearAclaracion(o){D.acl.push({id:D.nextId++,colaborador_id:D.uid,...o,estatus:'Abierta',respuesta:null,atendido_en:null,visto_en:null,creado_en:new Date().toISOString()})},
+  async aclaracionesVistas(ids){D.acl.forEach(a=>{if(ids.includes(a.id))a.visto_en=new Date().toISOString()})},
+  async equipoPromotor(id){
+    const hoy=hoyMx(),dias=[];
+    for(let i=0;i<14;i++){const f=addDays(hoy,-i),ch=D.checks.filter(c=>c.promotor_id===id&&mxDate(c.fecha_hora)===f).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1);if(!ch.length)continue;
+      const e=ch.find(c=>c.tipo==='entrada'),sal=ch.filter(c=>c.tipo==='salida').pop(),min=e&&sal?Math.round((new Date(sal.fecha_hora)-new Date(e.fecha_hora))/6e4):null,vt=D.ventas.filter(v=>v.promotor_id===id&&mxDate(v.fecha_hora)===f);
+      dias.push({fecha:f,entrada:e&&e.fecha_hora,salida:sal&&sal.fecha_hora,minutos:min,tramites:vt.length,en_rango:!!(e&&e.dentro_rango),valido:min!=null&&min>=480&&vt.length>0,registradas:vt.length,activadas:vt.filter(v=>v.estatus==='Activada').length})}
+    return {dias,ventas:D.ventas.filter(v=>v.promotor_id===id).sort((a,b)=>a.fecha_hora<b.fecha_hora?1:-1),semanas:[0,1,2,3].map(i=>demoSemana(id,addDays(hoy,-7*i)))};
+  },
+  async equipoDia(f){
+    return Object.values(D.perfiles).filter(p=>p.rol==='promotor'&&(['admin','consulta'].includes(D.perfiles[D.uid].rol)||p.supervisor_id===D.uid)).map(p=>{
+      const ch=D.checks.filter(c=>c.promotor_id===p.id&&mxDate(c.fecha_hora)===f).sort((a,b)=>a.fecha_hora<b.fecha_hora?-1:1);
+      const e=ch.find(c=>c.tipo==='entrada'&&c.dentro_rango),sal=ch.filter(c=>c.tipo==='salida').pop();
+      const min=e&&sal?Math.round((new Date(sal.fecha_hora)-new Date(e.fecha_hora))/6e4):null;
+      return {id:p.id,nombre:p.nombre,usuario:p.usuario,num_tienda:p.num_tienda,tienda:D.tiendas[p.num_tienda]?.nombre,descansa:f<=DESC_FIJO_HASTA?p.dia_descanso===isoDow(f):D.aus.some(a=>a.colaborador_id===p.id&&a.motivo==='Descanso'&&a.estado==='Aprobada'&&a.fecha===f),ultimo_acceso:p.id==='u-e3'?null:new Date(Date.now()-3600e3).toISOString(),debe_cambiar_clave:!!D.cambio[p.id],
+        checks:ch.map(c=>({id:c.id,tipo:c.tipo,hora:c.fecha_hora,dentro:c.dentro_rango,distancia:c.distancia_m,precision:c.precision_m,foto:c.foto,alerta:c.alerta||null,app:c.app||'web',tienda:c.num_tienda})),
+        ventas:D.ventas.filter(v=>v.promotor_id===p.id&&mxDate(v.fecha_hora)===f).length,tramites_nrt:0,incidencia:(a=>a?a.motivo+(a.estado==='Pendiente'?' · por aprobar':''):null)(D.aus.find(a=>a.colaborador_id===p.id&&a.estado!=='Rechazada'&&a.motivo!=='Descanso'&&f>=a.fecha&&f<=a.fecha_fin)),dia:{minutos:min,valido:min!=null&&min>=480}};
+    }).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  },
+  async restablecerClave(id){const p=D.perfiles[id];if(!p)throw new Error('Usuario no encontrado');if(D.cred[p.usuario])D.cred[p.usuario][0]=CLAVE_GEN;else D.cred[p.usuario]=[CLAVE_GEN,id];D.cambio[id]=true;return CLAVE_GEN},
+  async liberarCelular(id){return 1}
+};
+const API=DEMO?Demo:Real;
+
+/* ===================== Estado ===================== */
+const S={user:null,res:null,checks:[],ventas:[],tab:'inicio',loading:false,err:null,numTienda:'',tiendaInfo:null,timer:null,
+  chk:{tipo:null,foto:null,pos:null,posErr:null,locating:false,busy:false,res:null,err:null,procesando:false},
+  vta:{folio:'',folio2:'',tipo:PRODUCTOS[0][0],res:null,prim:null,notas:'',busy:false,ok:null,err:null},bc:null,
+  eq:{loading:false,err:null,rows:null,fecha:null,f:'todos'},perf:{busy:false,err:null},perfil:{},avisos:[],acl:[],avisosVistos:false};
+const rolEs=()=>{if(S.perfil&&S.perfil.ve_equipo!=null)return !!S.perfil.ve_equipo;const r=S.res?.rol||(S.res?.promotor||{}).rol;return !!r&&r!=='promotor'};
+const hoyChecks=()=>S.checks.filter(c=>mxDate(c.fecha_hora)===hoyMx());
+const semanaVentas=()=>{const ini=mondayOf(hoyMx());return S.ventas.filter(v=>{const d=mxDate(v.fecha_hora);return d>=ini&&d<=addDays(ini,6)})};
+const errTxt=e=>{
+  const m=String(e&&e.message||'');
+  if(/failed to fetch|network|load failed/i.test(m))return 'No hay conexión. Revisa tu internet e inténtalo de nuevo.';
+  return m||'Algo salió mal. Inténtalo de nuevo.';
+};
+
+/* ===================== Iconos ===================== */
+const IC={
+  inicio:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  check:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  venta:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
+  comisiones:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  perfil:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  equipo:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+};
+const soloEquipo=()=>!!(S.perfil&&S.perfil.ve_equipo&&!['promotor','supervisor'].includes(S.perfil.rol));
+const TABS=()=>soloEquipo()?[['equipo','Equipo'],['perfil','Perfil']]:[['inicio','Inicio'],['check','Check'],['venta','Trámite'],['comisiones','Comisiones'],['perfil','Perfil']].concat(rolEs()?[['equipo','Equipo']]:[]);
+const tabBadge=k=>k==='perfil'&&S.perfil&&S.perfil.aclaraciones_sin_ver>0?`<span class="badge">${S.perfil.aclaraciones_sin_ver}</span>`:'';
+
+/* ===================== Hojas emergentes ===================== */
+let hojaPrevFoco=null;
+function hoja(html,{onClose}={}){
+  cerrarHoja();hojaPrevFoco=document.activeElement;
+  const d=document.createElement('div');d.className='hoja';d.id='hoja';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML=`<div class="in"><button class="x" data-act="cerrarHoja" aria-label="Cerrar">×</button>${html}</div>`;
+  d._onClose=onClose;document.body.appendChild(d);document.body.style.overflow='hidden';
+  d.addEventListener('click',e=>{if(e.target===d)cerrarHoja()});
+  d.firstChild.tabIndex=-1;setTimeout(()=>{const f=d.querySelector('input,select,textarea');(f||d.firstChild).focus({preventScroll:true});d.firstChild.scrollTop=0},50);
+  return d;
+}
+function cerrarHoja(){const d=$('#hoja');if(!d)return;const fn=d._onClose;d.remove();document.body.style.overflow='';if(hojaPrevFoco&&hojaPrevFoco.focus)try{hojaPrevFoco.focus()}catch(e){}if(fn)fn()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#hoja'))cerrarHoja()});
+
+/* ---- Avisos al abrir ---- */
+function construirAvisos(){
+  const L=[],s=S.res&&S.res.semanas&&S.res.semanas[0];
+  if(S.perfil&&S.perfil.rol&&S.perfil.rol!=='promotor'&&!(S.res&&S.res.promotor&&S.res.promotor.rol==='promotor'))return (S.avisos||[]).map(a=>({cls:a.tipo==='promocion'?'promo':'',t:a.titulo,x:a.texto}));
+  ausNuevas().forEach(a=>L.push({cls:a.estado==='Aprobada'?'ok':'alerta',t:`${a.motivo}: ${a.estado==='Aprobada'?'aprobado':'rechazado'}`,x:`${rangoAus(a)}${a.motivo_original&&a.motivo_original!==a.motivo?'. Pediste '+a.motivo_original:''}${a.nota?'. '+a.nota:''}`}));
+  (S.acl||[]).filter(a=>a.atendido_en&&!a.visto_en).forEach(a=>L.push({cls:a.estatus==='Resuelta'?'ok':'alerta',t:`Respuesta a tu aclaración: ${a.estatus}`,x:`${a.motivo}${a.referencia?' ('+a.referencia+')':''}. ${a.respuesta||''}`}));
+  if(!hoyChecks().some(c=>c.tipo==='entrada')){const hoyD=(s&&s.dias||[]).find(d=>d.fecha===hoyMx());if((!hoyD||!hoyD.descanso)&&!ausHoy())L.push({cls:'alerta',t:'Aún no marcas tu entrada',x:'Ve a Check y registra tu entrada con selfie dentro de la tienda.'})}
+  if(s){
+    if(s.cuota>0){const f=Math.max(0,s.cuota-s.activadas);L.push({cls:f?'':'ok',t:f?`Te faltan ${f} para tu cuota`:'¡Cuota cumplida!',x:`Llevas ${s.activadas} activada${s.activadas===1?'':'s'} de ${s.cuota} esta semana (${s.alcance??0}%).`})}
+    if(s.siguiente_tramo){const f=s.siguiente_tramo-s.activadas;L.push({cls:'',t:`${f} más para subir de nivel`,x:`Con ${s.siguiente_tramo} activadas ganas $${s.siguiente_tramo===4?50:75} por cada tarjeta${s.tarifa?` (hoy vas en ${money(s.tarifa)})`:''}.`})}
+    else if(s.activadas>0)L.push({cls:'ok',t:'Estás en el nivel más alto',x:'Cada tarjeta activada te paga $75.'});
+    L.push({cls:'',t:`Llevas ${money(s.comision)} de comisión`,x:`Semana ${fRango(s.semana_ini,s.semana_fin)}. Se paga el ${fDia(s.dia_pago,{weekday:'long',day:'numeric',month:'long'})}.`});
+    if(s.pendientes>0)L.push({cls:'promo',t:`${s.pendientes} trámite${s.pendientes===1?'':'s'} sin primera compra`,x:`Si tus clientes hacen su primera compra, tu comisión sube a ${money(s.comision_si_activan_pendientes)}. Recuérdales usar su tarjeta.`});
+    if(s.faltas>0)L.push({cls:'alerta',t:`${s.faltas} falta${s.faltas===1?'':'s'} esta semana`,x:s.penalizacion_pct?`Penalización de ${s.penalizacion_pct}% sobre tu comisión. Si fue un error, pide una aclaración.`:'Si fue un error, pide una aclaración.'});
+  }
+  (S.avisos||[]).forEach(a=>L.push({cls:a.tipo==='promocion'?'promo':'',t:a.titulo,x:a.texto}));
+  return L;
+}
+function mostrarAvisos(){
+  if(S.avisosVistos)return;S.avisosVistos=true;
+  const L=construirAvisos();if(!L.length)return;
+  hoja(`<h2>Hola, ${esc(primerNombre((S.res&&S.res.promotor||{}).nombre)||'Rhyno')}</h2>${L.map(a=>`<div class="aviso ${a.cls}"><b>${esc(a.t)}</b>${esc(a.x)}</div>`).join('')}<button class="btn" data-act="cerrarHoja">Entendido</button>`,
+    {onClose:()=>{const ids=(S.acl||[]).filter(a=>a.atendido_en&&!a.visto_en).map(a=>a.id);if(ids.length)API.aclaracionesVistas(ids).then(()=>{S.acl.forEach(a=>{if(ids.includes(a.id))a.visto_en=new Date().toISOString()});if(S.perfil)S.perfil.aclaraciones_sin_ver=0;render()}).catch(()=>{})}});
+}
+
+/* ---- Aclaraciones ---- */
+function abrirAclaracion(tipo,ref,fecha){
+  const mot=MOTIVOS_ACL[tipo]||MOTIVOS_ACL.otro;
+  hoja(`<h2>Pedir aclaración</h2><div class="mut" style="margin-bottom:6px">RRHH y nómina revisan tu caso y te responden aquí mismo.</div>
+   <form id="fAcl"><label class="lbl" for="aclTipo">Sobre qué</label><select id="aclTipo">${Object.entries(ACL_TIPO).map(([k,l])=>`<option value="${k}" ${k===tipo?'selected':''}>${esc(l)}</option>`).join('')}</select>
+   <label class="lbl" for="aclMot">Motivo</label><select id="aclMot">${mot.map(m=>`<option>${esc(m)}</option>`).join('')}</select>
+   <label class="lbl" for="aclRef">Número de caso, folio o referencia (opcional)</label><input id="aclRef" value="${esc(ref||'')}" maxlength="40" autocomplete="off">
+   <label class="lbl" for="aclFecha">Fecha</label><input id="aclFecha" type="date" value="${esc(fecha||hoyMx())}" max="${hoyMx()}">
+   <label class="lbl" for="aclDet">Explica qué pasó</label><textarea id="aclDet" maxlength="1000" placeholder="Cuéntanos con detalle para poder revisarlo"></textarea>
+   <label class="btn sec" style="margin-top:12px">Agregar foto de evidencia (opcional)<input class="sr" type="file" accept="image/*" id="aclFoto"></label><div id="aclFotoInfo" class="mut" style="margin-top:4px"></div>
+   <div id="aclErr"></div><div style="margin-top:14px"><button class="btn verde" type="submit">Enviar aclaración</button></div></form>`);
+  const h=$('#hoja');let foto=null;
+  $('#aclTipo',h).onchange=e=>{$('#aclMot',h).innerHTML=(MOTIVOS_ACL[e.target.value]||MOTIVOS_ACL.otro).map(m=>`<option>${esc(m)}</option>`).join('')};
+  $('#aclFoto',h).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{foto=await comprimir(f);$('#aclFotoInfo',h).textContent='Foto lista · '+Math.round(foto.size/1024)+' KB'}catch(x){$('#aclFotoInfo',h).textContent='No se pudo leer la foto'}};
+  $('#fAcl',h).onsubmit=async e=>{e.preventDefault();const b=$('button[type=submit]',h),det=$('#aclDet',h).value.trim(),mot=$('#aclMot',h).value;
+    if(mot==='Otro'&&det.length<5){$('#aclErr',h).innerHTML='<div class="msg err">Explica qué pasó para poder revisarlo.</div>';return}
+    b.disabled=true;b.textContent='Enviando…';
+    try{let path=null;if(foto){path=`${S.user.id}/aclaracion_${stamp()}.jpg`;await API.subirFoto(path,foto)}
+      const tp=$('#aclTipo',h).value,ref=$('#aclRef',h).value.trim()||null;
+      await API.crearAclaracion({tipo:tp,motivo:mot,detalle:det||null,referencia:ref,fecha:$('#aclFecha',h).value||null,foto:path,
+        check_id:tp==='check'&&/^\d+$/.test(ref||'')&&S.checks.some(c=>String(c.id)===ref)?+ref:null,venta_id:tp==='venta'?(S.ventas.find(v=>v.folio===ref)||{}).id||null:null});
+      S.acl=await API.aclaraciones();cerrarHoja();hoja(`<h2>Aclaración enviada</h2><div class="msg info">La revisan RRHH y nómina. Te avisamos aquí cuando tengan respuesta.</div><div style="margin-top:14px"><button class="btn" data-act="cerrarHoja">Listo</button></div>`);
+    }catch(x){b.disabled=false;b.textContent='Enviar aclaración';$('#aclErr',h).innerHTML=`<div class="msg err">No se pudo enviar. ${esc(errTxt(x))}</div>`}};
+}
+function verVenta(id){
+  const v=S.ventas.find(x=>String(x.id)===String(id));if(!v)return;
+  hoja(`<h2>Caso ${esc(v.folio)}</h2><div class="row" style="margin-bottom:8px">${pillEstatus(v.estatus)}<span class="mut">${esc(PROD_CORTO[v.tipo_tarjeta]||v.tipo_tarjeta||'')}</span></div>
+    <div class="msg ${v.estatus==='Activada'?'info':v.estatus==='Aprobada'||v.estatus==='Pendiente'?'warn':'err'}">${esc(EST_EXPL[v.estatus]||'')}</div>
+    <div class="card lista" style="box-shadow:none;padding:0;margin-top:12px"><div class="it"><span class="mut">Registrada</span><b>${fDia(mxDate(v.fecha_hora),{weekday:'short',day:'numeric',month:'short'})} ${hhmm(v.fecha_hora)}</b></div>
+    <div class="it"><span class="mut">Tienda</span><b>${esc(v.num_tienda||'—')}</b></div>${v.origen==='bradescard'?'':`${v.resultado_tienda?`<div class="it"><span class="mut">Resultado en tienda (según tú)</span><b>${esc(v.resultado_tienda)}</b></div>`:''}<div class="it"><span class="mut">Primera compra (según tú)</span><b>${v.primera_compra?'Sí':'No'}</b></div>`}
+    <div class="it"><span class="mut">Origen</span><b>${v.origen==='bradescard'?'Reportada por Bradescard':'Registrada en la app'}</b></div></div>
+    ${v.estatus!=='Activada'?`<button class="btn sec" style="margin-top:14px" data-act="aclarar" data-tipo="venta" data-ref="${esc(v.folio)}" data-fecha="${mxDate(v.fecha_hora)}">Pedir aclaración</button>`:''}`);
+}
+function verAclaraciones(){
+  const L=S.acl||[];
+  hoja(`<h2>Mis aclaraciones</h2>${L.map(a=>`<div class="aviso ${a.estatus==='Resuelta'?'ok':a.estatus==='Rechazada'?'alerta':''}"><div class="row sb"><b style="margin:0">${esc(ACL_TIPO[a.tipo]||a.tipo)}</b>${pill(a.estatus,ACL_CLS[a.estatus]||'gris')}</div>
+    <div>${esc(a.motivo)}${a.referencia?' · '+esc(a.referencia):''}</div><div class="mut">${fDia(mxDate(a.creado_en),{day:'numeric',month:'short'})}${a.detalle?' · '+esc(a.detalle):''}</div>${a.respuesta?`<div style="margin-top:6px"><b style="font-size:15px;display:inline">Respuesta:</b> ${esc(a.respuesta)}</div>`:''}</div>`).join('')||'<div class="mut">Aún no has pedido aclaraciones.</div>'}
+    <button class="btn" style="margin-top:6px" data-act="aclarar" data-tipo="otro">Nueva aclaración</button>`);
+}
+
+/* ---- Cambio de contraseña y bloqueo ---- */
+function formClave(forzado){
+  return `<form id="fClave" autocomplete="off">${forzado?'<div class="msg warn" style="margin-top:0">Entraste con la contraseña genérica. Crea una nueva para seguir.</div>':''}
+   <label class="lbl" for="c1">Nueva contraseña</label><input id="c1" type="password" autocomplete="new-password" minlength="8" required>
+   <label class="lbl" for="c2">Repite la nueva contraseña</label><input id="c2" type="password" autocomplete="new-password" minlength="8" required>
+   <div class="mut" style="margin-top:6px">Mínimo 8 caracteres.</div><div id="cErr"></div>
+   <div style="margin-top:14px"><button class="btn verde" type="submit">Guardar contraseña</button></div></form>`;
+}
+function validaClave(a,b){if(a.length<8)return 'Debe tener al menos 8 caracteres';if(a===CLAVE_GEN)return 'No puede ser la contraseña genérica';if(a!==b)return 'Las dos contraseñas no coinciden';return null}
+async function guardarClave(root,despues){
+  const a=$('#c1',root).value,b=$('#c2',root).value,e=validaClave(a,b),err=$('#cErr',root),btn=$('button[type=submit]',root);
+  if(e){err.innerHTML=`<div class="msg err">${esc(e)}</div>`;return}
+  btn.disabled=true;btn.textContent='Guardando…';
+  try{await API.cambiarClave(a);if(S.perfil)S.perfil.debe_cambiar_clave=false;despues()}
+  catch(x){btn.disabled=false;btn.textContent='Guardar contraseña';err.innerHTML=`<div class="msg err">${esc(/same|different/i.test(x.message||'')?'La nueva contraseña debe ser distinta a la anterior':errTxt(x))}</div>`}
+}
+function mostrarCambioClave(){
+  $('#app').innerHTML=`<div class="login"><img class="logo" src="logo_bm.webp" alt="Black Mermaid Capital"><img class="ry" src="rhyno.webp" alt="Rhyno"><h1>Crea tu <b>contraseña</b></h1><div class="card" id="cambioCard">${formClave(true)}</div>
+    <button class="link" style="color:#fff" data-act="salir">Salir</button></div>`;
+  $('#fClave').onsubmit=e=>{e.preventDefault();guardarClave($('#cambioCard'),async()=>{mostrarApp();render();await ofrecerBio()})};
+}
+async function ofrecerBio(){
+  if(Bio.activa()||!(await Bio.disponible())){mostrarAvisos();return}
+  hoja(`<h2>Entra más rápido</h2><div class="mut">Usa la huella o el rostro de tu celular para entrar a Rhyno sin escribir tu contraseña.</div><div id="bioErr"></div>
+    <div style="margin-top:14px;display:grid;gap:10px"><button class="btn verde" data-act="bioActivar">Activar huella o rostro</button><button class="btn gris" data-act="cerrarHoja">Ahora no</button></div>`,{onClose:()=>mostrarAvisos()});
+}
+function mostrarBloqueo(s){
+  $('#app').innerHTML=`<div class="login"><img class="logo" src="logo_bm.webp" alt="Black Mermaid Capital"><img class="ry" src="rhyno.webp" alt="Rhyno"><h1>Rhy<b>no</b></h1>
+    <div class="card"><div class="mut" style="margin-bottom:12px;text-align:center">Usa tu huella o rostro para entrar</div><button class="btn" id="bDesb">Desbloquear</button><div id="desbErr"></div></div>
+    <button class="link" style="color:#fff" data-act="usarClave">Entrar con usuario y contraseña</button></div>`;
+  const ir=async()=>{try{await Bio.verificar();await iniciarSesion(s)}catch(e){const el=$('#desbErr');if(el)el.innerHTML='<div class="msg err">No se pudo verificar. Inténtalo otra vez o entra con tu contraseña.</div>'}};
+  $('#bDesb').onclick=ir;if(NATIVO)ir();
+}
+
+/* ===================== Vistas ===================== */
+const hdr=()=>`<header class="hdr"><img src="logo_bm.webp" alt="Black Mermaid Capital"><span class="marca">Rhy<b>no</b></span></header>`;
+const spinner=t=>`<div class="cargando"><div class="spin"></div><div>${esc(t||'Cargando…')}</div></div>`;
+const errorCard=(m,act)=>`<div class="card"><h2>Ups</h2><div class="msg err">${esc(m)}</div><div style="margin-top:12px"><button class="btn" data-act="${act||'recargar'}">Reintentar</button></div></div>`;
+const avatar=(p,cls)=>`<div class="av ${cls||''}" ${p&&p.foto_perfil?`data-foto="${esc(p.foto_perfil)}"`:''}>${esc((p&&p.nombre||'?').charAt(0).toUpperCase())}</div>`;
+
+function mensajeMascota(s){
+  const entrada=hoyChecks().some(c=>c.tipo==='entrada');
+  if(!entrada)return '¡Marca tu entrada para arrancar!';
+  const a=s.alcance;
+  if(a!==null&&a>=100)return '¡Éxito! Cuota cumplida';
+  if(a!==null&&a>=50)return `¡Vas bien! Te faltan ${Math.max(0,s.cuota-s.activadas)} para tu cuota`;
+  return '¡Vamos, Rhyno! Cada abordaje cuenta';
+}
+function barraAlcance(s){
+  if(!(s.cuota>0))return '<div class="mut">Sin cuota asignada esta semana</div>';
+  const pct=Math.min(100,s.alcance||0);
+  return `<div class="bar ${s.alcance>=100?'ok':''}"><i style="width:${pct}%"></i></div><div class="mut">Alcance: <b>${s.alcance??0}%</b> de tu cuota de ${s.cuota}</div>`;
+}
+function vInicio(){
+  const p=S.res.promotor||{},s=S.res.semanas[0],t=S.res.tienda;
+  const hoy=hoyMx(),chs=hoyChecks(),ents=chs.filter(c=>c.tipo==='entrada');
+  const ent=ents.find(c=>c.dentro_rango)||ents[0];
+  const ventasHoy=S.ventas.filter(v=>mxDate(v.fecha_hora)===hoy).length;
+  let estado;
+  if(!ent)estado=`<div class="estado"><span class="dot gr"></span><div><b class="cond" style="font-size:20px">Sin entrada</b><div class="mut">Aún no marcas tu entrada</div></div></div>`;
+  else{
+    const ok=ent.dentro_rango;
+    estado=`<div class="estado"><span class="dot ${ok?'vd':ok===false?'rj':'gr'}"></span><div><b class="cond" style="font-size:20px">Entrada ${hhmm(ent.fecha_hora)}</b><div class="${ok?'vd':ok===false?'rj':'mut'}" style="font-weight:500">${ok?'En rango':ok===false?`Fuera de rango (${metros(ent.distancia_m)} m)`:'Sin verificar'}</div></div></div>`;
+  }
+  const sig=s.siguiente_tramo,falta=sig?sig-s.activadas:0;
+  const tramo=s.tarifa>0?`<b class="num" style="font-size:22px">${money(s.tarifa)}</b> por tarjeta`:'Aún sin tarifa: con 1 activada ganas $20 por tarjeta';
+  const faltaHoy=(s.dias||[]).some(d=>d.fecha===hoy&&!d.asistio);
+  return `<div class="hero">${hdr().replace('class="hdr"','class="hdr" style="padding-left:0;padding-right:0"')}
+    <div class="saludo">${avatar(p)}<div><h1>Hola, ${esc(primerNombre(p.nombre)||'Rhyno')}</h1><div class="mut">${t?esc(t.nombre)+' · tienda '+esc(t.num_tienda):'Sin tienda asignada'}</div></div></div>
+    <div class="mascota"><div class="bubble">${esc(mensajeMascota(s))}</div><img src="rhyno.webp" alt="Rhyno"></div></div>
+    <svg class="ola" viewBox="0 0 480 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C70 4 130 6 200 22s150 28 230 8c20-5 36-12 50-20V42H0z" fill="#EEF3FB"/></svg>
+    <div class="homebody">
+      <div class="card"><div class="grid2"><div><div class="mut" style="margin-bottom:6px">Estado de hoy</div>${estado}</div>
+        <div><div class="mut" style="margin-bottom:6px">Trámites hoy</div><div class="num big az">${ventasHoy}</div><div class="mut">capturados</div></div></div></div>
+      ${tarjetaIngreso()}${tarjetaBC()}${tarjetaAusencias()}
+      <div class="card"><div class="row sb"><h2>Semana actual</h2><span class="mut">${fRango(s.semana_ini,s.semana_fin)}</span></div>
+        <div class="row" style="align-items:baseline;gap:8px"><span class="num big az">${s.activadas}</span><span class="mut">activadas${s.cuota>0?` de ${s.cuota}`:''}</span></div>
+        ${barraAlcance(s)}<div class="sep"></div>
+        <div class="mut">Tarifa actual</div><div>${tramo}</div>
+        <div class="msg info" style="margin-top:10px">${sig?`Te faltan <b>${falta}</b> activada${falta!==1?'s':''} para ganar <b>$${sig===4?50:75}</b> por tarjeta`:'¡Ya estás en el tramo más alto: $75 por tarjeta!'}</div></div>
+      <div class="card"><h2>Comisión estimada</h2><div class="num big vd">${money(s.comision)}</div>
+        ${s.pendientes>0?`<div class="mut" style="margin-top:6px">Si se activan tus ${s.pendientes} pendientes: <b style="color:var(--navy)">${money(s.comision_si_activan_pendientes)}</b></div>`:''}
+        <div class="mut" style="margin-top:6px">Se paga el ${fDia(s.dia_pago,{weekday:'long',day:'numeric',month:'long'})}</div></div>
+      <div class="card"><h2>Faltas de la semana</h2><div class="row sb"><div><span class="num kpi ${s.faltas?'rj':'vd'}">${s.faltas}</span> <span class="mut">de ${s.dias_programados} días programados</span></div>
+        <div style="text-align:right"><div class="num" style="font-size:22px">${s.penalizacion_pct?'-'+s.penalizacion_pct+'%':'Sin penalización'}</div>${s.penalizacion>0?`<div class="mut">-${money(s.penalizacion)}</div>`:''}</div></div>
+        ${faltaHoy?'<div class="msg warn">Hoy cuenta como falta hasta que marques tu entrada dentro de rango.</div>':''}</div>
+    </div>`;
+}
+
+/* ---- Check ---- */
+function turno(){
+  const ch=hoyChecks(),u=ch[ch.length-1];
+  if(!u||u.tipo==='salida')return {abierto:false,permitidos:['entrada']};
+  const ent=[...ch].reverse().find(k=>k.tipo==='entrada');
+  return {abierto:true,tienda:ent&&ent.num_tienda,fuera:ent&&ent.dentro_rango===false,ultimo:u.tipo,
+    permitidos:u.tipo==='comida'?['regreso','salida']:['comida','salida']};
+}
+function sugerido(){
+  const t=turno();if(!t.abierto)return 'entrada';
+  if(t.fuera)return 'salida';
+  return {entrada:'comida',comida:'regreso',regreso:'salida'}[t.ultimo]||'salida';
+}
+function tiendaInfoHtml(){
+  const t=S.tiendaInfo;
+  if(!S.numTienda.trim())return '<span class="rj">Escribe el número de tienda</span>';
+  if(!t)return '<span class="mut">Buscando tienda…</span>';
+  if(t.num!==S.numTienda.trim())return '<span class="mut">Buscando tienda…</span>';
+  return t.err?`<span class="rj">${esc(t.err)}</span>`:`<span class="vd">✔ ${esc(t.nombre)}</span>`;
+}
+function vCheck(){
+  const c=S.chk,tu=turno();if(!c.tipo||!tu.permitidos.includes(c.tipo))c.tipo=sugerido();
+  if(tu.abierto&&tu.tienda&&S.numTienda.trim()!==tu.tienda){S.numTienda=tu.tienda;S.tiendaInfo=null;setTimeout(()=>{verTienda()},0)}
+  const sug=sugerido(),otraTienda=tu.abierto&&tu.tienda&&S.numTienda.trim()!==tu.tienda,ok=c.foto&&c.pos&&!c.pos.mock&&S.numTienda.trim()&&!c.busy&&!otraTienda;
+  const avisoTurno=tu.abierto?`<div class="msg ${tu.fuera?'warn':'info'}" style="margin-top:10px">${tu.fuera?`<b>Tu entrada en la tienda ${esc(tu.tienda)} quedó fuera de rango.</b> Registra tu salida y vuelve a marcar entrada ya dentro de la tienda (a menos de 500 m).`:`Tienes tu turno abierto en la tienda <b>${esc(tu.tienda)}</b>. Para cambiar de tienda primero registra tu salida.`}</div>`:'';
+  const r=c.res;let res='';
+  if(r){
+    const e=S.tiendaInfo&&S.tiendaInfo.radio_m||150;
+    if(r.dentro_rango===true)res=`<div class="res ok"><div class="g">✔ En rango · ${metros(r.distancia_m)} m de la tienda</div><div class="s">${esc(r.tipoNom)} registrada a las ${hhmmss(r.fecha_hora)} (hora del servidor)</div></div>`;
+    else if(r.dentro_rango===false)res=`<div class="res no"><div class="g">Fuera de rango · ${metros(r.distancia_m)} m (máximo ${e} m)</div><div class="s">${esc(r.tipoNom)} registrada a las ${hhmmss(r.fecha_hora)} (hora del servidor)</div>${r.tipo==='entrada'?'<div class="s">Este turno no cuenta. Registra tu salida y vuelve a marcar entrada ya dentro de la tienda.</div>':''}</div>`;
+    else res=`<div class="res na"><div class="g">Registro guardado</div><div class="s">${esc(r.tipoNom)} a las ${hhmmss(r.fecha_hora)}. Esta tienda aún no tiene ubicación para validar la distancia.</div></div>`;
+  }
+  const lista=hoyChecks().map(k=>`<div class="it"><div><b>${esc(Object.fromEntries(TIPOS_CHECK)[k.tipo])}</b> <span class="mut">${hhmm(k.fecha_hora)} · tienda ${esc(k.num_tienda)}</span>${k.alerta?`<div class="expl rj">${esc(k.alerta)}</div>`:''}${k.foto?`<div><button class="link" data-act="compFoto" data-id="${k.id}" data-modo="compartir">Compartir foto</button></div>`:''}${k.dentro_rango===false?`<div><button class="link" data-act="ausNueva" data-mot="Ubicación incorrecta (GPS)" data-fecha="${mxDate(k.fecha_hora)}">Justificar este día</button></div>`:''}</div>${k.dentro_rango===true?pill(`En rango · ${metros(k.distancia_m)} m`,'verde'):k.dentro_rango===false?pill(`Fuera · ${metros(k.distancia_m)} m`,'rojo'):pill('Sin verificar','gris')}</div>`).join('');
+  return `${hdr()}<div class="pad"><h1 class="tit">Registrar check</h1>
+   <div class="card"><div class="fecha" id="fecha">${esc(cap(fLarga.format(new Date())))}</div><div class="reloj num" id="reloj">${hhmmss(Date.now())}</div><div class="mut">Hora de la Ciudad de México</div></div>
+   <div class="card"><label class="lbl" for="tienda" style="margin-top:0">Tienda</label>
+     <input id="tienda" data-bind="tienda" inputmode="numeric" autocomplete="off" value="${esc(S.numTienda)}" placeholder="Número de tienda" ${tu.abierto?'readonly aria-readonly="true" style="background:#EEF3FB"':''}>
+     <div id="tiendaInfo" style="margin-top:6px;font-weight:500">${tiendaInfoHtml()}</div>
+     <div class="lbl">¿Qué vas a registrar?</div>
+     <div class="tipos">${TIPOS_CHECK.map(([k,n])=>`<button class="tipo ${c.tipo===k?'on':''}" data-act="tipo" data-v="${k}" ${tu.permitidos.includes(k)?'':'disabled style="opacity:.4"'}>${n}${sug===k?'<small>Sugerido</small>':''}</button>`).join('')}</div>${avisoTurno}</div>
+   <div class="card"><div class="paso"><span class="n ${c.foto?'ok':''}">${c.foto?'✓':'1'}</span><h2 style="margin:0">Tu selfie en tienda</h2></div>
+     <label class="btn ${c.foto?'sec':''}" ${c.procesando?'aria-disabled="true"':''}>${c.procesando?'Procesando…':c.foto?'Volver a tomar selfie':'Tomar selfie'}<input class="sr" type="file" accept="image/*" capture="user" data-file="check"></label>
+     ${DEMO?`<button class="btn gris" style="margin-top:8px" data-act="fotoPrueba">Usar foto de prueba</button>`:''}
+     ${c.foto?`<img class="prev" style="object-fit:contain;max-height:420px" src="${c.foto.url}" alt="Vista previa de tu selfie"><div class="mut" style="margin-top:4px">${c.foto.sellada?'Foto con sello de fecha, hora y ubicación':'Al obtener tu ubicación se agrega el sello de fecha, hora y ubicación'} · ${Math.round(c.foto.blob.size/1024)} KB</div>`:''}
+     ${c.fotoErr?`<div class="msg err">${esc(c.fotoErr)}</div>`:''}</div>
+   <div class="card"><div class="paso"><span class="n ${c.pos?'ok':''}">${c.pos?'✓':'2'}</span><h2 style="margin:0">Tu ubicación</h2></div>
+     ${c.pos?(c.pos.mock?`<div class="msg err" style="margin:0 0 10px"><b>Detectamos una ubicación falsa.</b> Desactiva cualquier app de GPS falso o de ubicación simulada y vuelve a intentarlo.</div>`:`<div class="msg info" style="margin:0 0 10px">Ubicación lista · precisión ±${metros(c.pos.acc)} m${c.pos.sim?' (simulada en demo)':''}${c.pos.acc>150?'<br>La precisión es baja: sal a un lugar con mejor señal o activa el Wi-Fi.':''}</div>`):''}
+     <button class="btn ${c.pos?'sec':''}" data-act="ubicar" ${c.locating?'disabled':''}>${c.locating?'Buscando ubicación…':c.pos?'Actualizar ubicación':'Obtener mi ubicación'}</button>
+     ${c.posErr?`<div class="msg err"><b>No pudimos obtener tu ubicación.</b><br>Activa la ubicación (GPS) de tu celular y permite el acceso a este sitio: en Ajustes del navegador, busca "Ubicación" y elige "Permitir". Luego toca el botón otra vez. Sin ubicación no puedes enviar tu check.</div>`:''}</div>
+   <button class="btn verde" data-act="enviarCheck" ${ok?'':'disabled'}>${c.busy?'Enviando…':'Enviar '+Object.fromEntries(TIPOS_CHECK)[c.tipo].toLowerCase()}</button>
+   ${c.err?`<div class="msg err">${esc(c.err)}</div>`:''}${res}${tarjetaCompartir()}
+   <div class="card" style="margin-top:16px"><h2>Checks de hoy</h2><div class="lista">${lista||'<div class="mut">Todavía no hay checks hoy.</div>'}</div></div></div>`;
+}
+
+/* ---- Descansos, ausencias y justificaciones ---- */
+const estAus=e=>pill(e==='Pendiente'?'Por aprobar':e,e==='Aprobada'?'verde':e==='Rechazada'?'rojo':'gris');
+const rangoAus=a=>a.fecha_fin&&a.fecha_fin!==a.fecha?`${fDia(a.fecha,{day:'numeric',month:'short'})} al ${fDia(a.fecha_fin,{day:'numeric',month:'short'})}`:cap(fDia(a.fecha,{weekday:'short',day:'numeric',month:'short'}));
+function ausHoy(){const h=hoyMx();return (S.aus||[]).find(a=>a.estado!=='Rechazada'&&h>=a.fecha&&h<=(a.fecha_fin||a.fecha))||null}
+function ausNuevas(){
+  let vistas=[];try{vistas=JSON.parse(localStorage.getItem('rh_aus_vistas')||'[]')}catch(e){}
+  const n=(S.aus||[]).filter(a=>a.origen==='app'&&a.estado!=='Pendiente'&&a.revisado_en&&!vistas.includes(a.id));
+  if(n.length)try{localStorage.setItem('rh_aus_vistas',JSON.stringify(vistas.concat(n.map(a=>a.id)).slice(-200)))}catch(e){}
+  return n;
+}
+function tarjetaAusencias(){
+  const L=S.aus||[],h=ausHoy();
+  const it=a=>`<div class="it"><div><b>${esc(a.motivo)}</b> <span class="mut">${esc(rangoAus(a))}</span>${a.motivo_original&&a.motivo_original!==a.motivo?`<div class="mut">Pediste: ${esc(a.motivo_original)}</div>`:''}${a.nota?`<div class="expl">${esc(a.nota)}</div>`:''}${a.estado==='Pendiente'&&a.origen==='app'?`<div><button class="link" data-act="ausCancelar" data-id="${a.id}">Cancelar</button></div>`:''}</div>${estAus(a.estado)}</div>`;
+  return `<div class="card"><h2>Descansos y ausencias</h2>
+    ${h?`<div class="msg ${h.estado==='Aprobada'?'info':'warn'}" style="margin:0 0 10px">Hoy: <b>${esc(h.motivo)}</b> · ${h.estado==='Pendiente'?'por aprobar':'aprobado'}</div>`:''}
+    <div class="mut" style="margin-bottom:10px">Registra tu descanso, una falta, un permiso o justifica un día que trabajaste. Tu supervisor lo aprueba.</div>
+    <button class="btn sec" data-act="ausNueva">Registrar descanso o ausencia</button>
+    ${L.length?`<div class="lista" style="margin-top:10px">${L.slice(0,6).map(it).join('')}</div>`:''}</div>`;
+}
+function abrirAusencia(mot,fecha){
+  const hoy=hoyMx();
+  hoja(`<h2>Registrar descanso o ausencia</h2><div class="mut" style="margin-bottom:6px">Lo revisa y aprueba tu supervisor.</div>
+   <form id="fAus"><label class="lbl" for="ausMot">Qué quieres registrar</label><select id="ausMot">${AUS_PROM.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(m=>`<option value="${esc(m)}" ${m===mot?'selected':''}>${esc(AUS_LBL[m]||m)}</option>`).join('')}</optgroup>`).join('')}</select>
+   <div id="ausAyuda" class="mut" style="margin-top:4px"></div>
+   <label class="lbl" for="ausF">Día</label><input type="date" id="ausF" value="${esc(fecha||hoy)}" min="${addDays(hoy,-7)}" max="${addDays(hoy,45)}">
+   <div id="ausFinW"><label class="lbl" for="ausFF">Hasta (si son varios días)</label><input type="date" id="ausFF" min="${addDays(hoy,-7)}" max="${addDays(hoy,75)}"></div>
+   <label class="lbl" for="ausCom">Comentario (opcional)</label><textarea id="ausCom" maxlength="500" rows="3" placeholder="Cuéntale a tu supervisor qué pasó"></textarea>
+   <label class="btn sec" style="margin-top:12px">Agregar foto de evidencia (opcional)<input class="sr" type="file" accept="image/*" id="ausFoto"></label><div id="ausFotoInfo" class="mut" style="margin-top:4px"></div>
+   <div id="ausErr"></div><div style="margin-top:14px"><button class="btn verde" type="submit">Enviar a mi supervisor</button></div></form>`);
+  const h=$('#hoja');let foto=null;
+  const upd=()=>{const m=$('#ausMot',h).value;$('#ausAyuda',h).textContent=AUS_AYUDA[m]||'';$('#ausFinW',h).hidden=m==='Descanso'||AUS_JUST.includes(m);$('#ausF',h).max=AUS_JUST.includes(m)?hoy:addDays(hoy,45)};
+  $('#ausMot',h).onchange=upd;upd();
+  $('#ausFoto',h).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{foto=await comprimir(f);$('#ausFotoInfo',h).textContent='Foto lista · '+Math.round(foto.size/1024)+' KB'}catch(x){$('#ausFotoInfo',h).textContent='No se pudo leer la foto'}};
+  $('#fAus',h).onsubmit=async e=>{e.preventDefault();const b=$('button[type=submit]',h);if(b.disabled)return;
+    const m=$('#ausMot',h).value,f=$('#ausF',h).value,ff=$('#ausFinW',h).hidden?null:($('#ausFF',h).value||null),err=t=>{$('#ausErr',h).innerHTML=`<div class="msg err">${esc(t)}</div>`};
+    if(!f)return err('Elige el día');
+    if(ff&&ff<f)return err('El último día no puede ser antes del primero');
+    b.disabled=true;b.textContent='Enviando…';
+    try{let path=null;if(foto){path=`${S.user.id}/ausencia_${stamp()}.jpg`;await API.subirFoto(path,foto)}
+      await API.crearAusencia({fecha:f,motivo:m,comentarios:$('#ausCom',h).value.trim()||null,foto:path,fecha_fin:ff});
+      await recargaAus();cerrarHoja();toast('Listo. Se lo enviamos a tu supervisor');render();
+    }catch(x){b.disabled=false;b.textContent='Enviar a mi supervisor';err(errTxt(x))}};
+}
+async function ausCancelar(id){
+  try{await API.cancelarAusencia(+id);await recargaAus();toast('Registro cancelado');render()}catch(e){toast(errTxt(e))}
+}
+function seccionAusEquipo(){
+  const e=S.eq;if(!e.aus)return '';
+  const pend=e.aus.filter(a=>a.estado==='Pendiente'),hist=e.aus.filter(a=>a.estado!=='Pendiente');
+  const it=a=>`<div class="it" data-act="ausVer" data-id="${a.id}" role="button" tabindex="0" style="cursor:pointer"><div><b>${esc(a.nombre)}</b><div class="mut">${esc(a.motivo)} · ${esc(rangoAus(a))}</div>${a.segundo_descanso&&a.estado==='Pendiente'?'<div class="expl rj">Ya tiene otro descanso esa semana</div>':''}</div>${a.estado==='Pendiente'?pill('Revisar','azul'):estAus(a.estado)}</div>`;
+  return `<div class="card"><div class="row sb"><h2 style="margin:0">Descansos y ausencias por aprobar</h2><span class="num az" style="font-size:20px">${pend.length}</span></div>
+    ${pend.length?`<div class="lista" style="margin-top:8px">${pend.map(it).join('')}</div>`:'<div class="mut" style="margin-top:6px">Nada pendiente.</div>'}
+    ${hist.length?`<div style="margin-top:8px"><button class="link" data-act="ausHist">${e.ausHist?'Ocultar':'Ver'} aprobadas y rechazadas (${hist.length})</button></div>${e.ausHist?`<div class="lista">${hist.map(it).join('')}</div>`:''}`:''}</div>`;
+}
+function ausVer(id){
+  const a=(S.eq.aus||[]).find(x=>String(x.id)===String(id));if(!a)return;
+  const ed=a.puede_resolver;
+  hoja(`<h2>${esc(a.nombre)}</h2><div class="mut">${esc(a.tienda||'Sin tienda')}${a.num_tienda?' ('+esc(a.num_tienda)+')':''}</div>
+   <div class="lista" style="margin:10px 0"><div class="it"><span class="mut">${a.origen==='app'?'Pidió':'Registrado como'}</span><b>${esc(a.motivo_original||a.motivo)}</b></div><div class="it"><span class="mut">Días</span><b>${esc(rangoAus(a))}</b></div><div class="it"><span class="mut">Estatus</span>${estAus(a.estado)}</div>${a.revisado_por?`<div class="it"><span class="mut">Revisó</span><b>${esc(a.revisado_por)}</b></div>`:''}</div>
+   ${a.segundo_descanso?'<div class="msg warn">Ya tiene otro descanso registrado esa semana. Si lo apruebas, regístralo como falta o permiso.</div>':''}
+   ${a.comentarios?`<div class="msg info">${esc(a.comentarios)}</div>`:''}
+   ${a.foto?`<button class="btn sec" style="margin-top:8px" data-act="verFoto" data-path="${esc(a.foto)}">Ver foto de evidencia</button>`:''}
+   ${ed?`<form id="fRes"><label class="lbl" for="resMot">Registrar como</label><select id="resMot">${AUS_TODOS.map(m=>`<option value="${esc(m)}" ${m===a.motivo?'selected':''}>${esc(AUS_LBL[m]||m)}</option>`).join('')}</select>
+     <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="resGoce" ${a.con_goce?'checked':''} style="width:20px;height:20px"> Se paga el día</label><div id="resGoceAyuda" class="mut"></div>
+     <label class="lbl" for="resNota">Nota para el promotor (opcional)</label><textarea id="resNota" maxlength="500" rows="2">${esc(a.nota||'')}</textarea><div id="resErr"></div>
+     <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn verde" style="flex:1" data-res="Aprobada">Aprobar</button><button type="button" class="btn rojo" style="flex:1" data-res="Rechazada">Rechazar</button></div></form>`:'<div class="mut" style="margin-top:10px">Solo puedes consultar este registro.</div>'}`);
+  if(!ed)return;
+  const h=$('#hoja'),goce=$('#resGoce',h);
+  const upd=ch=>{const m=$('#resMot',h).value,fijo=AUS_SIN_GOCE.includes(m);if(ch)goce.checked=AUS_GOCE.includes(m);if(fijo)goce.checked=false;goce.disabled=fijo;
+    $('#resGoceAyuda',h).textContent=m==='Descanso'?'El descanso no cuenta como falta; se paga con la semana completa.':fijo?'Cuenta como falta: no se paga.':goce.checked?'El día cuenta como trabajado en nómina.':'Queda registrado, pero el día no se paga.'};
+  $('#resMot',h).onchange=()=>upd(true);goce.onchange=()=>upd(false);upd(false);
+  h.querySelectorAll('[data-res]').forEach(b=>b.onclick=async()=>{
+    const est=b.dataset.res;h.querySelectorAll('[data-res]').forEach(x=>x.disabled=true);
+    try{await API.resolverAusencia({id:a.id,estado:est,motivo:$('#resMot',h).value,con_goce:goce.checked,nota:$('#resNota',h).value.trim()||null});
+      cerrarHoja();toast(est==='Aprobada'?'Aprobado':'Rechazado');await cargarEquipo();
+    }catch(x){h.querySelectorAll('[data-res]').forEach(y=>y.disabled=false);$('#resErr',h).innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}});
+}
+
+/* ---- Compartir la foto del check ---- */
+function tarjetaCompartir(){
+  const c=S.chk,u=c.ult;if(!c.res||!u)return '';
+  return `<div class="card" style="margin-top:12px"><h2>Tu foto del check</h2>
+    <img class="prev" style="object-fit:contain;max-height:360px" src="${u.url}" alt="Tu selfie con fecha, hora y ubicación">
+    <div class="mut" style="margin:6px 0 10px">Lleva fecha, hora, tienda y ubicación. Compártela en el grupo de tu equipo.</div>
+    <div style="display:flex;gap:8px"><button class="btn verde" style="flex:1" data-act="compFoto" data-id="${u.id}" data-modo="compartir">Compartir</button><button class="btn sec" style="flex:1" data-act="compFoto" data-id="${u.id}" data-modo="guardar">Descargar</button></div></div>`;
+}
+function toast(t){
+  let el=document.getElementById('toast');
+  if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
+  el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true},4500);
+}
+function textoCheck(k){
+  const tn=Object.fromEntries(TIPOS_CHECK)[k.tipo]||k.tipo,ti=S.tiendaInfo&&!S.tiendaInfo.err&&S.tiendaInfo.num===k.num_tienda?S.tiendaInfo:null,p=S.res&&S.res.promotor||{};
+  const L=[`${tn} · ${hhmm(k.fecha_hora)} · ${cap(fLarga.format(new Date(k.fecha_hora)))}`,`Tienda ${k.num_tienda}${ti&&ti.nombre?' · '+ti.nombre:''}`];
+  if(k.dentro_rango===true)L.push(`En rango · ${metros(k.distancia_m)} m de la tienda`);
+  else if(k.dentro_rango===false)L.push(`Fuera de rango · ${metros(k.distancia_m)} m de la tienda`);
+  if(k.lat!=null&&k.lng!=null&&(+k.lat||+k.lng))L.push(`Ubicación: https://maps.google.com/?q=${(+k.lat).toFixed(6)},${(+k.lng).toFixed(6)}`);
+  if(p.nombre)L.push(p.nombre);
+  return L.join('\n');
+}
+async function blobDeCheck(k){
+  const u0=S.chk.ult;if(u0&&String(u0.id)===String(k.id)&&u0.blob)return u0.blob;
+  const u=await fotoUrl(k.foto);if(!u)throw new Error('No encontramos la foto');
+  const r=await fetch(u);if(!r.ok)throw new Error('No se pudo descargar la foto');return await r.blob();
+}
+const aBase64=blob=>new Promise((ok,ko)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.onerror=()=>ko(new Error('No se pudo leer la foto'));f.readAsDataURL(blob)});
+async function compartirFoto(id,modo){
+  const u0=S.chk.ult,k=S.checks.find(x=>String(x.id)===String(id))||(u0&&String(u0.id)===String(id)?u0:null);
+  if(!k||!k.foto)return toast('Este check no tiene foto');
+  const nombre=`Rhyno_${k.tipo}_${mxDate(k.fecha_hora)}_${hhmm(k.fecha_hora).replace(':','')}.jpg`,texto=textoCheck(k);
+  try{
+    const blob=await blobDeCheck(k);
+    if(NATIVO){
+      const n=NAT();
+      if(n&&typeof n.compartirImagen==='function'){
+        const datos={base64:await aBase64(blob),nombre,texto};
+        if(modo==='guardar'){
+          try{await n.guardarImagen(datos);return toast('Foto guardada en tu galería, carpeta Rhyno')}
+          catch(e){if(!e||e.code!=='VERSION')throw e}
+        }
+        await n.compartirImagen(datos);return;
+      }
+      // APK anterior sin esta función: la foto se abre en Chrome para guardarla o compartirla
+      const u=await fotoUrl(k.foto);if(!u)throw new Error('No encontramos la foto');
+      toast('Se abrirá la foto en Chrome: mantenla presionada para descargarla o compartirla');
+      setTimeout(()=>{location.href=u},1200);return;
+    }
+    const file=new File([blob],nombre,{type:'image/jpeg'});
+    if(modo==='compartir'&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],text:texto})}catch(e){if(e&&e.name==='AbortError')return;throw e}
+      return;
+    }
+    const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+    if(modo==='compartir'){let ok=false;try{await navigator.clipboard.writeText(texto);ok=true}catch(e){}toast(ok?'Foto descargada. El texto con la ubicación quedó copiado para pegarlo en el grupo':'Foto descargada')}
+    else toast('Foto descargada');
+  }catch(e){toast('No se pudo '+(modo==='guardar'?'descargar':'compartir')+' la foto. '+errTxt(e))}
+}
+
+/* ---- Venta ---- */
+function pillEstatus(e){return pill(e,ESTATUS_CLS[e]||'gris')}
+function tarjetaIngreso(){
+  const g=S.ing;if(!g)return '';
+  const paso=(ok,t,d)=>`<div class="it"><div class="row" style="gap:10px"><span class="dot ${ok?'vd':'gr'}"></span><b>${esc(t)}</b></div><span class="${ok?'vd':'mut'}" style="font-weight:500">${esc(d)}</span></div>`;
+  const cert=g.certificado?'Aprobada':g.cert_estatus==='Solicitada'?'Solicitada':g.cert_estatus==='Rechazada'?'Rechazada: habla con RRHH':'Por solicitar';
+  return `<div class="card"><h2>Tu ingreso</h2><div class="mut" style="margin-bottom:6px">Para capturar trámites te faltan estos pasos. Ya puedes checar. RRHH los registra; tú no tienes que hacer nada en la app.</div>
+    <div class="lista">${paso(true,'Contratación',g.fecha_ingreso?fDia(g.fecha_ingreso,{day:'numeric',month:'short'}):'Lista')}${paso(g.imss,'Alta en el IMSS',g.imss?'Lista':'En trámite')}
+    ${paso(g.certificado,'Certificación Bradescard'+(g.cadena?' '+g.cadena:''),cert)}${paso(g.bid,'BID de Bradescard',g.bid?'Asignado':'Pendiente')}</div>
+    ${g.bid?'':'<div class="msg info" style="margin-top:10px">Cuando te asignen tu BID, ese número será tu usuario para entrar a Rhyno. Tu contraseña no cambia.</div>'}</div>`;
+}
+function tarjetaBC(){
+  const b=S.bc;if(!b)return '';
+  const corte=b.corte?(b.corte.cierre?'Cierre del día':'Corte de las '+hhmm(b.corte.actualizado+'-06:00')):'Aún sin corte hoy';
+  const txh=b.tramites/8,dif=b.capturados_app-b.tramites;
+  const aviso=!b.corte?'El primer reporte de Bradescard llega alrededor de las 12:00 y se actualiza cada hora.'
+    :dif>0?`Capturaste ${b.capturados_app} y Bradescard aún reporta ${b.tramites}: el reporte por hora va con una hora de atraso aprox.`
+    :dif<0?`Bradescard reporta ${-dif} trámite${dif===-1?'':'s'} más de los que capturaste. Captúralos para llevar tu registro.`:'';
+  return `<div class="card"><div class="row sb"><h2 style="margin:0">Hoy según Bradescard</h2><span class="mut">${esc(corte)}</span></div>
+    <div class="cifras"><div><span class="num az">${b.tramites}</span><span class="t">Trámites</span></div><div><span class="num vd">${b.aprobados}</span><span class="t">Aprobados</span></div><div><span class="num rj">${b.rechazados}</span><span class="t">Rechazados</span></div></div>
+    <div class="cifras"><div><span class="num">${b.en_proceso}</span><span class="t">En proceso</span></div><div><span class="num">${txh.toFixed(2)}</span><span class="t">TXH del día</span></div><div><span class="num">${b.capturados_app}</span><span class="t">Capturados app</span></div></div>
+    <div class="mut" style="margin-top:6px">Reporte por hora (preliminar). Cada número de caso se confirma al día siguiente con el Detalle de Bradescard. TXH = trámites ÷ 8 horas.</div>
+    ${aviso?`<div class="msg info" style="margin-top:8px">${esc(aviso)}</div>`:''}</div>`;
+}
+function vVenta(){
+  const v=S.vta,lista=S.ventas.slice().sort((a,b)=>a.fecha_hora<b.fecha_hora?1:-1);
+  let form;
+  if(v.ok){
+    form=`<div class="card conf"><img src="rhyno.webp" alt="Rhyno"><h2 class="vd" style="font-size:26px">¡Trámite registrado!</h2><div class="mut" style="margin:6px 0 14px">Número de caso <b style="color:var(--navy)">${esc(v.ok)}</b>. Cuenta para tu actividad del día; Bradescard lo confirma con su reporte del día siguiente.</div><button class="btn" data-act="otraVenta">Registrar otro trámite</button></div>`;
+  }else{
+    const difiere=v.folio2&&v.folio.trim().toUpperCase()!==v.folio2.trim().toUpperCase();
+    form=`<div class="card">
+      <label class="lbl" for="folio" style="margin-top:0">Número de caso</label><input id="folio" class="up" data-bind="folio" inputmode="numeric" autocomplete="off" value="${esc(v.folio)}" placeholder="Ej. 18415011">
+      <label class="lbl" for="folio2">Vuelve a escribir el número de caso</label><input id="folio2" class="up" data-bind="folio2" inputmode="numeric" autocomplete="off" value="${esc(v.folio2)}" placeholder="Confirma el número de caso">
+      <div id="folioHint" class="rj" style="font-size:14px;margin-top:4px;min-height:18px">${difiere?'Los números de caso no coinciden':''}</div>
+      <label class="lbl" for="tipoT">Producto</label><select id="tipoT" data-bind="tipoT">${PRODUCTOS.map(([k,l])=>`<option value="${k}" ${k===v.tipo?'selected':''}>${esc(l)}</option>`).join('')}</select>
+      <div class="lbl">¿Qué resultado te dio el sistema en tienda?</div>
+      <div class="seg t3">${RES_TIENDA.map(([k,l])=>`<button data-act="resT" data-v="${k}" class="${v.res===k?'on':''}">${l}</button>`).join('')}</div>
+      <div class="mut" style="margin-top:6px">Captura todos tus trámites, también los rechazados: cuentan para tu TXH y tu actividad del día.</div>
+      ${v.res==='Aprobado'?`<div class="lbl">¿El cliente hizo su primera compra?</div>
+      <div class="seg"><button data-act="prim" data-v="1" class="${v.prim===true?'on':''}">Sí</button><button data-act="prim" data-v="0" class="${v.prim===false?'on':''}">No</button></div>
+      <div class="mut" style="margin-top:6px">Solo las tarjetas con primera compra cuentan para comisión.</div>`:''}
+      <label class="lbl" for="notas">Notas (opcional)</label><textarea id="notas" data-bind="notas" maxlength="300" placeholder="Algo que quieras recordar">${esc(v.notas)}</textarea>
+      <div style="margin-top:14px"><button class="btn verde" data-act="enviarVenta" ${v.busy?'disabled':''}>${v.busy?'Guardando…':'Registrar trámite'}</button></div>
+      ${v.err?`<div class="msg err">${esc(v.err)}</div>`:''}
+      <div class="mut" style="margin-top:8px">Tienda ${esc(S.numTienda)||'—'}. Si hay ubicación disponible se guarda con la venta.</div></div>`;
+  }
+  const items=lista.map(x=>`<div class="it" data-act="verVenta" data-id="${x.id}" role="button" tabindex="0" style="cursor:pointer"><div><b>${esc(x.folio)}</b><div class="mut">${esc(PROD_CORTO[x.tipo_tarjeta]||x.tipo_tarjeta)} · ${fDia(mxDate(x.fecha_hora),{weekday:'short',day:'numeric'})} ${hhmm(x.fecha_hora)}${x.resultado_tienda?' · en tienda: '+esc(x.resultado_tienda.toLowerCase()):x.primera_compra?'':' · sin primera compra'}${x.origen==='bradescard'?' · <span class="pill azul" style="font-size:11px;padding:1px 7px">Reportada por Bradescard</span>':''}</div>${x.estatus!=='Activada'?`<div class="expl">${esc((EST_EXPL[x.estatus]||'').split('.')[0])}.</div>`:''}</div>${pillEstatus(x.estatus)}</div>`).join('');
+  return `${hdr()}<div class="pad"><h1 class="tit">Registrar trámite</h1>${tarjetaBC()}${form}
+    <div class="card"><h2>Mis trámites recientes</h2><div class="mut" style="margin-bottom:6px">Cada número de caso se confirma con el reporte del día siguiente de Bradescard. Toca uno para ver el detalle o pedir aclaración.</div><div class="lista">${items||'<div class="mut">Aún no tienes trámites esta semana.</div>'}</div></div></div>`;
+}
+
+/* ---- Comisiones ---- */
+function vComisiones(){
+  const sem=S.res.semanas.map((s,i)=>{
+    const dias=(s.dias||[]).map(d=>`<div class="dia"><i class="${d.asistio?'si':'no'}"></i>${'LMMJVSD'[isoDow(d.fecha)-1]}${new Date(d.fecha+'T12:00:00Z').getUTCDate()}</div>`).join('');
+    return `<div class="card sem"><div class="row sb"><h3>${fRango(s.semana_ini,s.semana_fin)}</h3>${i===0?pill('Semana actual','azul'):''}</div>
+      <div class="mut">Lunes a domingo · se paga el ${fDia(s.dia_pago,{weekday:'long',day:'numeric',month:'long'})}</div>
+      <div class="row sb" style="margin-top:10px"><div><div class="mut">Comisión</div><div class="num big vd">${money(s.comision)}</div></div><div style="text-align:right"><div class="mut">Activadas</div><div class="num big az">${s.activadas}</div></div></div>
+      ${barraAlcance(s)}
+      <div class="cifras"><div><span class="num">${s.tarifa?money(s.tarifa):'—'}</span><span class="t">Tarifa</span></div><div><span class="num">${money(s.bruto)}</span><span class="t">Bruto</span></div><div><span class="num ${s.faltas?'rj':''}">${s.faltas}</span><span class="t">Faltas</span></div></div>
+      <div class="row sb" style="margin-top:10px"><span class="mut">Penalización ${s.penalizacion_pct||0}%</span><b>${s.penalizacion>0?'-'+money(s.penalizacion):'$0'}</b></div>
+      <div class="mut" style="margin-top:6px">Asistencia: ${s.asistencias} de ${s.dias_programados} días programados</div>
+      <div class="dias">${dias||'<span class="mut">Sin días programados aún</span>'}</div></div>`;
+  }).join('');
+  return `${hdr()}<div class="pad"><h1 class="tit">Mis comisiones</h1>${sem}
+    <div class="card esq"><h2>Tu esquema</h2><div class="mut" style="margin-bottom:4px"><b style="color:var(--azul)">COMISIONES</b> · tarjetas activadas, por tarjeta</div>
+      <table><tr><td>1 a 3 activadas</td><td>ganas $20</td></tr><tr><td>4 a 7 activadas</td><td>ganas $50</td></tr><tr><td>8 en adelante</td><td>ganas $75</td></tr></table>
+      <div class="mut" style="margin-top:4px">Todas tus tarjetas se pagan a la tarifa del tramo que alcances.</div>
+      <h3 style="font-size:18px;margin-top:14px">Penalizaciones</h3>
+      <table><tr><td>1 falta</td><td>-10 %</td></tr><tr><td>2 faltas</td><td>-20 %</td></tr><tr><td>3 faltas</td><td>-35 %</td></tr></table>
+      <div class="mut" style="margin-top:4px">Del total de tu comisión.</div>
+      <h3 style="font-size:18px;margin-top:14px">Nota</h3>
+      <ul><li>El cliente debe hacer una primera compra para que sea alta comisionable.</li><li>Las comisiones son semanales y se pagan el lunes 15 días después del cierre de la semana.</li><li>Para cobrar debes estar activo en la semana de pago.</li></ul>
+      <h3 style="font-size:18px;margin-top:12px">¿Cuándo cuenta tu día?</h3>
+      <ul><li>8 horas (480 minutos) en tienda entre entrada y salida, las dos a menos de 500 m de la tienda. La comida no se descuenta.</li><li>Al menos un trámite en el día.</li><li>Si marcaste fuera de rango o en otra tienda, registra tu salida y vuelve a marcar entrada en la tienda correcta.</li><li>La comida debe durar de 5 a 75 minutos.</li><li>Cada promotor checa desde su propio celular.</li></ul>
+      <div class="mut" style="margin-top:12px;text-align:center"><i>Sujeto a cambios sin previo aviso</i></div></div>
+    <div class="card"><h2>¿Algo no cuadra?</h2><div class="mut" style="margin-bottom:10px">Si una venta, un check o tu pago no aparece como debería, pide una aclaración. RRHH y nómina te responden en la app.</div>
+      <div style="display:grid;gap:10px"><button class="btn sec" data-act="aclarar" data-tipo="comision">Aclaración de comisión</button><button class="btn sec" data-act="aclarar" data-tipo="nomina">Aclaración de nómina</button></div></div></div>`;
+}
+
+/* ---- Perfil ---- */
+function vPerfil(){
+  const p=S.res.promotor||{},t=S.res.tienda,pf=S.perf;
+  return `${hdr()}<div class="pad"><h1 class="tit">Mi perfil</h1>
+   <div class="card" style="text-align:center">${avatar(p,'lg')}
+     <h2 style="margin-top:10px;font-size:26px">${esc(p.nombre||'Sin nombre')}</h2>
+     <label class="btn sec" style="margin-top:12px" ${pf.busy?'aria-disabled="true"':''}>${pf.busy?'Subiendo foto…':'Cambiar foto de perfil'}<input class="sr" type="file" accept="image/*" capture="user" data-file="perfil"></label>
+     ${DEMO?`<button class="btn gris" style="margin-top:8px" data-act="fotoPerfilPrueba" ${pf.busy?'disabled':''}>Usar foto de prueba</button>`:''}
+     ${pf.err?`<div class="msg err">${esc(pf.err)}</div>`:''}${pf.ok?`<div class="msg info">Foto actualizada</div>`:''}</div>
+   <div class="card lista">
+     <div class="it"><span class="mut">Usuario</span><b>${esc(p.usuario||'—')}</b></div>
+     <div class="it"><span class="mut">Tienda</span><b style="text-align:right">${t?esc(t.nombre)+' ('+esc(t.num_tienda)+')':'—'}</b></div>
+     <div class="it"><span class="mut">Cadena</span><b>${esc(t&&t.cadena||'—')}</b></div>
+     <div class="it"><span class="mut">Día de descanso</span><b>${esc(DIAS_NOM[p.dia_descanso]||'—')}</b></div>
+     <div class="it"><span class="mut">Rol</span><b>${esc(cap(p.rol||'promotor'))}</b></div></div>
+   <div class="card"><h2>Seguridad</h2><div id="bioCard" class="mut" style="margin-bottom:10px">${Bio.activa()?'Entras con tu huella o rostro.':'Puedes entrar con la huella o el rostro de tu celular.'}</div>
+     <div style="display:grid;gap:10px">${Bio.activa()?'<button class="btn gris" data-act="bioDesactivar">Desactivar huella o rostro</button>':'<button class="btn sec" data-act="bioActivar">Activar huella o rostro</button>'}<button class="btn sec" data-act="cambiarClave">Cambiar contraseña</button></div><div id="bioErr"></div></div>
+   <div class="card"><div class="row sb"><h2 style="margin:0">Mis aclaraciones${S.perfil&&S.perfil.aclaraciones_sin_ver>0?`<span class="badge">${S.perfil.aclaraciones_sin_ver} nueva${S.perfil.aclaraciones_sin_ver>1?'s':''}</span>`:''}</h2><span class="mut">${(S.acl||[]).filter(a=>['Abierta','En revisión'].includes(a.estatus)).length} abiertas</span></div>
+     <div style="display:grid;gap:10px;margin-top:10px"><button class="btn sec" data-act="verAclaraciones">Ver mis aclaraciones</button><button class="btn sec" data-act="aclarar" data-tipo="otro">Nueva aclaración</button></div></div>
+   <button class="btn rojo" data-act="salir">Cerrar sesión</button>${NATIVO?'':'<div class="mut" style="text-align:center;margin-top:10px;color:#B9CDEE">Versión web</div>'}</div>`;
+}
+
+/* ---- Equipo (supervisores y administradores) ---- */
+const eqSinEntrada=r=>!r.descansa&&!r.incidencia&&!r.checks.some(c=>c.tipo==='entrada');
+const eqSinVenta=r=>!r.descansa&&!r.incidencia&&!r.ventas&&!r.tramites_nrt;
+const eqAlerta=r=>r.checks.some(c=>c.alerta||c.dentro===false);
+function vEquipo(){
+  const e=S.eq,hoy=hoyMx(),f=e.fecha||hoy;let cuerpo;
+  if(e.loading&&!e.rows)cuerpo=spinner('Cargando equipo…');
+  else if(e.err)cuerpo=errorCard(e.err,'cargarEquipo');
+  else{
+    const rows=e.rows||[],val=rows.filter(r=>r.dia&&r.dia.valido).length,se=rows.filter(eqSinEntrada).length,sv=rows.filter(eqSinVenta).length,al=rows.filter(eqAlerta).length;
+    const flt={todos:()=>true,sinEntrada:eqSinEntrada,sinVenta:eqSinVenta,alertas:eqAlerta}[e.f]||(()=>true);
+    const tile=(n,t,cls)=>`<div class="card"><div class="num kpi ${cls||''}">${n}</div><div class="mut">${t}</div></div>`;
+    cuerpo=`${seccionAusEquipo()}<div class="chips" role="group" aria-label="Día">${[[hoy,'Hoy'],[addDays(hoy,-1),'Ayer'],[addDays(hoy,-2),fDia(addDays(hoy,-2),{weekday:'short',day:'numeric'})]].map(([d,t])=>`<button class="${f===d?'on':''}" data-act="eqFecha" data-v="${d}">${esc(t)}</button>`).join('')}</div>
+    <div class="tiles">${tile(rows.length,'promotores')}${tile(se,'sin entrada',se?'rj':'vd')}${tile(sv,'sin ventas ni trámites',sv?'rj':'vd')}${tile(al,'con alerta o fuera de rango',al?'rj':'vd')}</div>
+    <div class="chips" role="group" aria-label="Filtro">${[['todos','Todos'],['sinEntrada','Sin entrada'],['sinVenta','Sin ventas'],['alertas','Alertas']].map(([k,t])=>`<button class="${e.f===k?'on':''}" data-act="eqFiltro" data-v="${k}">${t}</button>`).join('')}<button data-act="cargarEquipo" ${e.loading?'disabled':''}>${e.loading?'…':'Actualizar'}</button></div>
+    <div class="card eq">${rows.filter(flt).map(r=>{
+      const ent=r.checks.find(c=>c.tipo==='entrada'&&c.dentro)||r.checks.find(c=>c.tipo==='entrada'),sal=r.checks.filter(c=>c.tipo==='salida').pop();
+      const est=r.descansa?pill('Descanso','gris'):r.incidencia?pill(r.incidencia,'azul'):!ent?pill('Sin entrada','rojo'):ent.dentro?pill('En rango · '+metros(ent.distancia)+' m','verde'):ent.dentro===false?pill('Fuera · '+metros(ent.distancia)+' m','rojo'):pill('Sin verificar','gris');
+      return `<div class="it" data-act="eqVer" data-id="${esc(r.id)}" role="button" tabindex="0" style="cursor:pointer"><div class="av sm" ${ent&&ent.foto?`data-foto="${esc(ent.foto)}"`:''}>${esc(r.nombre.charAt(0))}</div><div class="info"><b>${esc(r.nombre)}</b><div class="mut">${esc(r.tienda||'Sin tienda')} ${r.num_tienda?'('+esc(r.num_tienda)+')':''}</div>
+        <div style="margin-top:4px">${est}${eqAlerta(r)&&r.checks.some(c=>c.alerta)?' '+pill('Alerta','rojo'):''}</div><div class="mut" style="margin-top:4px">${ent?'Entrada '+hhmm(ent.hora):'—'}${sal?' · Salida '+hhmm(sal.hora):''} · ${r.ventas} venta${r.ventas===1?'':'s'}${r.tramites_nrt?' · '+r.tramites_nrt+' trámites Bradescard':''}</div></div></div>`;}).join('')||'<div class="mut">Nadie en este filtro.</div>'}</div>`;
+  }
+  return `${hdr()}<div class="pad"><h1 class="tit">Mi equipo</h1>${cuerpo}</div>`;
+}
+function eqVer(id){
+  const r=(S.eq.rows||[]).find(x=>String(x.id)===String(id));if(!r)return;
+  const tn=Object.fromEntries(TIPOS_CHECK);
+  hoja(`<h2>${esc(r.nombre)}</h2><div class="mut">${esc(r.usuario||'')} · ${esc(r.tienda||'Sin tienda')}${r.num_tienda?' ('+esc(r.num_tienda)+')':''}</div>
+    <div class="mut" style="margin-top:4px">Último acceso: ${r.ultimo_acceso?fDia(mxDate(r.ultimo_acceso),{day:'numeric',month:'short'})+' '+hhmm(r.ultimo_acceso):'nunca ha entrado'}${r.debe_cambiar_clave?' · aún con contraseña genérica':''}</div>
+    <div class="cifras"><div><span class="num">${r.dia&&r.dia.minutos!=null?Math.floor(r.dia.minutos/60)+'h '+pad(r.dia.minutos%60):'—'}</span><span class="t">En tienda</span></div><div><span class="num">${r.ventas}</span><span class="t">Trámites app</span></div><div><span class="num">${r.tramites_nrt||0}</span><span class="t">Trámites Bradescard</span></div></div>
+    <h3 style="font-size:19px;margin-top:14px">Checks</h3>
+    <div class="tl">${r.checks.map(c=>`<div class="p ${c.dentro===false?'no':c.dentro?'ok':''}">${c.foto?`<button class="mini" data-foto="${esc(c.foto)}" data-act="verFoto" data-path="${esc(c.foto)}" aria-label="Ver selfie de ${esc(tn[c.tipo]||c.tipo)}"></button>`:''}<div><b>${esc(tn[c.tipo]||c.tipo)} · ${hhmm(c.hora)}</b>
+      <div class="mut">${c.dentro===true?'En rango':c.dentro===false?'Fuera de rango':'Sin verificar'}${c.distancia!=null?' · '+metros(c.distancia)+' m':''}${c.precision!=null?' · ±'+metros(c.precision)+' m':''} · ${c.app==='apk'?'app':'web'}${c.tienda&&c.tienda!==r.num_tienda?' · tienda '+esc(c.tienda):''}</div>${c.alerta?`<div class="expl rj">${esc(c.alerta)}</div>`:''}</div></div>`).join('')||'<div class="mut">Sin checks este día.</div>'}</div>
+    <div id="eqHist" aria-live="polite">${spinner('Cargando historial…')}</div>
+    ${S.perfil&&S.perfil.puede_resetear?`<div class="sep"></div><div style="display:grid;gap:10px"><button class="btn sec" data-act="eqReset" data-id="${esc(r.id)}">Restablecer contraseña a ${CLAVE_GEN}</button><button class="btn sec" data-act="eqCel" data-id="${esc(r.id)}">Liberar su celular</button></div><div id="eqResetMsg"></div>`:''}`);
+  hidratarFotos();
+  eqHistorial(r.id);
+}
+async function eqHistorial(id){
+  let h;try{h=await API.equipoPromotor(id)}catch(e){const el=$('#eqHist');if(el)el.innerHTML=`<div class="msg err">${esc(errTxt(e))}</div>`;return}
+  const el=$('#eqHist');if(!el)return;
+  const dia=d=>{const k=d.valido?['ok','Válido']:!d.entrada?['no','Sin check']:!d.salida?['no','Sin salida']:d.en_rango===false?['no','Fuera de rango']:(d.minutos!=null&&d.minutos<480)?['no','Pocos minutos']:!d.tramites?['no','Sin trámite']:['no','No válido'];
+    return `<div class="p ${k[0]}"><div><b>${esc(cap(fDia(d.fecha,{weekday:'short',day:'numeric',month:'short'})))} · ${k[1]}</b><div class="mut">${d.entrada?hhmm(d.entrada):'—'} a ${d.salida?hhmm(d.salida):'—'}${d.minutos!=null?' · '+Math.floor(d.minutos/60)+'h '+pad(d.minutos%60):''} · ${d.tramites||0} trámite${d.tramites===1?'':'s'}</div></div></div>`};
+  const dias=(h.dias||[]).map(dia).join('')||'<div class="mut">Sin checks en los últimos 14 días.</div>';
+  const vs=h.ventas==null?'':`<h3 style="font-size:19px;margin-top:16px">Registros · 30 días</h3>`+((h.ventas||[]).map(v=>`<div class="it"><div><b>${esc(v.tipo_tarjeta||'Trámite')}</b> <span class="mut">${esc(fDia(mxDate(v.fecha_hora),{day:'numeric',month:'short'}))} ${hhmm(v.fecha_hora)}${v.folio?' · folio '+esc(v.folio):''}</span></div>${pillEstatus(v.estatus)}</div>`).join('')||'<div class="mut">Sin registros.</div>');
+  const ss=h.semanas==null?'':`<h3 style="font-size:19px;margin-top:16px">Comisiones</h3>`+(h.semanas||[]).map((x,i)=>`<div class="card sem" style="margin:8px 0"><div class="row sb"><b>${fRango(x.semana_ini,x.semana_fin)}</b>${i===0?pill('Actual','azul'):''}</div>
+     <div class="cifras"><div><span class="num vd">${money(x.comision)}</span><span class="t">Comisión</span></div><div><span class="num">${x.activadas}</span><span class="t">Activadas</span></div><div><span class="num ${x.faltas?'rj':''}">${x.faltas}</span><span class="t">Faltas</span></div></div>
+     <div class="mut">Tarifa ${x.tarifa?money(x.tarifa):'—'} · registradas ${x.registradas} · pendientes ${x.pendientes||0} · asistencia ${x.asistencias} de ${x.dias_programados}${x.penalizacion>0?' · penalización -'+money(x.penalizacion):''}</div></div>`).join('');
+  el.innerHTML=`<h3 style="font-size:19px;margin-top:16px">Últimos 14 días</h3><div class="tl">${dias}</div>${vs}${ss}`;
+}
+
+const VISTAS={inicio:vInicio,check:vCheck,venta:vVenta,comisiones:vComisiones,perfil:vPerfil,equipo:vEquipo};
+
+/* ===================== Render ===================== */
+function mostrarLogin(msg){
+  $('#app').innerHTML=`<div class="login"><img class="logo" src="logo_bm.webp" alt="Black Mermaid Capital"><img class="ry" src="rhyno.webp" alt="Rhyno"><h1>Rhy<b>no</b></h1>
+   <form class="card" id="fLogin" autocomplete="on"><label class="lbl" for="u" style="margin-top:0">Usuario</label><input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Tu BID de Bradescard">
+   <div class="mut" style="margin-top:4px">Promotores: tu BID. Primera vez: contraseña <b>${CLAVE_GEN}</b>.</div>
+   <label class="lbl" for="p">Contraseña</label><input id="p" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+   <div id="loginErr" class="msg err" style="${msg?'':'display:none'}">${esc(msg||'')}</div>
+   <div style="margin-top:14px"><button class="btn" id="bLogin" type="submit">Entrar</button></div></form>
+   ${DEMO?`<div class="demo">Modo demo · usuario <b>demo</b> / contraseña <b>demo</b><br>Supervisor: <b>super</b> / <b>super</b> · Primer ingreso: <b>nuevo</b> / <b>${CLAVE_GEN}</b></div>`:''}</div>`;
+}
+function mostrarApp(){
+  $('#app').innerHTML=`<main id="view"></main><nav id="tabs" aria-label="Secciones"></nav>`;
+}
+function render(){
+  if(!$('#view'))return;
+  if(S.tab==='equipo'&&!rolEs())S.tab='inicio';
+  if(soloEquipo()&&!['equipo','perfil'].includes(S.tab))S.tab='equipo';
+  $('#tabs').innerHTML=TABS().map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-act="go" data-tab="${k}" aria-label="${n}"${S.tab===k?' aria-current="page"':''}><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${n}${tabBadge(k)}</span></button>`).join('');
+  const v=$('#view');
+  if(S.loading)v.innerHTML=hdr()+spinner();
+  else if(S.err)v.innerHTML=hdr()+`<div class="pad">${errorCard(S.err)}</div>`;
+  else if(S.ing&&S.tab==='venta')v.innerHTML=hdr()+`<div class="pad"><h1 class="tit">Registrar trámite</h1><div class="msg warn" style="margin-bottom:12px">Aún no puedes capturar trámites: te falta ${esc((S.ing.faltan||[]).join(', '))}.</div>${tarjetaIngreso()}</div>`;
+  else v.innerHTML=VISTAS[S.tab]();
+  hidratarFotos();
+  if(S.tab==='check'&&!S.loading&&!S.err)verTienda();
+}
+function go(tab){
+  clearInterval(S.timer);S.tab=tab;
+  if(tab!=='check')S.chk.res=null;
+  render();window.scrollTo(0,0);
+  if(tab==='check')S.timer=setInterval(()=>{const r=$('#reloj');if(r)r.textContent=hhmmss(Date.now());else clearInterval(S.timer)},1000);
+  if(tab==='equipo')cargarEquipo();
+}
+
+/* ===================== Datos ===================== */
+async function recargaChecks(){S.checks=(await API.checks()).filter(c=>mxDate(c.fecha_hora)>=addDays(hoyMx(),-1))}
+async function recargaVentas(){S.ventas=await API.ventas()}
+async function cargar(){
+  const[res,perfil]=await Promise.all([API.resumen(),API.perfilApp().catch(()=>({}))]);S.res=res;S.perfil=perfil||{};
+  const[av,acl]=await Promise.all([API.avisos().catch(()=>[]),API.aclaraciones().catch(()=>[])]);S.avisos=av;S.acl=acl;
+  S.numTienda=S.numTienda||(S.res.promotor&&S.res.promotor.num_tienda)||'';
+  if(S.res.tienda&&S.res.tienda.num_tienda===S.numTienda){const t=S.res.tienda;S.tiendaInfo={num:S.numTienda,nombre:t.nombre,radio_m:t.radio_m,lat:t.lat,lng:t.lng,plaza:t.plaza,region:t.region}}
+  await Promise.all([recargaChecks(),recargaVentas(),recargaBC(),recargaIng(),recargaAus()]);
+}
+async function recargaAus(){if(soloEquipo())return;try{S.aus=await API.misAusencias()}catch(e){S.aus=[]}}
+async function recargaIng(){if(soloEquipo())return;try{S.ing=await API.miIngreso()}catch(e){S.ing=null}}
+async function recargaBC(){if(soloEquipo())return;try{S.bc=await API.bradescardDia()}catch(e){S.bc=null}}
+async function iniciarSesion(u){
+  S.user=u;S.loading=true;S.err=null;mostrarApp();render();
+  try{await cargar()}
+  catch(e){
+    if(/Sin acceso a Bradescard/i.test(e.message||'')){await API.logout();S.user=null;S.loading=false;mostrarLogin('Tu usuario no tiene acceso a esta app');return}
+    S.err=errTxt(e);
+  }
+  S.loading=false;
+  if(!S.err&&S.perfil&&S.perfil.debe_cambiar_clave){mostrarCambioClave();return}
+  if(!S.err&&soloEquipo()){go('equipo');return}
+  render();if(!S.err)mostrarAvisos();
+}
+async function recargar(){S.loading=true;S.err=null;render();try{await cargar()}catch(e){S.err=errTxt(e)}S.loading=false;render()}
+async function cargarEquipo(){
+  S.eq.loading=true;S.eq.err=null;if(S.tab==='equipo')render();
+  try{const h=hoyMx();[S.eq.rows,S.eq.aus]=await Promise.all([API.equipoDia(S.eq.fecha||h),API.ausenciasEquipo(addDays(h,-21),addDays(h,45)).catch(()=>null)])}catch(e){S.eq.err=errTxt(e)}
+  S.eq.loading=false;if(S.tab==='equipo')render();
+}
+let tiendaSeq=0;
+async function verTienda(){
+  const num=S.numTienda.trim();
+  if(!num||(S.tiendaInfo&&S.tiendaInfo.num===num))return;
+  const my=++tiendaSeq;
+  try{
+    const t=await API.tienda(num);
+    if(my!==tiendaSeq)return;
+    S.tiendaInfo=t?{num,nombre:t.nombre,radio_m:t.radio_m,lat:t.lat,lng:t.lng,plaza:t.plaza,region:t.region}:{num,err:'No encontramos esa tienda'};
+  }catch(e){if(my!==tiendaSeq)return;S.tiendaInfo={num,err:'No pudimos verificar la tienda'}}
+  const el=$('#tiendaInfo');if(el)el.innerHTML=tiendaInfoHtml();
+}
+
+/* ===================== Acciones ===================== */
+async function ponerFoto(file,destino){
+  const c=S.chk;
+  if(destino==='check'&&file.lastModified&&Date.now()-file.lastModified>10*60e3){c.fotoErr='Esa foto no es de este momento. Toma tu selfie con la cámara ahora mismo.';render();return}
+  if(destino==='check'){c.procesando=true;c.fotoErr=null;render()}
+  try{
+    const blob=await comprimir(file);
+    if(destino==='check'){if(c.foto)URL.revokeObjectURL(c.foto.url);c.base=blob;c.foto={blob,url:URL.createObjectURL(blob),sellada:false};await actualizarSello();c.procesando=false;render()}
+    else await subirPerfil(blob);
+  }catch(e){
+    if(destino==='check'){c.procesando=false;c.fotoErr='No pudimos procesar la foto. Intenta de nuevo.';render()}
+    else{S.perf.busy=false;S.perf.err='No pudimos procesar la foto. Intenta de nuevo.';render()}
+  }
+}
+async function subirPerfil(blob){
+  const f=S.perf;f.busy=true;f.err=null;f.ok=false;render();
+  try{
+    const path=`${S.user.id}/perfil_${stamp()}.jpg`;
+    await API.subirFoto(path,blob);await API.setFotoPerfil(path);
+    if(S.res.promotor)S.res.promotor.foto_perfil=path;
+    f.ok=true;
+  }catch(e){f.err='No se pudo guardar tu foto. '+errTxt(e)}
+  f.busy=false;render();
+}
+async function ubicar(){
+  const c=S.chk;c.locating=true;c.posErr=null;render();
+  try{c.pos=await obtenerPos(20000)}catch(e){c.pos=null;c.posErr=true}
+  try{await actualizarSello()}catch(e){}
+  c.locating=false;render();
+}
+async function enviarCheck(){
+  const c=S.chk;if(c.busy||!c.foto||!c.pos)return;
+  if(c.pos.mock){c.err='No se puede enviar: detectamos una ubicación falsa.';return render()}
+  const num=S.numTienda.trim();if(!num)return;
+  c.busy=true;c.err=null;c.res=null;render();
+  try{
+    try{await actualizarSello()}catch(e){}
+    const path=`${S.user.id}/check_${stamp()}.jpg`;
+    await API.subirFoto(path,c.foto.blob);
+    const r=await API.insertCheck({num_tienda:num,tipo:c.tipo,lat:c.pos.lat,lng:c.pos.lng,precision_m:c.pos.acc,foto:path,dispositivo:navigator.userAgent.slice(0,120),mock:!!c.pos.mock,app:NATIVO?'apk':'web',device_id:await idCelular()});
+    c.res=Object.assign({},r,{tipo:c.tipo,tipoNom:Object.fromEntries(TIPOS_CHECK)[c.tipo]});
+    const prev=c.ult;c.ult={id:r.id,tipo:c.tipo,fecha_hora:r.fecha_hora,num_tienda:num,lat:c.pos.lat,lng:c.pos.lng,dentro_rango:r.dentro_rango,distancia_m:r.distancia_m,foto:path,blob:c.foto.blob,url:c.foto.url};if(prev&&prev.url)URL.revokeObjectURL(prev.url);c.foto=null;c.base=null;c.pos=null;c.tipo=null;
+    try{await Promise.all([recargaChecks(),API.resumen().then(r=>{S.res=r})])}catch(e){}
+    c.tipo=sugerido()||'entrada';
+  }catch(e){
+    c.err=/Tienda .* no existe/i.test(e.message)?e.message:/row-level security|violates/i.test(e.message||'')?'Tu usuario no puede registrar en esa tienda. Revisa el número.':'No se pudo enviar tu check. '+errTxt(e);
+  }
+  c.busy=false;render();
+}
+async function enviarVenta(){
+  const v=S.vta;if(v.busy)return;
+  const folio=v.folio.trim().toUpperCase().replace(/\s+/g,''),f2=v.folio2.trim().toUpperCase().replace(/\s+/g,'');
+  if(!folio){v.err='Escribe el número de caso';return render()}
+  if(!/^\d{6,12}$/.test(folio)){v.err='El número de caso debe tener solo dígitos (de 6 a 12), sin letras ni espacios';return render()}
+  if(folio!==f2){v.err='Los dos números de caso deben ser iguales';return render()}
+  if(!v.res){v.err='Indica qué resultado te dio el sistema en tienda';return render()}
+  if(v.res!=='Aprobado')v.prim=false;
+  if(v.prim===null){v.err='Indica si el cliente hizo su primera compra';return render()}
+  if(!S.numTienda.trim()){v.err='Falta el número de tienda. Captúralo en la pestaña Check.';return render()}
+  v.busy=true;v.err=null;render();
+  let pos=null;try{pos=await obtenerPos(6000)}catch(e){}
+  try{
+    await API.insertVenta({num_tienda:S.numTienda.trim(),folio,tipo_tarjeta:v.tipo,primera_compra:v.prim,resultado_tienda:v.res,lat:pos?pos.lat:null,lng:pos?pos.lng:null,notas:v.notas.trim()||null});
+    v.ok=folio;v.folio=v.folio2=v.notas='';v.prim=null;v.res=null;
+    try{await Promise.all([recargaVentas(),recargaBC(),API.resumen().then(r=>{S.res=r})])}catch(e){}
+  }catch(e){
+    v.err=e.code==='23505'?'Ese número de caso ya está registrado':'No se pudo registrar la venta. '+errTxt(e);
+  }
+  v.busy=false;render();
+}
+async function salir(){
+  clearInterval(S.timer);await API.logout();
+  Object.assign(S,{user:null,res:null,checks:[],ventas:[],tab:'inicio',numTienda:'',tiendaInfo:null,err:null});
+  if(S.chk.ult&&S.chk.ult.url)URL.revokeObjectURL(S.chk.ult.url);
+  S.chk={tipo:null,foto:null,pos:null,posErr:null,locating:false,busy:false,res:null,err:null,procesando:false};
+  S.vta={folio:'',folio2:'',tipo:PRODUCTOS[0][0],prim:null,notas:'',busy:false,ok:null,err:null};
+  S.eq={loading:false,err:null,rows:null,fecha:null,f:'todos'};S.perf={busy:false,err:null};S.perfil={};S.avisos=[];S.acl=[];S.avisosVistos=false;
+  cerrarHoja();mostrarLogin();
+}
+
+/* ===================== Eventos ===================== */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act;
+  if(a==='go')go(b.dataset.tab);
+  else if(a==='recargar')recargar();
+  else if(a==='tipo'){S.chk.tipo=b.dataset.v;try{await actualizarSello()}catch(x){}render()}
+  else if(a==='ubicar')ubicar();
+  else if(a==='fotoPrueba'){const bl=await comprimir(await fotoPrueba('FOTO DE PRUEBA'));if(S.chk.foto)URL.revokeObjectURL(S.chk.foto.url);S.chk.base=bl;S.chk.foto={blob:bl,url:URL.createObjectURL(bl),sellada:false};S.chk.fotoErr=null;await actualizarSello();render()}
+  else if(a==='fotoPerfilPrueba')subirPerfil(await comprimir(await fotoPrueba('MI FOTO')));
+  else if(a==='enviarCheck')enviarCheck();
+  else if(a==='compFoto')compartirFoto(b.dataset.id,b.dataset.modo);
+  else if(a==='ausNueva')abrirAusencia(b.dataset.mot,b.dataset.fecha);
+  else if(a==='ausCancelar')ausCancelar(b.dataset.id);
+  else if(a==='ausVer')ausVer(b.dataset.id);
+  else if(a==='ausHist'){S.eq.ausHist=!S.eq.ausHist;render()}
+  else if(a==='prim'){S.vta.prim=b.dataset.v==='1';render()}
+  else if(a==='enviarVenta')enviarVenta();
+  else if(a==='resT'){S.vta.res=b.dataset.v;if(S.vta.res!=='Aprobado')S.vta.prim=null;render()}
+  else if(a==='otraVenta'){S.vta.ok=null;S.vta.err=null;render()}
+  else if(a==='cargarEquipo')cargarEquipo();
+  else if(a==='salir')salir();
+  else if(a==='cerrarHoja')cerrarHoja();
+  else if(a==='aclarar')abrirAclaracion(b.dataset.tipo||'otro',b.dataset.ref||'',b.dataset.fecha||'');
+  else if(a==='verVenta')verVenta(b.dataset.id);
+  else if(a==='verAclaraciones')verAclaraciones();
+  else if(a==='eqFecha'){S.eq.fecha=b.dataset.v;S.eq.rows=null;cargarEquipo()}
+  else if(a==='eqFiltro'){S.eq.f=b.dataset.v;render()}
+  else if(a==='eqVer')eqVer(b.dataset.id);
+  else if(a==='verFoto'){const u=await fotoUrl(b.dataset.path);if(u)hoja(`<h2>Selfie</h2><img class="fotobig" src="${esc(u)}" alt="Selfie del check">`)}
+  else if(a==='eqReset'){b.disabled=true;const m=$('#eqResetMsg');try{const c=await API.restablecerClave(b.dataset.id);m.innerHTML=`<div class="msg info">Listo. Su contraseña ahora es <b>${esc(c)}</b> y deberá cambiarla al entrar.</div>`}catch(x){b.disabled=false;m.innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}}
+  else if(a==='eqCel'){b.disabled=true;const m=$('#eqResetMsg');try{await API.liberarCelular(b.dataset.id);m.innerHTML='<div class="msg info">Listo. Su próximo check registra el celular que use.</div>'}catch(x){b.disabled=false;m.innerHTML=`<div class="msg err">${esc(errTxt(x))}</div>`}}
+  else if(a==='cambiarClave'){hoja(`<h2>Cambiar contraseña</h2>${formClave(false)}`);const h=$('#hoja');$('#fClave',h).onsubmit=e=>{e.preventDefault();guardarClave(h,()=>{cerrarHoja();hoja('<h2>Contraseña actualizada</h2><div class="msg info">Usa tu nueva contraseña la próxima vez que entres.</div><div style="margin-top:14px"><button class="btn" data-act="cerrarHoja">Listo</button></div>')})}}
+  else if(a==='bioActivar'){const el=$('#bioErr');try{await Bio.activar((S.res&&S.res.promotor||{}).usuario);if($('#hoja')&&$('#hoja').contains(b))cerrarHoja();render()}catch(x){if(el)el.innerHTML='<div class="msg err">No se pudo activar. Revisa que tu celular tenga huella o rostro configurado.</div>'}}
+  else if(a==='bioDesactivar'){Bio.desactivar();render()}
+  else if(a==='usarClave'){Bio.desactivar();await API.logout();mostrarLogin()}
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('div[data-act][role=button]')){e.preventDefault();e.target.click()}});
+document.addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.bind;if(!k)return;
+  if(k==='tienda'){S.numTienda=e.target.value;const el=$('#tiendaInfo');if(el)el.innerHTML=tiendaInfoHtml()}
+  else if(k==='folio'||k==='folio2'){
+    S.vta[k]=e.target.value;
+    const d=S.vta.folio2&&S.vta.folio.trim().toUpperCase()!==S.vta.folio2.trim().toUpperCase();
+    const h=$('#folioHint');if(h)h.textContent=d?'Los números de caso no coinciden':'';
+  }
+  else if(k==='tipoT')S.vta.tipo=e.target.value;
+  else if(k==='notas')S.vta.notas=e.target.value;
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.bind==='tienda'){S.tiendaInfo=null;verTienda();return}
+  if(t.dataset&&t.dataset.file&&t.files&&t.files[0]){const f=t.files[0];t.value='';ponerFoto(f,t.dataset.file)}
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='fLogin')return;e.preventDefault();
+  const u=$('#u').value,p=$('#p').value,err=$('#loginErr'),btn=$('#bLogin');
+  const fallo=m=>{err.textContent=m;err.style.display=''};
+  if(!u.trim()||!p)return fallo('Escribe tu usuario y contraseña');
+  btn.disabled=true;btn.textContent='Entrando…';err.style.display='none';
+  try{const s=await API.login(u,p);await iniciarSesion(s)}
+  catch(x){btn.disabled=false;btn.textContent='Entrar';fallo(x.net?'No hay conexión. Revisa tu internet e inténtalo de nuevo.':'Usuario o contraseña incorrectos')}
+});
+
+/* ===================== Arranque ===================== */
+(async function(){
+  try{
+    const s=await API.init();
+    if(s&&Bio.activa()&&!DEMO)mostrarBloqueo(s);else if(s)await iniciarSesion(s);else mostrarLogin();
+  }catch(e){mostrarLogin()}
+})();
+</script>
+<script>
+/* ojo para ver la contraseña (también en formularios que se abren después) */
+(()=>{const pon=()=>document.querySelectorAll('input[type=password]:not([data-ojo])').forEach(i=>{i.dataset.ojo=1;const b=document.createElement('button');b.type='button';b.textContent='👁 Ver';b.setAttribute('aria-label','Mostrar u ocultar la contraseña');b.style.cssText='display:block;margin:2px 0 0 auto;padding:6px 8px;background:none;border:0;color:inherit;font:inherit;font-size:13px;cursor:pointer';b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'🙈 Ocultar':'👁 Ver'};i.after(b)});new MutationObserver(pon).observe(document.documentElement,{childList:true,subtree:true});pon()})();
+</script>
+</body>
+</html>

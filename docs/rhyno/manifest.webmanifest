@@ -1,0 +1,15 @@
+{
+  "name": "Rhyno · Black Mermaid",
+  "short_name": "Rhyno",
+  "description": "App de check-in, ventas y comisiones para promotores Bradescard",
+  "lang": "es-MX",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#123E7C",
+  "background_color": "#0B2550",
+  "icons": [
+    { "src": "rhyno.webp", "sizes": "360x260", "type": "image/webp", "purpose": "any" }
+  ]
+}
